@@ -27,7 +27,8 @@
       created: now, lastSeen: now,
       runBought: false, ascBought: false,
       flags: {},
-      settings: { buyAmt: 1, notation: 'short', particles: true, sound: false, reduceMotion: false, confirmReset: true }
+      settings: { buyAmt: 1, notation: 'short', particles: true, sound: false,
+        reduceMotion: !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches), confirmReset: true }
     };
   }
 

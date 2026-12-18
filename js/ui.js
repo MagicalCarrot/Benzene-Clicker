@@ -80,7 +80,16 @@
     $('modal').hidden = false;
     var btns = box.querySelectorAll('button');
     if (btns.length) btns[btns.length - 1].focus();
-    modalKeyHandler = function (e) { if (e.key === 'Escape') closeModal(); };
+    modalKeyHandler = function (e) {
+      if (e.key === 'Escape') { closeModal(); return; }
+      if (e.key === 'Tab') { // keep focus inside the dialog
+        var f = $('modal').querySelectorAll('button, textarea, input');
+        if (!f.length) return;
+        var first = f[0], last = f[f.length - 1];
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      }
+    };
     document.addEventListener('keydown', modalKeyHandler);
   }
 
@@ -303,8 +312,10 @@
     });
     fx.appendChild(g);
     goldens.push(rec);
+    announce('A golden benzene appeared. Press G to grab it.');
     rec.timer = setTimeout(function () { removeGolden(rec, false); }, C.golden.lifeSec * 1000);
   }
+  function announce(msg) { var n = $('srLive'); n.textContent = ''; setTimeout(function () { n.textContent = msg; }, 30); }
   function removeGolden(rec, instant) {
     var i = goldens.indexOf(rec); if (i < 0) return;
     goldens.splice(i, 1); clearTimeout(rec.timer);
@@ -406,6 +417,7 @@
       var label = maxed ? 'Maxed<small>★</small>' : def.cost + ' 👁️<small>tier ' + (tier + 1) + '</small>';
       if (r.buy._h !== label) { r.buy.innerHTML = label; r.buy._h = label; }
       r.buy.disabled = !can;
+      r.buy.setAttribute('aria-label', maxed ? def.name + ' maxed' : 'Buy ' + def.name + ' tier ' + (tier + 1) + ' for ' + def.cost + ' eyes');
     });
     setText($('danielHint'), S.eyesTotal === 0 && S.ascends === 0
       ? 'Prestige to earn eyes. Daniel upgrades stay through prestige and reset on ascend.'
@@ -430,6 +442,7 @@
       else label = cost + ' 🎋<small>buy 1</small>';
       if (r.buy._h !== label) { r.buy.innerHTML = label; r.buy._h = label; }
       r.buy.disabled = !can;
+      r.buy.setAttribute('aria-label', owned ? def.name + ' owned' : !isFinite(cost) ? def.name + ' locked' : 'Buy ' + def.name + ' for ' + cost + ' bamboo');
       if (r.toggle) { r.toggle.parentNode.hidden = !owned; r.toggle.checked = S.heatedOn; }
     });
     setText($('pandaHint'), locked ? 'Ascend (25 prestiges) to earn bamboo. Red Panda items are kept forever.' : 'Bought with bamboo. Kept forever.');
@@ -575,6 +588,7 @@
     document.querySelectorAll('.tab').forEach(function (t) {
       var on = t.dataset.tab === name;
       toggleClass(t, 'active', on); t.setAttribute('aria-selected', on ? 'true' : 'false');
+      t.tabIndex = on ? 0 : -1;
     });
     document.querySelectorAll('.tab-body').forEach(function (b) { b.hidden = b.id !== 'tab-' + name; });
     render(true);
@@ -625,7 +639,20 @@
       }).observe(big);
     }
 
-    document.querySelectorAll('.tab').forEach(function (t) { t.addEventListener('click', function () { switchTab(t.dataset.tab); }); });
+    var tabs = Array.prototype.slice.call(document.querySelectorAll('.tab'));
+    tabs.forEach(function (t, i) {
+      t.addEventListener('click', function () { switchTab(t.dataset.tab); });
+      t.addEventListener('keydown', function (e) { // arrow keys move between tabs
+        var j = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : -2;
+        if (j === -2) return;
+        e.preventDefault(); j = (j + tabs.length) % tabs.length;
+        tabs[j].focus(); switchTab(tabs[j].dataset.tab);
+      });
+    });
+    document.addEventListener('keydown', function (e) { // G grabs a golden benzene
+      if ((e.key === 'g' || e.key === 'G') && !e.ctrlKey && !e.metaKey && $('modal').hidden && goldens.length &&
+          !/INPUT|TEXTAREA/.test((document.activeElement || {}).tagName)) goldens[0].node.click();
+    });
     document.querySelectorAll('#buyAmt button').forEach(function (b) {
       b.addEventListener('click', function () { S.settings.buyAmt = b.dataset.amt === 'max' ? 'max' : +b.dataset.amt; applySettings(); render(true); });
     });

@@ -27,7 +27,7 @@
         <div class="bank-label">benzene</div>
         <div class="rate"><span id="bps">0</span>/s · <span id="bpc">1</span> per click</div>
       </div>
-      <div class="buffs" id="buffs"></div>
+      <div class="buffs" id="buffs" aria-label="Active boosts"></div>
       <div class="molecule-wrap">
         <button id="bigBenzene" class="big-benzene" type="button" aria-label="Click the benzene">
           <svg viewBox="0 0 200 200" aria-hidden="true">
@@ -80,15 +80,15 @@
 
     <section class="side-panel">
       <nav class="tabs" role="tablist" aria-label="Game sections">
-        <button class="tab active" role="tab" aria-selected="true" data-tab="store">🛒<span>Store</span></button>
-        <button class="tab" role="tab" aria-selected="false" data-tab="daniel">👁️<span>Daniel</span></button>
-        <button class="tab" role="tab" aria-selected="false" data-tab="panda">🐼<span>Panda</span></button>
-        <button class="tab" role="tab" aria-selected="false" data-tab="ach">🏆<span>Awards</span></button>
-        <button class="tab" role="tab" aria-selected="false" data-tab="stats">📊<span>Stats</span></button>
-        <button class="tab" role="tab" aria-selected="false" data-tab="settings">⚙️<span>Settings</span></button>
+        <button class="tab active" role="tab" aria-selected="true" data-tab="store" id="tabbtn-store" aria-controls="tab-store">🛒<span>Store</span></button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="daniel" id="tabbtn-daniel" aria-controls="tab-daniel">👁️<span>Daniel</span></button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="panda" id="tabbtn-panda" aria-controls="tab-panda">🐼<span>Panda</span></button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="ach" id="tabbtn-ach" aria-controls="tab-ach">🏆<span>Awards</span></button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="stats" id="tabbtn-stats" aria-controls="tab-stats">📊<span>Stats</span></button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="settings" id="tabbtn-settings" aria-controls="tab-settings">⚙️<span>Settings</span></button>
       </nav>
 
-      <div class="tab-body" id="tab-store" role="tabpanel">
+      <div class="tab-body" id="tab-store" role="tabpanel" aria-labelledby="tabbtn-store">
         <div class="panel-head">
           <h2>Store</h2>
           <div class="seg" id="buyAmt" role="group" aria-label="Buy amount">
@@ -99,31 +99,31 @@
         <div id="storeList" class="list"></div>
       </div>
 
-      <div class="tab-body" id="tab-daniel" role="tabpanel" hidden>
+      <div class="tab-body" id="tab-daniel" role="tabpanel" aria-labelledby="tabbtn-daniel" hidden>
         <div class="panel-head"><h2>Daniel store</h2><div class="pill pill-eye">👁️ <span id="eyes2">0</span></div></div>
         <p class="hint" id="danielHint">Bought with eyes. Kept through prestige, lost on ascend.</p>
         <div id="danielList" class="list"></div>
       </div>
 
-      <div class="tab-body" id="tab-panda" role="tabpanel" hidden>
+      <div class="tab-body" id="tab-panda" role="tabpanel" aria-labelledby="tabbtn-panda" hidden>
         <div class="panel-head"><h2>Red Panda store</h2><div class="pill pill-bamboo">🎋 <span id="bamboo2">0</span></div></div>
         <p class="hint" id="pandaHint">Bought with bamboo. Kept forever.</p>
         <div id="pandaPassive" class="passive"></div>
         <div id="pandaList" class="list"></div>
       </div>
 
-      <div class="tab-body" id="tab-ach" role="tabpanel" hidden>
+      <div class="tab-body" id="tab-ach" role="tabpanel" aria-labelledby="tabbtn-ach" hidden>
         <div class="panel-head"><h2>Achievements</h2><div class="pill" id="achCount">0 / 47</div></div>
         <p class="hint" id="achBonus">Each achievement gives +0.5% bps. Secret ones give +10%.</p>
         <div id="achGrid" class="ach-grid"></div>
       </div>
 
-      <div class="tab-body" id="tab-stats" role="tabpanel" hidden>
+      <div class="tab-body" id="tab-stats" role="tabpanel" aria-labelledby="tabbtn-stats" hidden>
         <div class="panel-head"><h2>Stats</h2></div>
         <dl id="statsList" class="stats"></dl>
       </div>
 
-      <div class="tab-body" id="tab-settings" role="tabpanel" hidden>
+      <div class="tab-body" id="tab-settings" role="tabpanel" aria-labelledby="tabbtn-settings" hidden>
         <div class="panel-head"><h2>Settings</h2></div>
         <div class="settings">
           <label class="setting"><span>Scientific notation</span><input type="checkbox" id="setSci"></label>
@@ -149,6 +149,7 @@
 </button>
 <div id="fx" class="fx-layer" aria-hidden="true"></div>
 <div id="toasts" class="toasts" aria-live="polite"></div>
+<div id="srLive" class="sr-only" aria-live="assertive"></div>
 <div id="modal" class="modal" hidden>
   <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
     <h3 id="modalTitle"></h3>
