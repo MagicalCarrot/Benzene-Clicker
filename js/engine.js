@@ -43,6 +43,11 @@
   var BOOSTER = {};
   C.daniel.forEach(function (d) { if (d.boosts) BOOSTER[d.boosts] = d.id; });
 
+  function tierMult(tier) {
+    if (C.danielTierMode === 'exp') return Math.pow(C.danielTierMult, tier);
+    if (C.danielTierMode === 'pow') return 1 + Math.pow(tier, C.danielTierPow);
+    return 1 + (C.danielTierMult - 1) * tier;
+  }
   function milestoneMult(n) { return Math.pow(C.milestoneMult, Math.floor(n / C.milestoneEvery)); }
 
   function pandaBase(s) {
@@ -82,7 +87,7 @@
     for (var i = 0; i < C.items.length; i++) {
       var def = C.items[i], n = s.items[def.id] || 0;
       var tier = BOOSTER[def.id] ? (s.daniel[BOOSTER[def.id]] || 0) : 0;
-      var v = def.bps * n * milestoneMult(n) * Math.pow(C.danielTierMult, tier);
+      var v = def.bps * n * milestoneMult(n) * tierMult(tier);
       itemBps[def.id] = v; base += v;
     }
     if (p.redPanda >= 3) base += P.up2FlatBps * p.snack;
@@ -412,6 +417,6 @@
     prestige: prestige, canAscend: canAscend, bambooOnAscend: bambooOnAscend, ascend: ascend,
     checkAchievements: checkAchievements, offlineGain: offlineGain,
     serialize: serialize, deserialize: deserialize, exportSave: exportSave, importSave: importSave,
-    milestoneMult: milestoneMult, addBenzene: addBenzene
+    milestoneMult: milestoneMult, tierMult: tierMult, addBenzene: addBenzene
   };
 })(typeof window !== 'undefined' ? window : globalThis);

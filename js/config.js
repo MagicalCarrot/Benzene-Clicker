@@ -36,15 +36,15 @@
     /* ---------- Daniel store (false perm, bought with eyes, reset on ascend) ---------- */
     daniel: [
       { id: 'keyboard', name: 'Daniel Keyboard',    icon: '⌨️', cost: 1, max: 100, boosts: 'cursor',
-        desc: '2× Cursor output per tier. Cursor Buffer: every 10 Cursors add 0.5% of bps to each click.', quote: 'RGB!!' },
+        desc: '+100% Cursor output per tier (tier k gives ×(1+k²)). Cursor Buffer: every 10 Cursors add 0.5% of bps to each click.', quote: 'RGB!!' },
       { id: 'coat',     name: 'Daniel School Coat', icon: '🧥', cost: 1, max: 100, boosts: 'tshirt',
-        desc: '2× T-shirt output per tier. Ugly T-Shirt challenge: each T-shirt cuts the most expensive item\'s price by 0.1% (max 5%).', quote: 'Coldsy days' },
+        desc: '+100% T-shirt output per tier (tier k gives ×(1+k²)). Ugly T-Shirt challenge: each T-shirt cuts the most expensive item\'s price by 0.1% (max 5%).', quote: 'Coldsy days' },
       { id: 'laptop',   name: 'Daniel Laptop',      icon: '💻', cost: 1, max: 100, boosts: 'ipad',
-        desc: '2× iPad output per tier. CPU heating: each iPad adds +0.06% bps.', quote: 'A straightforward upgrade for ipad unless you are playing rhythm games' },
+        desc: '+100% iPad output per tier (tier k gives ×(1+k²)). CPU heating: each iPad adds +0.06% bps.', quote: 'A straightforward upgrade for ipad unless you are playing rhythm games' },
       { id: 'dsrole',   name: 'Daniel DS role',     icon: '📐', cost: 1, max: 100, boosts: 'dirole',
-        desc: '2× DI role output per tier.', quote: 'Haunt you every day until you do maths' },
+        desc: '+100% DI role output per tier (tier k gives ×(1+k²)).', quote: 'Haunt you every day until you do maths' },
       { id: 'miner4d',  name: '4D Miner',           icon: '🧊', cost: 1, max: 100, boosts: 'minecraft',
-        desc: '2× Minecraft output per tier.', quote: 'Dizzyland' },
+        desc: '+100% Minecraft output per tier (tier k gives ×(1+k²)).', quote: 'Dizzyland' },
       { id: 'machine',  name: 'Daniel Benzene Machine', icon: '⚙️', cost: 5, max: 40,
         desc: '+0.1 golden benzene per minute per tier.', quote: 'Is macro/micro time' },
       { id: 'mock',     name: 'Daniel Mock Paper',  icon: '📝', cost: 5, max: 13,
@@ -52,11 +52,14 @@
       { id: 'robot',    name: 'Daniel Robot',       icon: '🤖', cost: 1, max: 100,
         desc: '+5% bps per tier.', quote: 'WRO letssssss goooooo' },
       { id: 'chemlab',  name: 'Daniel Chem Lab',    icon: '⚗️', cost: 2, max: 100, boosts: 'formula',
-        desc: '2× Benzene Formula output per tier.', quote: 'Breaking Benzene' },
+        desc: '+100% Benzene Formula output per tier (tier k gives ×(1+k²)).', quote: 'Breaking Benzene' },
       { id: 'eyepp',    name: 'Daniel Eye++',       icon: '👁️', cost: 50, max: 100,
         desc: '+1 extra eye per prestige per tier.', quote: 'Eye = Eye + 1' }
     ],
-    danielTierMult: 2,             // [DOC] "2x … effect" read as ×2 per tier
+    // [DOC] "2x … effect". [CHOSEN] reading: tier k multiplies the item by 1 + k² (tier 1 = ×2,
+    // tier 2 = ×5, tier 5 = ×26). A literal ×2 per tier (mode 'exp') made every prestige
+    // after the third instant in simulation; ×(k+1) ('add') made 25 prestiges take a day.
+    danielTierMode: 'pow', danielTierMult: 2, danielTierPow: 2,
     cursorBufferPer10: 0.005,      // [DOC]
     tshirtCut: 0.001, tshirtCutCap: 0.05, // [DOC]
     cpuHeatPerIpad: 0.0006,        // [DOC]
