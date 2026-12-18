@@ -68,6 +68,15 @@ button { font: inherit; color: inherit; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes pulse { 50% { transform: scale(.9); opacity: .75; } }
 
+.molecule-wrap { position: relative; }
+.ripple { position: absolute; left: 50%; top: 50%; width: min(78vw, 300px); aspect-ratio: 1; border-radius: 50%; border: 3px solid #3ee6c899;
+  transform: translate(-50%, -50%) scale(.6); opacity: 1; pointer-events: none; animation: ripple .6s ease-out forwards; }
+@keyframes ripple { to { transform: translate(-50%, -50%) scale(1.15); opacity: 0; } }
+.row.flash { animation: rowFlash .45s ease-out; }
+@keyframes rowFlash { from { background: #3ee6c833; border-color: #3ee6c8; } }
+.btn.ready { animation: readyGlow 1.4s ease-in-out infinite; }
+@keyframes readyGlow { 50% { transform: scale(1.05); filter: brightness(1.2); } }
+
 /* ---------- takeover ---------- */
 .takeover { border: 1px solid #ff5d6c88; background: linear-gradient(180deg, #3a0f1c, #24101a); border-radius: var(--radius); padding: 12px 14px; text-align: center; animation: alarm 1s ease-in-out infinite alternate; }
 .takeover-title { font-weight: 800; color: #ffb3ba; }

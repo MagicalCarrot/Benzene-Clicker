@@ -118,7 +118,7 @@
         '<div class="row-desc">' + esc(def.desc) + '</div><div class="row-quote">“' + esc(def.quote) + '”</div></div>';
       var buy = el('button', 'row-buy'); buy.type = 'button';
       buy.addEventListener('click', function () {
-        if (E.buyDaniel(S, def.id)) { bump(buy); afterPurchase(); }
+        if (E.buyDaniel(S, def.id)) { bump(buy); flash(row); sfx('buy'); afterPurchase(); }
       });
       row.appendChild(buy);
       list.appendChild(row);
@@ -158,7 +158,7 @@
         '<div class="row-main"><div class="row-title"><span>' + esc(def.name) + '</span><span class="row-owned"></span></div>' +
         '<div class="row-desc"></div><div class="row-quote">“' + esc(def.quote) + '”</div></div>';
       var buy = el('button', 'row-buy'); buy.type = 'button';
-      buy.addEventListener('click', function () { if (E.buyPanda(S, def.id)) { bump(buy); afterPurchase(); } });
+      buy.addEventListener('click', function () { if (E.buyPanda(S, def.id)) { bump(buy); flash(row); sfx('buy'); afterPurchase(); } });
       row.appendChild(buy);
       var r = { row: row, owned: row.querySelector('.row-owned'), desc: row.querySelector('.row-desc'), buy: buy, def: def };
       if (def.id === 'heated') {
@@ -189,13 +189,26 @@
   function afterPurchase() { D = E.derive(S); checkAch(); render(true); }
 
   function buyStore(id) {
-    var ok;
+    var ok, before = S.items[id] || 0;
     if (id === 'cola') ok = E.buyCola(S);
     else {
       var amt = S.settings.buyAmt;
       ok = E.buyItem(S, id, amt === 'max' ? 'max' : +amt) > 0;
     }
-    if (ok) { bump(storeRows[id].buy); afterPurchase(); }
+    if (ok) {
+      var r = storeRows[id], n = id === 'cola' ? 0 : (S.items[id] || 0);
+      bump(r.buy); flash(r.row);
+      var rect = r.buy.getBoundingClientRect();
+      if (id !== 'cola' && Math.floor(n / C.milestoneEvery) > Math.floor(before / C.milestoneEvery)) {
+        floatText(r.def.name + ' ×2!', rect.left + rect.width / 2, rect.top, 'gold');
+      }
+      sfx('buy');
+      afterPurchase();
+    }
+  }
+  function flash(node) {
+    if (S.settings.reduceMotion) return;
+    node.classList.remove('flash'); void node.offsetWidth; node.classList.add('flash');
   }
 
   function doClick(x, y) {
@@ -204,9 +217,35 @@
     if (activeTab === 'store') renderStore(); // buttons light up the moment you can afford them
     floatText('+' + fmt(gain), x, y, D.gold1 ? 'gold' : '');
     if (S.settings.particles && !S.settings.reduceMotion) burst(x, y, D.gold1 ? '#ffcc4d' : null);
+    sfx('click'); ripple();
     var b = $('bigBenzene');
     b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
     clearTimeout(doClick.t); doClick.t = setTimeout(function () { b.classList.remove('pop'); }, 90);
+  }
+
+  /* tiny synth sounds (off by default) */
+  var actx = null;
+  function sfx(kind) {
+    if (!S.settings.sound) return;
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      var o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime;
+      var f = { click: 520 + Math.random() * 80, buy: 760, gold: 990, reset: 330, bad: 180 }[kind] || 600;
+      o.type = kind === 'bad' ? 'sawtooth' : 'triangle';
+      o.frequency.setValueAtTime(f, t);
+      o.frequency.exponentialRampToValueAtTime(f * (kind === 'bad' ? 0.6 : 1.5), t + 0.08);
+      g.gain.setValueAtTime(0.06, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+      o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + 0.13);
+    } catch (e) { /* audio not available */ }
+  }
+
+  function ripple() {
+    if (S.settings.reduceMotion) return;
+    var w = $('bigBenzene').parentNode;
+    if (w.querySelectorAll('.ripple').length > 4) return;
+    var r = el('span', 'ripple');
+    w.appendChild(r);
+    setTimeout(function () { r.remove(); }, 600);
   }
 
   function floatText(text, x, y, cls) {
@@ -258,6 +297,7 @@
         floatText('+200% bps!', cx, cy, 'gold');
       }
       if (!S.settings.reduceMotion) burst(cx, cy, '#ffcc4d');
+      sfx('gold');
       removeGolden(rec, true);
       checkAch();
     });
@@ -456,6 +496,8 @@
       ? 'Ready: +' + E.eyesOnPrestige(S) + ' eyes'
       : fmt(S.runEarned) + ' / ' + fmt(req) + ' this run' + (waitText(req - S.runEarned) ? ' · ' + waitText(req - S.runEarned) : ''));
     $('prestigeBtn').disabled = !E.canPrestige(S);
+    toggleClass($('prestigeBtn'), 'ready', E.canPrestige(S));
+    toggleClass($('ascendBtn'), 'ready', E.canAscend(S));
     var showAsc = S.prestigeAsc > 0 || S.ascends > 0;
     $('ascendRow').hidden = !showAsc;
     if (showAsc) {
@@ -511,6 +553,7 @@
     D = E.derive(S);
     if (ev.takeover) {
       toast('Machinery takeover!', 'Your machines are stealing benzene. Destroy them fast for 125% back!', 'danger');
+      sfx('bad');
     }
     if (Math.random() < E.goldenChance(S, dt, D)) spawnGolden();
     if (now - lastAch > 500) { lastAch = now; checkAch(); }
@@ -539,6 +582,7 @@
     BZ.fmt.notation = S.settings.notation;
     $('setSci').checked = S.settings.notation === 'sci';
     $('setParticles').checked = S.settings.particles;
+    $('setSound').checked = S.settings.sound;
     $('setMotion').checked = S.settings.reduceMotion;
     $('setConfirm').checked = S.settings.confirmReset;
     toggleClass(document.body, 'reduce-motion', S.settings.reduceMotion);
@@ -574,6 +618,7 @@
 
     $('setSci').addEventListener('change', function (e) { S.settings.notation = e.target.checked ? 'sci' : 'short'; applySettings(); render(true); });
     $('setParticles').addEventListener('change', function (e) { S.settings.particles = e.target.checked; });
+    $('setSound').addEventListener('change', function (e) { S.settings.sound = e.target.checked; sfx('buy'); });
     $('setMotion').addEventListener('change', function (e) { S.settings.reduceMotion = e.target.checked; applySettings(); });
     $('setConfirm').addEventListener('change', function (e) { S.settings.confirmReset = e.target.checked; });
     $('saveBtn').addEventListener('click', function () { save(true); });
