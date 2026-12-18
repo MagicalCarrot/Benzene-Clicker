@@ -13,6 +13,7 @@
 <div id="app">
   <header class="topbar">
     <div class="brand"><span class="brand-ring" aria-hidden="true"></span>Benzene Clicker</div>
+    <div class="mini-bank" id="miniBank" aria-hidden="true"><b id="miniBenzene">0</b> <span id="miniBps">0/s</span></div>
     <div class="currencies">
       <div class="cur cur-eyes" title="Eyes: spent in the Daniel store">👁️ <span id="eyes">0</span></div>
       <div class="cur cur-bamboo" title="Bamboo: spent in the Red Panda store">🎋 <span id="bamboo">0</span></div>
@@ -143,6 +144,9 @@
   </main>
 </div>
 
+<button id="miniClick" class="mini-click" type="button" aria-label="Click the benzene" hidden>
+  <svg viewBox="0 0 100 100" aria-hidden="true"><polygon points="50,8 86,29 86,71 50,92 14,71 14,29" fill="#10213a" stroke="#3ee6c8" stroke-width="7" stroke-linejoin="round"/><circle cx="50" cy="50" r="19" fill="none" stroke="#3ee6c8" stroke-width="6"/></svg>
+</button>
 <div id="fx" class="fx-layer" aria-hidden="true"></div>
 <div id="toasts" class="toasts" aria-live="polite"></div>
 <div id="modal" class="modal" hidden>

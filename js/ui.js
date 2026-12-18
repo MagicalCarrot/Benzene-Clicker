@@ -522,6 +522,8 @@
   function render(force) {
     D = D || E.derive(S);
     setText($('benzene'), fmt(Math.floor(S.benzene)));
+    setText($('miniBenzene'), fmt(Math.floor(S.benzene)));
+    setText($('miniBps'), fmt(D.bps, { small: 1 }) + '/s');
     setText($('bps'), fmt(D.bps, { small: 1 }));
     setText($('bpc'), fmt(D.bpc, { small: 1 }));
     setText($('eyes'), fmt(S.eyes)); setText($('eyes2'), fmt(S.eyes));
@@ -603,6 +605,25 @@
     });
     big.addEventListener('keydown', function (e) { if (e.repeat && (e.key === 'Enter' || e.key === ' ')) e.preventDefault(); });
     big.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+    // Mini clicker + compact counter once the big benzene scrolls away (phones)
+    var mini = $('miniClick');
+    mini.addEventListener('pointerdown', function (e) {
+      if (e.button !== 0) return;
+      e.preventDefault(); doClick(e.clientX, e.clientY - 30);
+      mini.classList.remove('pop'); void mini.offsetWidth; mini.classList.add('pop');
+    });
+    mini.addEventListener('click', function (e) {
+      if (e.detail !== 0) return;
+      var r = mini.getBoundingClientRect(); doClick(r.left + r.width / 2, r.top);
+    });
+    mini.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(function (en) { toggleClass(document.body, 'bank-off', !en[0].isIntersecting); }).observe($('benzene'));
+      new IntersectionObserver(function (en) {
+        mini.hidden = en[0].isIntersecting || window.innerWidth > 820;
+      }).observe(big);
+    }
 
     document.querySelectorAll('.tab').forEach(function (t) { t.addEventListener('click', function () { switchTab(t.dataset.tab); }); });
     document.querySelectorAll('#buyAmt button').forEach(function (b) {
