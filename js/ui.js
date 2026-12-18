@@ -479,10 +479,10 @@
   }
 
   function renderAch() {
-    var n = 0, sec = 0, allNormal = true;
+    var n = 0, sec = 0;
     BZ.ACHIEVEMENTS.forEach(function (a) {
       var r = achEls[a.id], got = !!S.ach[a.id];
-      if (got) { if (a.secret) sec++; else n++; } else if (!a.secret) allNormal = false;
+      if (got) { if (a.secret) sec++; else n++; }
       toggleClass(r.el, 'got', got);
       var hide = a.secret && !got;
       setText(r.name, hide ? '???' : a.name);

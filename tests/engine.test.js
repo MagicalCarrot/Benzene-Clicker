@@ -127,7 +127,7 @@ E.tick(s, 0.05);
 ok(s.takeover.active && s.takeovers === 1, 'takeover triggers at 200T with a torch');
 var stolen = s.takeover.stolen;
 near(stolen, 3e14 * 0.1, 'takeover grabs 10%', 1e-6);
-var before = s.benzene; near(E.destroyMachines(s), stolen * 1.25, 'fast destroy returns 125%');
+near(E.destroyMachines(s), stolen * 1.25, 'fast destroy returns 125%');
 ok(!s.takeover.active, 'takeover ends');
 s.time += 1000; s.benzene = 3e14; E.tick(s, 0.05); s.time += 30;
 near(E.takeoverReturn(s), 1.2, 'mid destroy 120%');
