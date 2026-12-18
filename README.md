@@ -6,16 +6,22 @@ Play it on https://magicalcarrot.github.io/Benzene-Clicker/.
 ## How it plays
 - **Click the benzene** and buy items in the **Store** (Cursor → Benzene Formula, plus Cola). Every 10 copies of an item double its output.
 - **Golden benzene** appears now and then: a click frenzy (+50% of bps per click for 10s) or a surge (+200% bps for 20s). Press **G** to grab one.
-- **Prestige** at 100T benzene earned in a run (×1.6 each time) for 👁️ eyes → **Daniel store** (kept through prestige, lost on ascend).
-- **Ascend** after 25 prestiges for 🎋 bamboo (4, +1 per 5 prestiges above 25, counted up to 65) → **Red Panda store** (kept forever).
+- **Prestige** at 100T benzene earned in a run (×1.6 each time) for eyes → **Daniel store** (kept through prestige, lost on ascend).
+- **Ascend** after 25 prestiges for bamboo (4, +1 per 5 prestiges above 25, counted up to 65) → **Red Panda store** (kept forever).
 - **Machinery takeover**: with a torch, reaching 200T benzene makes your machines rebel. Destroy them quickly to get 125% / 120% / 105% back.
-- 47 achievements (+0.5% bps each) and 8 secret ones (+10% bps each).
+- **Lab (v2):** every prestige gives a ring. Fuse rings onto your molecule on a 7-hexagon board. Only real molecules (ones with a Kekulé structure) are allowed, and the k-th fusion costs k rings, so benzene to coronene costs $1+2+\dots+6=21$ rings. The fusion bonus is bps $\times (N_C/6)^2$, and every molecule on your route adds a perk.
+- **Coronene crystals:** ascend while holding coronene for $c = 1 + \lfloor (P-21)/2 \rfloor$ crystals ($P$ = prestiges this ascension), spent on the **Lattice** (permanent nodes).
+- **Reaction bench:** nitration, Friedel–Crafts, chlorination, sulfonation and reduction to aniline. Each costs 20% of your bank, takes 60s, lasts 10 min, with a random yield $Y$ that scales the boost by $Y/0.8$.
+- **Exam papers:** after the first ascend, eight runs with one rule changed, graded 1 to 5** by time. They unlock robots (auto-buy, auto-golden, auto-destroy, auto-prestige) and permanent rewards. Robots add machine load $L$; takeover cooldown is $600/(1+0.5L)$ s.
+- **Lab notebook:** 29 story pages that unlock as you play; chapters I–VI give +1% bps each.
+- 47 achievements (+0.5% bps each) and 9 secret ones (+10% bps each), shown as a tree. Each finished branch gives +2% bps.
+- **Stats dashboard:** bps over time (log scale) with prestige marks, run lengths, and where your multiplier comes from.
 
 Saves go to `localStorage` every 10 seconds, with a backup copy and export/import in Settings.
 
 ## Files
 - `js/config.js`: every number in the game, in one place.
-- `js/engine.js`: game logic (no DOM). `js/achievements.js`: the 55 achievements.
+- `js/engine.js`: game logic (no DOM). `js/achievements.js`: the 56 achievements and the tree. `js/story.js`: notebook pages. `js/art.js`: drawn icons and molecule drawings.
 - `js/ui.js`, `css/style.css`, `index.html`: the interface. `sw.js`: offline cache.
 - `tests/engine.test.js`: run `node tests/engine.test.js` (no dependencies).
 
@@ -52,3 +58,15 @@ All of these live in `js/config.js`.
 8. **Saves and offline:** backup save slot, recovery from a damaged save, service worker so the game loads without internet.
 9. **Onboarding:** how-to-play guide on the first visit and a ? button to reopen it.
 10. **Final QA:** lint pass, long simulated runs to check pacing and that numbers stay finite near 1.8e308, README with every chosen value.
+
+## Changelog: v2 (10 features)
+1. Structural-formula clicker with both Kekulé structures; clicking a double bond is a resonance hit (+10%).
+2. Ring Fusion board in the Lab, with route perks and coronene as the goal.
+3. Coronene crystals and the Lattice.
+4. Lab notebook storyline (prologue, six chapters, epilogue).
+5. Reaction bench with five real benzene reactions and a Daniel Catalyst upgrade.
+6. Exam papers with grades and permanent rewards.
+7. Automation robots and machine load.
+8. Achievement tree with branch bonuses.
+9. Progress rail (prestige, rings, ascend, next goal with ETA) and a stats dashboard.
+10. Hand-drawn line icon set replacing every emoji, new fonts, and a fix for the hidden top row of Stats on phones.

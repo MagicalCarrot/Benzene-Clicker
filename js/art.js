@@ -1,0 +1,171 @@
+/* Benzene Clicker — drawn art: a 24px line icon set and molecule drawings (Kekulé structures).
+ * No emoji. Icons use currentColor so each layer can tint them. */
+(function (root) {
+  'use strict';
+  var BZ = root.BZ || (root.BZ = {});
+
+  /* ---------------- icons (24×24, stroke 1.7, round caps) ---------------- */
+  var HEX = 'M12 3.5 19.4 7.75v8.5L12 20.5l-7.4-4.25v-8.5z';
+  var P = {
+    cursor: '<path d="M6 3v15l4-3.6 2.8 6 2.6-1.2-2.8-5.8H18z"/>',
+    tshirt: '<path d="M8.5 3.5 4 6.2l1.8 3.8 2.4-1V20.5h7.6V9l2.4 1L20 6.2l-4.5-2.7c-.6 1.6-1.9 2.4-3.5 2.4s-2.9-.8-3.5-2.4z"/>',
+    ipad: '<rect x="5.5" y="2.5" width="13" height="19" rx="2.2"/><path d="M11 18.5h2"/>',
+    minecraft: '<path d="M5 20 15.5 9.5"/><path d="M8.5 4.5c4-1.6 8.6-.6 11 3.6-1.3-.2-2.7.1-3.9.9L12 5.4c-1-.6-2.2-.9-3.5-.9z"/>',
+    dirole: '<rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M14.5 6.5c-1.6-.4-2.4.4-2.5 2l-.3 7c-.1 1.7-.9 2.4-2.6 2"/>',
+    formula: '<path d="' + HEX + '"/><path d="M12 6.6 17 9.5M17 14.5 12 17.4M7 14.5V9.5"/>',
+    cola: '<path d="M10 2.5h4M10.4 2.5v3.2c0 1-2.4 2.3-2.4 4.6V20c0 .8.7 1.5 1.5 1.5h5c.8 0 1.5-.7 1.5-1.5v-9.7c0-2.3-2.4-3.6-2.4-4.6V2.5"/><path d="M8 12.5h8"/>',
+    eye: '<path d="M2.5 12c2.6-4.5 6-6.5 9.5-6.5s6.9 2 9.5 6.5c-2.6 4.5-6 6.5-9.5 6.5S5.1 16.5 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
+    bamboo: '<path d="M10 21V3M8.6 9h2.8M8.6 15h2.8"/><path d="M10 9c2.5-2.6 5.5-3.3 9-2.6-1.4 2.8-4.6 3.9-9 2.6z"/>',
+    ring: '<path d="M12 4 18.9 8v8L12 20l-6.9-4V8z"/><path d="M12 8.2 15.6 10.3v3.4L12 15.8l-3.6-2.1v-3.4z"/>',
+    robot: '<rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 8V4.5M9.5 13h0M14.5 13h0M9.5 16.5h5"/><circle cx="12" cy="4" r="1"/>',
+    notebook: '<rect x="5.5" y="3" width="14" height="18" rx="2"/><path d="M3.5 7h3M3.5 12h3M3.5 17h3M10 8h6M10 12h4"/>',
+    flask: '<path d="M9.5 3h5M10.3 3v6L5.2 18.5c-.6 1.2.2 2.5 1.6 2.5h10.4c1.4 0 2.2-1.3 1.6-2.5L13.7 9V3"/><path d="M7.4 14.5h9.2"/>',
+    golden: '<path d="' + HEX + '"/><circle cx="12" cy="12" r="3.6"/>',
+    store: '<path d="M4 9.5h16l-1.2 10a1.6 1.6 0 0 1-1.6 1.5H6.8a1.6 1.6 0 0 1-1.6-1.5z"/><path d="M8.5 9.5V7a3.5 3.5 0 0 1 7 0v2.5"/>',
+    panda: '<circle cx="12" cy="13" r="7"/><circle cx="6" cy="6.5" r="2.2"/><circle cx="18" cy="6.5" r="2.2"/><path d="M9 12.5h0M15 12.5h0M10.8 16h2.4"/>',
+    lab: '<path d="M8 4 12 6.3v4.6L8 13.2 4 10.9V6.3z"/><path d="M16 10.8l4 2.3v4.6l-4 2.3-4-2.3v-4.6z"/><path d="M12 10.9v2.2"/>',
+    exam: '<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M9.5 12h6M9.5 15.5h6M9.5 19h3"/>',
+    trophy: '<circle cx="12" cy="5" r="2"/><circle cx="6" cy="12" r="2"/><circle cx="18" cy="12" r="2"/><circle cx="12" cy="19" r="2"/><path d="M12 7v10M10.4 6.2 7.4 10.6M13.6 6.2l3 4.4"/>',
+    stats: '<path d="M4 20V4M4 20h16"/><path d="M7.5 15.5 11 11l3 2.5 5-6.5"/>',
+    gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.8 1.8M16.7 16.7l1.8 1.8M5.5 18.5l1.8-1.8M16.7 7.3l1.8-1.8"/>',
+    keyboard: '<rect x="2.5" y="7" width="19" height="10" rx="2"/><path d="M6 10.5h0M9 10.5h0M12 10.5h0M15 10.5h0M18 10.5h0M7.5 14h9"/>',
+    coat: '<path d="M9 3.5 12 6l3-2.5 4.5 2.5L18 21H6L4.5 6z"/><path d="M12 6v15M9 3.5 10.5 10 12 6M15 3.5 13.5 10 12 6"/>',
+    laptop: '<rect x="5" y="5" width="14" height="10" rx="1.5"/><path d="M2.5 18.5h19"/>',
+    dsrole: '<path d="M4 20V5l15 15z"/><path d="M8 16v-4l4 4z"/>',
+    miner4d: '<path d="M12 3 20 7.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/>',
+    machine: '<circle cx="9" cy="10" r="4"/><circle cx="17" cy="16" r="3"/><path d="M9 4v2M9 14v2M3 10h2M13 10h2M17 11.5v1M17 19.5v1"/>',
+    mock: '<path d="M6 3h12v18H6z"/><path d="M9 14.5 11.2 8l2.3 6.5M9.8 12.5h2.9M15 9v3M13.5 10.5h3"/>',
+    chemlab: '<path d="M8 3v7l-4 8.5c-.5 1.2.3 2.5 1.6 2.5h6.8"/><path d="M6.5 3H10"/><circle cx="17" cy="16" r="4"/><path d="M17 12V9"/>',
+    eyepp: '<path d="M2.5 12c2.2-3.8 5.1-5.5 8-5.5 2.4 0 4.8 1.1 7 3.4M2.5 12c2.2 3.8 5.1 5.5 8 5.5"/><circle cx="10.5" cy="12" r="2.5"/><path d="M18.5 13v6M15.5 16h6"/>',
+    catalyst: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8"/><circle cx="12" cy="12" r="2.2"/>',
+    snack: '<path d="M12 8c-1-2.5-3-3-3-3M12 8c4-2.5 8 0 8 5 0 4-3 7-5 7-1 0-2-.6-3-.6S10 20 9 20c-2 0-5-3-5-7 0-5 4-7.5 8-5z"/>',
+    oreo: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="5"/><path d="M12 7v10M7 12h10"/>',
+    torch: '<path d="M9 10h6l-1 11h-4z"/><path d="M8 10h8l1-4H7z"/><path d="M12 2.5v1.5M7.5 3.5l1 1M16.5 3.5l-1 1"/>',
+    heated: '<path d="M5 3v13l3.5-3 2.5 5.5 2.3-1-2.5-5.3H15z"/><path d="M18 21c-1.8 0-3-1.3-3-3 0-2 2-2.5 2-4.5 1.5 1 3.5 2.7 3.5 4.8 0 1.5-1.1 2.7-2.5 2.7z"/>',
+    crystal: '<path d="M12 2.5 19 7v10l-7 4.5L5 17V7z"/><path d="M5 7l7 4.5L19 7M12 11.5v10"/>',
+    warn: '<path d="M12 3.5 21.5 20h-19z"/><path d="M12 9.5v5M12 17.5h0"/>',
+    bolt: '<path d="M13 2.5 5 13.5h6l-1 8 8-11h-6z"/>',
+    spark: '<path d="M12 3c.6 4.8 2.2 6.4 7 7-4.8.6-6.4 2.2-7 7-.6-4.8-2.2-6.4-7-7 4.8-.6 6.4-2.2 7-7z"/>',
+    lock: '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/>',
+    check: '<path d="M4.5 12.5 9.5 17.5 19.5 6.5"/>',
+    help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h0"/>',
+    play: '<path d="M7 4.5v15l12-7.5z"/>',
+    stop: '<rect x="6" y="6" width="12" height="12" rx="1.5"/>'
+  };
+  function icon(name, cls) {
+    return '<svg class="ic ' + (cls || '') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" ' +
+      'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (P[name] || P.ring) + '</svg>';
+  }
+
+  /* ---------------- molecule geometry ---------------- */
+  var S3 = Math.sqrt(3);
+  var DIRS = [[1, 0], [1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1]]; // board slots 1..6
+  function slotHex(i) { return i === 0 ? [0, 0] : DIRS[i - 1]; }
+  function center(h, R) { return [R * S3 * (h[0] + h[1] / 2), R * 1.5 * h[1]]; }
+  function hexVerts(h, R) {
+    var c = center(h, R), out = [];
+    for (var k = 0; k < 6; k++) { var a = (-90 + 60 * k) * Math.PI / 180; out.push([c[0] + R * Math.cos(a), c[1] + R * Math.sin(a)]); }
+    return out;
+  }
+  function key(p) { return Math.round(p[0] * 100) + ',' + Math.round(p[1] * 100); }
+
+  var cache = {};
+  // Atoms, bonds and up to two Kekulé structures (perfect matchings) for a set of board slots.
+  function geometry(slots, R) {
+    var ck = slots.slice().sort().join() + '|' + R;
+    if (cache[ck]) return cache[ck];
+    var V = {}, pos = {}, E = {}, hexes = slots.map(slotHex);
+    hexes.forEach(function (h) {
+      var vs = hexVerts(h, R), ks = vs.map(key);
+      ks.forEach(function (k, i) { if (!V[k]) { V[k] = {}; pos[k] = vs[i]; } });
+      for (var i = 0; i < 6; i++) {
+        var a = ks[i], b = ks[(i + 1) % 6], ek = a < b ? a + '|' + b : b + '|' + a;
+        (E[ek] = E[ek] || []).push(center(h, R));
+        V[a][b] = V[b][a] = true;
+      }
+    });
+    // perfect matchings by backtracking (at most 24 atoms)
+    var verts = Object.keys(V).sort(), res = [];
+    (function rec(un, cur) {
+      if (res.length >= 2) return;
+      var v = null; for (var i = 0; i < verts.length; i++) if (un[verts[i]]) { v = verts[i]; break; }
+      if (v === null) { res.push(cur.slice()); return; }
+      var nb = Object.keys(V[v]).sort();
+      for (var j = 0; j < nb.length && res.length < 2; j++) {
+        var w = nb[j]; if (!un[w]) continue;
+        un[v] = un[w] = false; cur.push(v < w ? v + '|' + w : w + '|' + v);
+        rec(un, cur);
+        cur.pop(); un[v] = un[w] = true;
+      }
+    })(verts.reduce(function (o, v) { o[v] = true; return o; }, {}), []);
+    var H = {};
+    verts.forEach(function (v) {
+      var nb = Object.keys(V[v]);
+      if (nb.length !== 2) return;
+      var p = pos[v], nx = (pos[nb[0]][0] + pos[nb[1]][0]) / 2, ny = (pos[nb[0]][1] + pos[nb[1]][1]) / 2;
+      var dx = p[0] - nx, dy = p[1] - ny, L = Math.hypot(dx, dy);
+      H[v] = [p[0] + dx / L * R * 0.95, p[1] + dy / L * R * 0.95];
+    });
+    return (cache[ck] = { V: V, pos: pos, E: E, H: H, kekule: res, R: R });
+  }
+
+  function f1(x) { return Math.round(x * 10) / 10; }
+  function shrink(a, b, t) { return [[a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], [b[0] + (a[0] - b[0]) * t, b[1] + (a[1] - b[1]) * t]]; }
+  function line(a, b, cls) { return '<line' + (cls ? ' class="' + cls + '"' : '') + ' x1="' + f1(a[0]) + '" y1="' + f1(a[1]) + '" x2="' + f1(b[0]) + '" y2="' + f1(b[1]) + '"/>'; }
+
+  // Returns { svg, inner, dbl: [[x1,y1,x2,y2],...] (double bonds, for hit tests; one list per structure with opts.both), box }
+  function molecule(slots, opts) {
+    opts = opts || {};
+    var R = opts.R || 30, labels = !!opts.labels, g = geometry(slots, R);
+    // opts.both: draw both Kekulé structures (classes k0 / k1) so CSS can crossfade between them
+    var sets = (opts.both ? [0, 1] : [opts.res || 0]).map(function (r) {
+      var mm = g.kekule[r % Math.max(1, g.kekule.length)] || [], o = {};
+      mm.forEach(function (e) { o[e] = true; });
+      return o;
+    });
+    var pts = Object.keys(g.pos).map(function (k) { return g.pos[k]; });
+    if (labels) for (var hk in g.H) pts.push(g.H[hk]);
+    var pad = opts.pad != null ? opts.pad : (labels ? R * 0.55 : R * 0.35);
+    var x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    pts.forEach(function (p) { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); });
+    x0 -= pad; y0 -= pad; x1 += pad; y1 += pad;
+    var out = [], dbl = [[], []], hl = opts.highlight || [];
+    hl.forEach(function (i) {
+      out.push('<polygon class="mol-hl" points="' + hexVerts(slotHex(i), R).map(function (p) { return f1(p[0]) + ',' + f1(p[1]); }).join(' ') + '"/>');
+    });
+    var lt = labels ? 0.22 : 0;
+    for (var ek in g.E) {
+      var ab = ek.split('|'), a = g.pos[ab[0]], b = g.pos[ab[1]];
+      var s1 = labels ? shrink(a, b, lt) : [a, b];
+      out.push(line(s1[0], s1[1], 'b1'));
+      for (var si = 0; si < sets.length; si++) {
+        if (!sets[si][ek]) continue;
+        var c = g.E[ek][0], mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+        var dx = c[0] - mx, dy = c[1] - my, L = Math.hypot(dx, dy), off = R * (labels ? 0.17 : 0.2);
+        var s2 = shrink(a, b, labels ? 0.3 : 0.2);
+        var p1 = [s2[0][0] + dx / L * off, s2[0][1] + dy / L * off], p2 = [s2[1][0] + dx / L * off, s2[1][1] + dy / L * off];
+        out.push(line(p1, p2, 'b2' + (opts.both ? ' k' + si : '')));
+        dbl[si].push([a[0], a[1], b[0], b[1]]);
+      }
+    }
+    if (labels) {
+      for (var vk in g.H) { var sh = shrink(g.pos[vk], g.H[vk], 0.27); out.push(line(sh[0], sh[1], 'ch')); }
+      for (var ck in g.pos) out.push('<text class="atom-c" x="' + f1(g.pos[ck][0]) + '" y="' + f1(g.pos[ck][1]) + '">C</text>');
+      for (var hk2 in g.H) out.push('<text class="atom-h" x="' + f1(g.H[hk2][0]) + '" y="' + f1(g.H[hk2][1]) + '">H</text>');
+    }
+    var vb = [f1(x0), f1(y0), f1(x1 - x0), f1(y1 - y0)];
+    return {
+      svg: '<svg class="mol ' + (opts.cls || '') + '" viewBox="' + vb.join(' ') + '" aria-hidden="true">' + out.join('') + '</svg>',
+      inner: out.join(''), dbl: opts.both ? dbl : dbl[0], box: vb, kekuleCount: g.kekule.length
+    };
+  }
+
+  // The fusion board: seven hexagon slots, filled ones drawn as the molecule.
+  function boardCells(R) {
+    var out = [];
+    for (var i = 0; i <= 6; i++) out.push({ slot: i, c: center(slotHex(i), R), pts: hexVerts(slotHex(i), R) });
+    return out;
+  }
+
+  BZ.Art = { icon: icon, molecule: molecule, geometry: geometry, boardCells: boardCells, slotHex: slotHex, hexVerts: hexVerts, center: center };
+})(typeof window !== 'undefined' ? window : globalThis);

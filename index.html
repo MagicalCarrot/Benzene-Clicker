@@ -7,6 +7,9 @@
 <meta name="description" content="Benzene Clicker: an incremental game about making far too much benzene.">
 <title>Benzene Clicker</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpolygon points='50,6 88,28 88,72 50,94 12,72 12,28' fill='none' stroke='%233ee6c8' stroke-width='8'/%3E%3Ccircle cx='50' cy='50' r='20' fill='none' stroke='%233ee6c8' stroke-width='7'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@500;600;700&family=Caveat:wght@500&display=swap">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -15,9 +18,11 @@
     <div class="brand"><span class="brand-ring" aria-hidden="true"></span>Benzene Clicker</div>
     <div class="mini-bank" id="miniBank" aria-hidden="true"><b id="miniBenzene">0</b> <span id="miniBps">0/s</span></div>
     <div class="currencies">
-      <div class="cur cur-eyes" title="Eyes: spent in the Daniel store">👁️ <span id="eyes">0</span></div>
-      <div class="cur cur-bamboo" title="Bamboo: spent in the Red Panda store">🎋 <span id="bamboo">0</span></div>
-      <button class="cur help-btn" id="helpBtn" type="button" aria-label="How to play">?</button>
+      <div class="cur cur-eyes" title="Eyes: spent in the Daniel store"><i data-icon="eye"></i><span id="eyes">0</span></div>
+      <div class="cur cur-rings" id="curRings" title="Rings: fuse them on the Lab board" hidden><i data-icon="ring"></i><span id="rings">0</span></div>
+      <div class="cur cur-bamboo" title="Bamboo: spent in the Red Panda store"><i data-icon="bamboo"></i><span id="bamboo">0</span></div>
+      <div class="cur cur-crystal" id="curCrystals" title="Coronene crystals: spent on the Lattice" hidden><i data-icon="crystal"></i><span id="crystals">0</span></div>
+      <button class="cur help-btn" id="helpBtn" type="button" aria-label="How to play"><i data-icon="help"></i></button>
     </div>
   </header>
 
@@ -28,34 +33,16 @@
         <div class="bank-label">benzene</div>
         <div class="rate"><span id="bps">0</span>/s · <span id="bpc">1</span> per click</div>
       </div>
+      <div class="rail" id="rail" aria-label="Progress"></div>
       <div class="buffs" id="buffs" aria-label="Active boosts"></div>
       <div class="molecule-wrap">
-        <button id="bigBenzene" class="big-benzene" type="button" aria-label="Click the benzene">
-          <svg viewBox="0 0 200 200" aria-hidden="true">
-            <defs>
-              <radialGradient id="bzGlow" cx="50%" cy="45%" r="60%">
-                <stop offset="0%" stop-color="#5ff5dc" stop-opacity=".55"/>
-                <stop offset="100%" stop-color="#0b1020" stop-opacity="0"/>
-              </radialGradient>
-              <linearGradient id="bzStroke" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stop-color="#7cf7e4"/>
-                <stop offset="100%" stop-color="#2aa8ff"/>
-              </linearGradient>
-            </defs>
-            <circle cx="100" cy="100" r="96" fill="url(#bzGlow)"/>
-            <g class="bz-h" stroke="#7cf7e4" stroke-width="5" stroke-linecap="round" opacity=".55">
-              <line x1="100" y1="34" x2="100" y2="12"/><line x1="157" y1="67" x2="176" y2="56"/>
-              <line x1="157" y1="133" x2="176" y2="144"/><line x1="100" y1="166" x2="100" y2="188"/>
-              <line x1="43" y1="133" x2="24" y2="144"/><line x1="43" y1="67" x2="24" y2="56"/>
-            </g>
-            <polygon points="100,34 157,67 157,133 100,166 43,133 43,67" fill="#10213a" stroke="url(#bzStroke)" stroke-width="9" stroke-linejoin="round"/>
-            <circle class="bz-ring" cx="100" cy="100" r="36" fill="none" stroke="url(#bzStroke)" stroke-width="8"/>
-          </svg>
-        </button>
+        <button id="bigBenzene" class="big-benzene" type="button" aria-label="Click the benzene"></button>
       </div>
+      <div class="mol-caption" id="molCaption"></div>
+      <div id="paperBanner" class="paper-banner" hidden></div>
 
       <div id="takeover" class="takeover" hidden>
-        <div class="takeover-title">⚠️ Machinery takeover!</div>
+        <div class="takeover-title"><i data-icon="warn"></i> Machinery takeover!</div>
         <div class="takeover-text">Your machines are stealing benzene: <b id="toStolen">0</b> taken so far.</div>
         <button id="toDestroy" class="btn btn-danger" type="button">Destroy them (<span id="toPct">125%</span> back)</button>
       </div>
@@ -81,12 +68,15 @@
 
     <section class="side-panel">
       <nav class="tabs" role="tablist" aria-label="Game sections">
-        <button class="tab active" role="tab" aria-selected="true" data-tab="store" id="tabbtn-store" aria-controls="tab-store">🛒<span>Store</span></button>
-        <button class="tab" role="tab" aria-selected="false" data-tab="daniel" id="tabbtn-daniel" aria-controls="tab-daniel">👁️<span>Daniel</span></button>
-        <button class="tab" role="tab" aria-selected="false" data-tab="panda" id="tabbtn-panda" aria-controls="tab-panda">🐼<span>Panda</span></button>
-        <button class="tab" role="tab" aria-selected="false" data-tab="ach" id="tabbtn-ach" aria-controls="tab-ach">🏆<span>Awards</span></button>
-        <button class="tab" role="tab" aria-selected="false" data-tab="stats" id="tabbtn-stats" aria-controls="tab-stats">📊<span>Stats</span></button>
-        <button class="tab" role="tab" aria-selected="false" data-tab="settings" id="tabbtn-settings" aria-controls="tab-settings">⚙️<span>Settings</span></button>
+        <button class="tab active" role="tab" aria-selected="true" data-tab="store" id="tabbtn-store" aria-controls="tab-store"><i data-icon="store"></i><span>Store</span></button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="daniel" id="tabbtn-daniel" aria-controls="tab-daniel"><i data-icon="eye"></i><span>Daniel</span></button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="panda" id="tabbtn-panda" aria-controls="tab-panda"><i data-icon="panda"></i><span>Panda</span></button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="lab" id="tabbtn-lab" aria-controls="tab-lab" hidden><i data-icon="lab"></i><span>Lab</span></button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="exams" id="tabbtn-exams" aria-controls="tab-exams" hidden><i data-icon="exam"></i><span>Exams</span></button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="notes" id="tabbtn-notes" aria-controls="tab-notes"><i data-icon="notebook"></i><span>Notes</span></button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="ach" id="tabbtn-ach" aria-controls="tab-ach"><i data-icon="trophy"></i><span>Awards</span></button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="stats" id="tabbtn-stats" aria-controls="tab-stats"><i data-icon="stats"></i><span>Stats</span></button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="settings" id="tabbtn-settings" aria-controls="tab-settings"><i data-icon="gear"></i><span>Settings</span></button>
       </nav>
 
       <div class="tab-body" id="tab-store" role="tabpanel" aria-labelledby="tabbtn-store">
@@ -101,26 +91,52 @@
       </div>
 
       <div class="tab-body" id="tab-daniel" role="tabpanel" aria-labelledby="tabbtn-daniel" hidden>
-        <div class="panel-head"><h2>Daniel store</h2><div class="pill pill-eye">👁️ <span id="eyes2">0</span></div></div>
+        <div class="panel-head"><h2>Daniel store</h2><div class="pill pill-eye"><i data-icon="eye"></i><span id="eyes2">0</span></div></div>
         <p class="hint" id="danielHint">Bought with eyes. Kept through prestige, lost on ascend.</p>
         <div id="danielList" class="list"></div>
       </div>
 
       <div class="tab-body" id="tab-panda" role="tabpanel" aria-labelledby="tabbtn-panda" hidden>
-        <div class="panel-head"><h2>Red Panda store</h2><div class="pill pill-bamboo">🎋 <span id="bamboo2">0</span></div></div>
+        <div class="panel-head"><h2>Red Panda store</h2><div class="pill pill-bamboo"><i data-icon="bamboo"></i><span id="bamboo2">0</span></div></div>
         <p class="hint" id="pandaHint">Bought with bamboo. Kept forever.</p>
         <div id="pandaPassive" class="passive"></div>
         <div id="pandaList" class="list"></div>
       </div>
 
+      <div class="tab-body" id="tab-lab" role="tabpanel" aria-labelledby="tabbtn-lab" hidden>
+        <div class="panel-head"><h2>Lab</h2><div class="pill pill-ring"><i data-icon="ring"></i><span id="rings2">0</span> rings</div></div>
+        <p class="hint">Every prestige gives one ring. Fuse rings onto your molecule. Only real molecules (with a Kekulé structure) are allowed, and the k-th fusion costs k rings.</p>
+        <div class="fusion">
+          <div class="board-wrap"><svg id="board" class="board" viewBox="-130 -125 260 250" role="group" aria-label="Fusion board"></svg></div>
+          <div class="fusion-side" id="fusionSide"></div>
+        </div>
+        <div id="routeBox" class="route"></div>
+        <section id="latticeBox" class="sub" hidden></section>
+        <section id="benchBox" class="sub"></section>
+      </div>
+
+      <div class="tab-body" id="tab-exams" role="tabpanel" aria-labelledby="tabbtn-exams" hidden>
+        <div class="panel-head"><h2>Exam papers</h2></div>
+        <p class="hint">Each paper is a run with one rule changed. Reach the goal to get a grade and a permanent reward. Starting a paper puts your current run aside, and you get it back when the paper ends.</p>
+        <div id="paperList" class="list"></div>
+        <section id="autoBox" class="sub"></section>
+      </div>
+
+      <div class="tab-body" id="tab-notes" role="tabpanel" aria-labelledby="tabbtn-notes" hidden>
+        <div class="panel-head"><h2>Lab notebook</h2><div class="pill" id="notesCount">0</div></div>
+        <p class="hint" id="notesHint">New pages appear as you play. Finishing chapters I to VI gives +1% bps each.</p>
+        <div id="notebook" class="notebook"></div>
+      </div>
+
       <div class="tab-body" id="tab-ach" role="tabpanel" aria-labelledby="tabbtn-ach" hidden>
         <div class="panel-head"><h2>Achievements</h2><div class="pill" id="achCount">0 / 47</div></div>
         <p class="hint" id="achBonus">Each achievement gives +0.5% bps. Secret ones give +10%.</p>
-        <div id="achGrid" class="ach-grid"></div>
+        <div id="achGrid" class="ach-tree"></div>
       </div>
 
       <div class="tab-body" id="tab-stats" role="tabpanel" aria-labelledby="tabbtn-stats" hidden>
         <div class="panel-head"><h2>Stats</h2></div>
+        <div id="dash" class="dash"></div>
         <dl id="statsList" class="stats"></dl>
       </div>
 
@@ -128,6 +144,7 @@
         <div class="panel-head"><h2>Settings</h2></div>
         <div class="settings">
           <label class="setting"><span>Scientific notation</span><input type="checkbox" id="setSci"></label>
+          <label class="setting"><span>Skeletal formula (hide C and H letters)</span><input type="checkbox" id="setSkeletal"></label>
           <label class="setting"><span>Click particles</span><input type="checkbox" id="setParticles" checked></label>
           <label class="setting"><span>Sound effects</span><input type="checkbox" id="setSound"></label>
           <label class="setting"><span>Reduce motion</span><input type="checkbox" id="setMotion"></label>
@@ -146,7 +163,6 @@
 </div>
 
 <button id="miniClick" class="mini-click" type="button" aria-label="Click the benzene" hidden>
-  <svg viewBox="0 0 100 100" aria-hidden="true"><polygon points="50,8 86,29 86,71 50,92 14,71 14,29" fill="#10213a" stroke="#3ee6c8" stroke-width="7" stroke-linejoin="round"/><circle cx="50" cy="50" r="19" fill="none" stroke="#3ee6c8" stroke-width="6"/></svg>
 </button>
 <div id="fx" class="fx-layer" aria-hidden="true"></div>
 <div id="toasts" class="toasts" aria-live="polite"></div>
@@ -162,6 +178,8 @@
 <script src="js/config.js"></script>
 <script src="js/format.js"></script>
 <script src="js/achievements.js"></script>
+<script src="js/story.js"></script>
+<script src="js/art.js"></script>
 <script src="js/engine.js"></script>
 <script src="js/ui.js"></script>
 </body>
