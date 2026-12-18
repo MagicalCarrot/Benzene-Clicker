@@ -1,0 +1,117 @@
+/* Benzene Clicker — game configuration.
+ * Every number the design doc leaves open lives here so it is easy to tune.
+ * Values marked [DOC] come straight from the design doc; [CHOSEN] values were
+ * picked to fill gaps in the doc and are listed in README.md. */
+(function (root) {
+  'use strict';
+  var BZ = root.BZ || (root.BZ = {});
+
+  BZ.CONFIG = {
+    saveKey: 'benzene-clicker-save-v1',
+    autosaveSeconds: 10,          // [CHOSEN]
+    offlineCapHours: 24,          // [CHOSEN] offline earnings cap
+    offlineEfficiency: 1.0,       // [CHOSEN] share of bps earned while away
+    tickRate: 20,                 // logic ticks per second
+
+    baseBpc: 1,                   // [CHOSEN] benzene per click before bonuses
+    costGrowth: 1.12,             // [CHOSEN] each copy costs 12% more
+    milestoneEvery: 10,           // [CHOSEN] every 10 copies of an item...
+    milestoneMult: 2,             // [CHOSEN] ...double that item's output
+
+    /* ---------- Normal store (temporary, reset on prestige) [DOC] ---------- */
+    items: [
+      { id: 'cursor',  name: 'Cursor',          icon: '🖱️', bps: 1,      cost: 15,      quote: 'Trust me, auto play plus auto clicker is faster' },
+      { id: 'tshirt',  name: 'T-shirt',         icon: '👕', bps: 15,     cost: 240,     quote: 'T-shirt? Never heard of it, we only have uniform' },
+      { id: 'ipad',    name: 'iPad',            icon: '📱', bps: 125,    cost: 2125,    quote: 'Billy claims that it is too annoying to put all the detail in here' },
+      { id: 'minecraft', name: 'Minecraft',     icon: '⛏️', bps: 4269,   cost: 72573,   quote: 'Anyway you know what that is' },
+      { id: 'dirole',  name: 'DI role',         icon: '∫',  bps: 22222,  cost: 422218,  quote: 'Seem liked someones had bed grammer as my. — Unknown guy' },
+      { id: 'formula', name: 'Benzene Formula', icon: '⌬',  bps: 117808, cost: 2945200, quote: 'Coding for too long → Death' }
+    ],
+    cola: {
+      id: 'cola', name: 'Cola', icon: '🥤', cost: 6767,     // [DOC] one-time purchase [CHOSEN]
+      buffBps: 0.01, buffSeconds: 30,                         // [DOC] Sugar Rush
+      quote: 'YUM'
+    },
+
+    /* ---------- Daniel store (false perm, bought with eyes, reset on ascend) ---------- */
+    daniel: [
+      { id: 'keyboard', name: 'Daniel Keyboard',    icon: '⌨️', cost: 1, max: 100, boosts: 'cursor',
+        desc: '2× Cursor output per tier. Cursor Buffer: every 10 Cursors add 0.5% of bps to each click.', quote: 'RGB!!' },
+      { id: 'coat',     name: 'Daniel School Coat', icon: '🧥', cost: 1, max: 100, boosts: 'tshirt',
+        desc: '2× T-shirt output per tier. Ugly T-Shirt challenge: each T-shirt cuts the most expensive item\'s price by 0.1% (max 5%).', quote: 'Coldsy days' },
+      { id: 'laptop',   name: 'Daniel Laptop',      icon: '💻', cost: 1, max: 100, boosts: 'ipad',
+        desc: '2× iPad output per tier. CPU heating: each iPad adds +0.06% bps.', quote: 'A straightforward upgrade for ipad unless you are playing rhythm games' },
+      { id: 'dsrole',   name: 'Daniel DS role',     icon: '📐', cost: 1, max: 100, boosts: 'dirole',
+        desc: '2× DI role output per tier.', quote: 'Haunt you every day until you do maths' },
+      { id: 'miner4d',  name: '4D Miner',           icon: '🧊', cost: 1, max: 100, boosts: 'minecraft',
+        desc: '2× Minecraft output per tier.', quote: 'Dizzyland' },
+      { id: 'machine',  name: 'Daniel Benzene Machine', icon: '⚙️', cost: 5, max: 40,
+        desc: '+0.1 golden benzene per minute per tier.', quote: 'Is macro/micro time' },
+      { id: 'mock',     name: 'Daniel Mock Paper',  icon: '📝', cost: 5, max: 13,
+        desc: '−5% normal store prices per tier.', quote: 'I hate DSE' },
+      { id: 'robot',    name: 'Daniel Robot',       icon: '🤖', cost: 1, max: 100,
+        desc: '+5% bps per tier.', quote: 'WRO letssssss goooooo' },
+      { id: 'chemlab',  name: 'Daniel Chem Lab',    icon: '⚗️', cost: 2, max: 100, boosts: 'formula',
+        desc: '2× Benzene Formula output per tier.', quote: 'Breaking Benzene' },
+      { id: 'eyepp',    name: 'Daniel Eye++',       icon: '👁️', cost: 50, max: 100,
+        desc: '+1 extra eye per prestige per tier.', quote: 'Eye = Eye + 1' }
+    ],
+    danielTierMult: 2,             // [DOC] "2x … effect" read as ×2 per tier
+    cursorBufferPer10: 0.005,      // [DOC]
+    tshirtCut: 0.001, tshirtCutCap: 0.05, // [DOC]
+    cpuHeatPerIpad: 0.0006,        // [DOC]
+    machineGoldPerMin: 0.1,        // [DOC]
+    mockCut: 0.05,                 // [DOC]
+    robotBps: 0.05,                // [DOC]
+
+    /* ---------- Prestige / ascend [DOC] ---------- */
+    prestigeBase: 1e14,            // 100t benzene earned this run
+    prestigeGrowth: 1.6,
+    eyesPerPrestige: 5,
+    ascendPrestiges: 25,
+    bambooPerAscend: 4,
+    bambooBonusEvery: 5,           // +1 bamboo per 5 prestiges above 25...
+    bambooBonusCap: 65,            // ...counting prestiges up to 65
+
+    /* ---------- Red panda store (true perm, bamboo) ---------- */
+    panda: {
+      // Red Panda #1 costs 2, #2–#4 unlock upgrades 1–3 for 4/4/16 [DOC "4416"], later ones 2 each.
+      pandaCosts: [2, 4, 4, 16], pandaCostAfter: 2,
+      luckBenzene: 1e6,            // Beginner's Luck [DOC]
+      ferocityBpc: 0.5, ferocityBps: 2.0,     // Panda's ferocity [DOC]
+      extraPandaBase: 0.5,         // +50% base effects per panda after #4 [DOC]
+      up1PerBamboo: 0.05,          // [DOC]
+      up2FlatBps: 6e5,             // [DOC] per snack
+      up3BpsPerSnack: 8.0,         // [DOC] +800%
+      snackCost: 1, snackBase: 0.15, snackBpc: 0.25, snackBps: 1.0,   // [DOC]
+      oreoCost: 2, oreoBps: 0.5, oreoTakeover: 0.10,                   // [DOC]
+      torchCost: 3, torchBpsMult: 1.25,       // [CHOSEN] Torch effect & cost
+      heatedCost: 4,                          // [DOC]
+      passiveBps: 0.05, passiveBpc: 0.01      // per bamboo currently owned [DOC]
+    },
+
+    /* ---------- Machinery takeover ---------- */
+    takeover: {
+      threshold: 2e14,             // [DOC] 200t benzene
+      instantSteal: 0.10,          // [CHOSEN] machines grab 10% of your benzene at once
+      bpsSteal: 0.5,               // [CHOSEN] then divert 50% of bps until destroyed
+      returnFast: 1.25, fastSec: 15,   // [DOC %] / [CHOSEN timing]
+      returnMid: 1.20, midSec: 45,
+      returnSlow: 1.05,
+      cooldownSec: 600             // [CHOSEN] at most once per 10 min
+    },
+
+    /* ---------- Golden benzene ---------- */
+    golden: {
+      basePerMin: 0.4,             // [CHOSEN] ~1 every 2.5 min before machines
+      lifeSec: 13,                 // [CHOSEN] seconds it stays on screen
+      clickBpsShare: 0.5, clickSec: 10,       // effect 1 [DOC]
+      oreoClickBpsShare: 10.0, oreoClickSec: 5, // effect 1 with oreo [DOC]
+      bpsBoost: 2.0, bpsSec: 20,              // effect 2 [DOC]
+      effect1Chance: 0.5           // [CHOSEN] 50/50 between the two effects
+    },
+
+    achNormalBps: 0.005,           // [DOC]
+    achSecretBps: 0.10             // [DOC]
+  };
+})(typeof window !== 'undefined' ? window : globalThis);

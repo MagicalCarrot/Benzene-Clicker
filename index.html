@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1020">
+<meta name="description" content="Benzene Clicker: an incremental game about making far too much benzene.">
+<title>Benzene Clicker</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpolygon points='50,6 88,28 88,72 50,94 12,72 12,28' fill='none' stroke='%233ee6c8' stroke-width='8'/%3E%3Ccircle cx='50' cy='50' r='20' fill='none' stroke='%233ee6c8' stroke-width='7'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="brand"><span class="brand-ring" aria-hidden="true"></span>Benzene Clicker</div>
+    <div class="currencies">
+      <div class="cur cur-eyes" title="Eyes: spent in the Daniel store">👁️ <span id="eyes">0</span></div>
+      <div class="cur cur-bamboo" title="Bamboo: spent in the Red Panda store">🎋 <span id="bamboo">0</span></div>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="clicker-panel" aria-label="Benzene">
+      <div class="bank">
+        <div id="benzene" class="bank-num" aria-live="off">0</div>
+        <div class="bank-label">benzene</div>
+        <div class="rate"><span id="bps">0</span>/s · <span id="bpc">1</span> per click</div>
+      </div>
+      <div class="buffs" id="buffs"></div>
+      <div class="molecule-wrap">
+        <button id="bigBenzene" class="big-benzene" type="button" aria-label="Click the benzene">
+          <svg viewBox="0 0 200 200" aria-hidden="true">
+            <defs>
+              <radialGradient id="bzGlow" cx="50%" cy="45%" r="60%">
+                <stop offset="0%" stop-color="#5ff5dc" stop-opacity=".55"/>
+                <stop offset="100%" stop-color="#0b1020" stop-opacity="0"/>
+              </radialGradient>
+              <linearGradient id="bzStroke" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#7cf7e4"/>
+                <stop offset="100%" stop-color="#2aa8ff"/>
+              </linearGradient>
+            </defs>
+            <circle cx="100" cy="100" r="96" fill="url(#bzGlow)"/>
+            <g class="bz-h" stroke="#7cf7e4" stroke-width="5" stroke-linecap="round" opacity=".55">
+              <line x1="100" y1="34" x2="100" y2="12"/><line x1="157" y1="67" x2="176" y2="56"/>
+              <line x1="157" y1="133" x2="176" y2="144"/><line x1="100" y1="166" x2="100" y2="188"/>
+              <line x1="43" y1="133" x2="24" y2="144"/><line x1="43" y1="67" x2="24" y2="56"/>
+            </g>
+            <polygon points="100,34 157,67 157,133 100,166 43,133 43,67" fill="#10213a" stroke="url(#bzStroke)" stroke-width="9" stroke-linejoin="round"/>
+            <circle class="bz-ring" cx="100" cy="100" r="36" fill="none" stroke="url(#bzStroke)" stroke-width="8"/>
+          </svg>
+        </button>
+      </div>
+
+      <div id="takeover" class="takeover" hidden>
+        <div class="takeover-title">⚠️ Machinery takeover!</div>
+        <div class="takeover-text">Your machines are stealing benzene: <b id="toStolen">0</b> taken so far.</div>
+        <button id="toDestroy" class="btn btn-danger" type="button">Destroy them (<span id="toPct">125%</span> back)</button>
+      </div>
+
+      <div class="reset-box">
+        <div class="reset-row">
+          <div class="reset-info">
+            <div class="reset-label">Prestige <span class="muted" id="prestigeCount"></span></div>
+            <div class="progress" aria-hidden="true"><div id="prestigeBar" class="progress-fill"></div></div>
+            <div class="reset-sub" id="prestigeSub">Earn 100 T benzene this run</div>
+          </div>
+          <button id="prestigeBtn" class="btn btn-eye" type="button" disabled>Prestige</button>
+        </div>
+        <div class="reset-row" id="ascendRow" hidden>
+          <div class="reset-info">
+            <div class="reset-label">Ascend</div>
+            <div class="reset-sub" id="ascendSub">Reach 25 prestiges</div>
+          </div>
+          <button id="ascendBtn" class="btn btn-bamboo" type="button" disabled>Ascend</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="side-panel">
+      <nav class="tabs" role="tablist" aria-label="Game sections">
+        <button class="tab active" role="tab" aria-selected="true" data-tab="store">🛒<span>Store</span></button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="daniel">👁️<span>Daniel</span></button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="panda">🐼<span>Panda</span></button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="ach">🏆<span>Awards</span></button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="stats">📊<span>Stats</span></button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="settings">⚙️<span>Settings</span></button>
+      </nav>
+
+      <div class="tab-body" id="tab-store" role="tabpanel">
+        <div class="panel-head">
+          <h2>Store</h2>
+          <div class="seg" id="buyAmt" role="group" aria-label="Buy amount">
+            <button data-amt="1" class="active">×1</button><button data-amt="10">×10</button><button data-amt="100">×100</button><button data-amt="max">Max</button>
+          </div>
+        </div>
+        <p class="hint">Every 10 copies of an item double its output.</p>
+        <div id="storeList" class="list"></div>
+      </div>
+
+      <div class="tab-body" id="tab-daniel" role="tabpanel" hidden>
+        <div class="panel-head"><h2>Daniel store</h2><div class="pill pill-eye">👁️ <span id="eyes2">0</span></div></div>
+        <p class="hint" id="danielHint">Bought with eyes. Kept through prestige, lost on ascend.</p>
+        <div id="danielList" class="list"></div>
+      </div>
+
+      <div class="tab-body" id="tab-panda" role="tabpanel" hidden>
+        <div class="panel-head"><h2>Red Panda store</h2><div class="pill pill-bamboo">🎋 <span id="bamboo2">0</span></div></div>
+        <p class="hint" id="pandaHint">Bought with bamboo. Kept forever.</p>
+        <div id="pandaPassive" class="passive"></div>
+        <div id="pandaList" class="list"></div>
+      </div>
+
+      <div class="tab-body" id="tab-ach" role="tabpanel" hidden>
+        <div class="panel-head"><h2>Achievements</h2><div class="pill" id="achCount">0 / 47</div></div>
+        <p class="hint" id="achBonus">Each achievement gives +0.5% bps. Secret ones give +10%.</p>
+        <div id="achGrid" class="ach-grid"></div>
+      </div>
+
+      <div class="tab-body" id="tab-stats" role="tabpanel" hidden>
+        <div class="panel-head"><h2>Stats</h2></div>
+        <dl id="statsList" class="stats"></dl>
+      </div>
+
+      <div class="tab-body" id="tab-settings" role="tabpanel" hidden>
+        <div class="panel-head"><h2>Settings</h2></div>
+        <div class="settings">
+          <label class="setting"><span>Scientific notation</span><input type="checkbox" id="setSci"></label>
+          <label class="setting"><span>Click particles</span><input type="checkbox" id="setParticles" checked></label>
+          <label class="setting"><span>Reduce motion</span><input type="checkbox" id="setMotion"></label>
+          <label class="setting"><span>Ask before prestige / ascend</span><input type="checkbox" id="setConfirm" checked></label>
+          <div class="setting-buttons">
+            <button class="btn" id="saveBtn" type="button">Save now</button>
+            <button class="btn" id="exportBtn" type="button">Export save</button>
+            <button class="btn" id="importBtn" type="button">Import save</button>
+            <button class="btn btn-danger" id="resetBtn" type="button">Wipe save</button>
+          </div>
+          <p class="hint" id="saveInfo">Saves to this browser automatically.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div id="fx" class="fx-layer" aria-hidden="true"></div>
+<div id="toasts" class="toasts" aria-live="polite"></div>
+<div id="modal" class="modal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <h3 id="modalTitle"></h3>
+    <div id="modalBody"></div>
+    <div class="modal-actions" id="modalActions"></div>
+  </div>
+</div>
+
+<script src="js/config.js"></script>
+<script src="js/format.js"></script>
+<script src="js/achievements.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>
