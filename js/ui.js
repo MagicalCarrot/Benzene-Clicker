@@ -66,7 +66,8 @@
     if (modalReturnFocus && modalReturnFocus.focus) modalReturnFocus.focus();
   }
   function modal(title, html, actions) {
-    modalReturnFocus = document.activeElement;
+    if (modalKeyHandler) document.removeEventListener('keydown', modalKeyHandler);
+    if ($('modal').hidden) modalReturnFocus = document.activeElement;
     $('modalTitle').textContent = title;
     $('modalBody').innerHTML = html;
     var box = $('modalActions'); box.innerHTML = '';
@@ -200,6 +201,7 @@
   function doClick(x, y) {
     var gain = E.click(S, D);
     D = E.derive(S);
+    if (activeTab === 'store') renderStore(); // buttons light up the moment you can afford them
     floatText('+' + fmt(gain), x, y, D.gold1 ? 'gold' : '');
     if (S.settings.particles && !S.settings.reduceMotion) burst(x, y, D.gold1 ? '#ffcc4d' : null);
     var b = $('bigBenzene');
