@@ -1,7 +1,7 @@
 # Benzene-Clicker
 A benzene-themed incremental game, originally made by BillyLaw.
 
-Play it by opening `index.html` in any browser (no build step, no internet needed), or on GitHub Pages once it is turned on.
+Play it on https://magicalcarrot.github.io/Benzene-Clicker/.
 
 ## How it plays
 - **Click the benzene** and buy items in the **Store** (Cursor → Benzene Formula, plus Cola). Every 10 copies of an item double its output.
