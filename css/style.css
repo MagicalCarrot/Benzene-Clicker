@@ -237,3 +237,7 @@ body.reduce-motion *, body.reduce-motion *::before { animation-duration: .001s !
 }
 
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.help-btn { cursor: pointer; width: 34px; padding: 5px 0; text-align: center; color: var(--muted); }
+.help-btn:hover { color: var(--text); }
+.help-list { margin: 6px 0 0; padding-left: 18px; color: #c5cfe4; }
+.help-list li { margin: 6px 0; }

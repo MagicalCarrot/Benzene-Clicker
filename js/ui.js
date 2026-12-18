@@ -36,6 +36,7 @@
 
   function load() {
     var raw = storageGet(), away = 0;
+    if (!raw) setTimeout(showHelp, 400); // first visit
     if (raw) {
       try { S = E.deserialize(raw); }
       catch (e) {
@@ -333,6 +334,17 @@
     goldens.splice(i, 1); clearTimeout(rec.timer);
     if (instant) rec.node.remove();
     else { rec.node.classList.add('fading'); setTimeout(function () { rec.node.remove(); }, 1000); }
+  }
+
+  function showHelp() {
+    modal('How to play', '<ul class="help-list">' +
+      '<li><b>Click the benzene</b> to make benzene, then buy items in the <b>Store</b> that make it for you. Every 10 copies of an item double its output.</li>' +
+      '<li><b>Golden benzene</b> sometimes appears. Grab it (or press G) for a click frenzy or a +200% surge.</li>' +
+      '<li><b>Prestige</b> once you have made ' + fmt(C.prestigeBase) + ' benzene in a run. You restart, but earn 👁️ <b>eyes</b> for the <b>Daniel store</b>. Each prestige needs 1.6× more.</li>' +
+      '<li><b>Ascend</b> after 25 prestiges for 🎋 <b>bamboo</b>. Red Panda items are kept forever. Prestiging up to 65 times first gives extra bamboo.</li>' +
+      '<li>Own a <b>torch</b> and your machines may rebel at ' + fmt(C.takeover.threshold) + ' benzene. Destroy them fast to get back up to 125%.</li>' +
+      '<li>Your game saves itself in this browser every ' + C.autosaveSeconds + ' seconds, and keeps earning for up to ' + C.offlineCapHours + ' hours while you are away.</li>' +
+      '</ul>', [{ label: 'Let’s go', cls: 'btn-primary' }]);
   }
 
   function confirmPrestige() {
@@ -689,6 +701,7 @@
       b.addEventListener('click', function () { S.settings.buyAmt = b.dataset.amt === 'max' ? 'max' : +b.dataset.amt; applySettings(); render(true); });
     });
     $('prestigeBtn').addEventListener('click', confirmPrestige);
+    $('helpBtn').addEventListener('click', showHelp);
     $('ascendBtn').addEventListener('click', confirmAscend);
     $('toDestroy').addEventListener('click', function () {
       var pct = Math.round(E.takeoverReturn(S) * 100);
