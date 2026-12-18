@@ -7,14 +7,12 @@
   var UNITS = ['', 'U', 'D', 'T', 'Qa', 'Qi', 'Sx', 'Sp', 'O', 'N'];
   var TENS = ['', 'Dc', 'Vg', 'Tg', 'Qag', 'Qig', 'Sxg', 'Spg', 'Ocg', 'Nog', 'Ce'];
 
-  // Suffix for 10^(3k+3); k = 0 → K
+  // Suffix for 10^(3k+3): k = 0 → K, 1 → M, … k is also the "-illion" index (M = 1).
+  // Past No(nillion) we build Latin-style names: Dc, UDc, DDc … Vg … up to 10^300.
   function suffix(k) {
     if (k < SMALL.length - 1) return SMALL[k + 1];
-    var n = k; // n-illion index: K=0 → thousand, M=1 → million(1) …
-    // illion index i = k (M is i=1)
-    var i = k;
-    if (i >= 100) return null;
-    return UNITS[i % 10] + TENS[Math.floor(i / 10)];
+    if (k >= 100) return null;
+    return UNITS[k % 10] + TENS[Math.floor(k / 10)];
   }
 
   function trim(x, digits) {

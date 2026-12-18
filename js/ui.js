@@ -323,7 +323,9 @@
       var pct = ((n % C.milestoneEvery) / C.milestoneEvery) * 100;
       var html = '×2 at ' + nextM + '<span class="mbar"><i style="width:' + pct + '%"></i></span>' + (def.id === me && (S.daniel.coat || 0) >= 1 ? ' · T-shirt discount' : '');
       if (r.meta._h !== html) { r.meta.innerHTML = html; r.meta._h = html; }
-      var label = fmt(cost) + '<small>buy ' + (amt === 'max' ? (can ? q : 'max') : q) + '</small>';
+      var sub = 'buy ' + (amt === 'max' ? (can ? q : 'max') : q);
+      if (!can) sub = waitText(cost - S.benzene) || sub;
+      var label = fmt(cost) + '<small>' + sub + '</small>';
       if (r.buy._h !== label) { r.buy.innerHTML = label; r.buy._h = label; }
       r.buy.disabled = !can;
       r.buy.setAttribute('aria-label', 'Buy ' + q + ' ' + def.name + ' for ' + fmt(cost) + ' benzene');
@@ -339,9 +341,17 @@
     setText(cr.owned, owned ? 'owned' : '');
     var sugarLeft = Math.max(0, S.buffs.sugar - S.time);
     setText(cr.meta, owned ? (sugarLeft > 0 ? 'Sugar Rush active: ' + Math.ceil(sugarLeft) + 's' : 'Click the benzene for a Sugar Rush') : '');
-    var cl = owned ? 'Owned<small>✓</small>' : fmt(cc) + '<small>buy 1</small>';
+    var cl = owned ? 'Owned<small>✓</small>' : fmt(cc) + '<small>' + (cc > S.benzene ? waitText(cc - S.benzene) || 'buy 1' : 'buy 1') + '</small>';
     if (cr.buy._h !== cl) { cr.buy.innerHTML = cl; cr.buy._h = cl; }
     cr.buy.disabled = owned || cc > S.benzene;
+  }
+
+  // "in 42s" style hint for things you cannot afford yet (only when it is a reasonable wait)
+  function waitText(missing) {
+    var rate = S.takeover.active ? D.bps * (1 - C.takeover.bpsSteal) : D.bps;
+    if (!(rate > 0)) return '';
+    var sec = missing / rate;
+    return sec < 86400 * 3 ? 'in ' + BZ.fmtTime(Math.ceil(sec)) : '';
   }
 
   function renderDaniel() {
@@ -444,7 +454,7 @@
     setText($('prestigeCount'), S.prestigeAsc ? '(' + S.prestigeAsc + ' this ascension)' : '');
     setText($('prestigeSub'), E.canPrestige(S)
       ? 'Ready: +' + E.eyesOnPrestige(S) + ' eyes'
-      : fmt(S.runEarned) + ' / ' + fmt(req) + ' benzene this run');
+      : fmt(S.runEarned) + ' / ' + fmt(req) + ' this run' + (waitText(req - S.runEarned) ? ' · ' + waitText(req - S.runEarned) : ''));
     $('prestigeBtn').disabled = !E.canPrestige(S);
     var showAsc = S.prestigeAsc > 0 || S.ascends > 0;
     $('ascendRow').hidden = !showAsc;
