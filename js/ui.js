@@ -6,7 +6,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var fmt = function (x, o) { return BZ.fmt(x, o); };
   var storeRows = {}, danielRows = {}, pandaRows = {}, achEls = {};
-  var lastLogic = 0, lastRender = 0, lastSave = 0, lastAch = 0, lastTitle = 0;
+  var lastLogic = 0, lastRender = 0, lastSave = 0, lastAch = 0, lastTitle = 0, lastBackup = -1e9;
   var goldens = [], activeTab = 'store', seenAch = 0;
 
   function el(tag, cls, html) {
@@ -24,7 +24,11 @@
   function storageSet(v) { try { localStorage.setItem(C.saveKey, v); return true; } catch (e) { return false; } }
 
   function save(manual) {
-    var ok = storageSet(E.serialize(S));
+    var data = E.serialize(S);
+    var ok = storageSet(data);
+    if (ok && performance.now() - lastBackup > 300000) { // keep a backup copy every 5 minutes
+      try { localStorage.setItem(C.saveKey + '-backup', data); lastBackup = performance.now(); } catch (e) {}
+    }
     lastSave = performance.now();
     setText($('saveInfo'), ok ? 'Last saved ' + new Date().toLocaleTimeString() + '.' : 'Saving is blocked in this browser (private mode?).');
     if (manual) toast(ok ? 'Game saved' : 'Could not save', null, ok ? '' : 'danger');
@@ -33,8 +37,16 @@
   function load() {
     var raw = storageGet(), away = 0;
     if (raw) {
-      try { S = E.deserialize(raw); away = (Date.now() - S.lastSeen) / 1000; }
-      catch (e) { S = E.newState(); toast('Save could not be read', 'Starting fresh.', 'danger'); }
+      try { S = E.deserialize(raw); }
+      catch (e) {
+        var bak = null;
+        try { bak = localStorage.getItem(C.saveKey + '-backup'); S = E.deserialize(bak); toast('Save was damaged', 'Loaded your backup from a few minutes earlier.', 'danger'); }
+        catch (e2) {
+          try { localStorage.setItem(C.saveKey + '-broken', raw); } catch (e3) {}
+          S = E.newState(); toast('Save could not be read', 'Starting fresh. The old data was kept aside.', 'danger');
+        }
+      }
+      away = (Date.now() - S.lastSeen) / 1000;
     } else S = E.newState();
     if (away > 10) {
       var r = E.offlineGain(S, away);
@@ -734,6 +746,10 @@
     setInterval(logic, 1000 / C.tickRate);
     requestAnimationFrame(frame);
     BZ.debug = { state: function () { return S; }, spawnGolden: spawnGolden, save: save };
+  }
+
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
