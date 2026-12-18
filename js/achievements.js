@@ -1,4 +1,4 @@
-/* Achievements from the design doc: 47 normal (+0.5% bps each), 8 secret (+10% bps each). */
+/* Achievements from the design doc: 47 normal (+0.5% bps each), 9 secret (+10% bps each). */
 (function (root) {
   'use strict';
   var BZ = root.BZ || (root.BZ = {});
@@ -58,7 +58,7 @@
   function maxEfficiency(s) {
     var D = BZ.CONFIG.daniel;
     for (var i = 0; i < D.length; i++) {
-      var need = D[i].id === 'machine' ? 40 : D[i].id === 'mock' ? 13 : 100;
+      var need = D[i].id === 'machine' ? 40 : D[i].id === 'mock' ? 13 : D[i].id === 'catalyst' ? 5 : 100;
       if ((s.daniel[D[i].id] || 0) < need) return false;
     }
     return true;
@@ -72,8 +72,17 @@
     [52, 'Hardcore player', 'Ascend without buying anything in the normal or Daniel store', function (s) { return !!s.flags.hardcore; }],
     [53, 'True clicker', 'Have bpc of at least 500% of bps without a golden buff', function (s, d) { return d.bps > 0 && d.bpcNoGold >= 5 * d.bps; }],
     [54, 'Ascension to heaven', 'Ascend 1024 times', function (s) { return s.ascends >= 1024; }],
-    [55, 'Just\u2026 why', 'Prestige 8196 times', function (s) { return s.prestigeTotal >= 8196; }]
+    [55, 'Just\u2026 why', 'Prestige 8196 times', function (s) { return s.prestigeTotal >= 8196; }],
+    [56, 'The real DSE', 'Finish exam Paper 8', function (s) { return (s.papers && s.papers.p8 || 0) > 0; }]
   ];
+
+  // Achievement tree from the design doc: the trunk is "Main progression" in order,
+  // and every other normal achievement hangs off its parent.
+  BZ.ACH_TREE = {
+    trunk: [1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 18, 19, 20, 21, 22, 24, 26, 27, 28, 30, 34, 35, 37, 39, 41, 43, 45],
+    parent: { 15: 2, 13: 3, 14: 5, 17: 6, 12: 7, 16: 8, 4: 10, 23: 22, 25: 24, 29: 28, 33: 27, 31: 30, 32: 30,
+      36: 35, 46: 35, 47: 46, 38: 37, 40: 39, 42: 41, 44: 43 }
+  };
 
   BZ.ACHIEVEMENTS = NORMAL.map(function (a) { return { id: a[0], name: a[1], desc: a[2], test: a[3], secret: false }; })
     .concat(SECRET.map(function (a) { return { id: a[0], name: a[1], desc: a[2], test: a[3], secret: true }; }));

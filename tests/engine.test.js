@@ -7,7 +7,7 @@ var ctx = { console: console, Math: Math, Date: Date, JSON: JSON,
   atob: function (b) { return Buffer.from(b, 'base64').toString('binary'); },
   unescape: unescape, escape: escape, encodeURIComponent: encodeURIComponent, decodeURIComponent: decodeURIComponent };
 ctx.globalThis = ctx; vm.createContext(ctx);
-['config', 'format', 'achievements', 'engine'].forEach(function (f) {
+['config', 'format', 'achievements', 'story', 'engine'].forEach(function (f) {
   vm.runInContext(fs.readFileSync(path.join(dir, f + '.js'), 'utf8'), ctx, { filename: f + '.js' });
 });
 var BZ = ctx.BZ, E = BZ.Engine, C = BZ.CONFIG;
@@ -140,9 +140,9 @@ E.tick(s, 0.05);
 ok((s.items.cursor || 0) + (s.items.tshirt || 0) > 0, 'heated cursor buys items');
 
 // achievements
-ok(BZ.ACHIEVEMENTS.length === 55, '55 achievements');
+ok(BZ.ACHIEVEMENTS.length === 56, '56 achievements');
 var ids = BZ.ACHIEVEMENTS.map(function (a) { return a.id; }).join();
-ok(ids === Array.from({ length: 55 }, function (_, i) { return i + 1; }).join(), 'achievement ids 1..55');
+ok(ids === Array.from({ length: 56 }, function (_, i) { return i + 1; }).join(), 'achievement ids 1..56');
 s = fresh(); s.totalEarned = 1; s.items.cursor = 1;
 var got = E.checkAchievements(s).map(function (a) { return a.id; });
 ok(got.indexOf(1) >= 0 && got.indexOf(2) >= 0, 'achievements unlock');
@@ -171,6 +171,109 @@ d = E.derive(s);
 ok(isFinite(d.bps) && isFinite(d.bpc), 'bps/bpc stay finite');
 E.tick(s, 1e6); ok(isFinite(s.benzene) && isFinite(s.totalEarned), 'benzene stays finite');
 ok(E.maxAffordable(s, 'cursor') >= 0, 'maxAffordable handles huge bank');
+
+
+/* ================= v2 systems ================= */
+// every molecule in the table has a consistent formula: N_C = 4h + 2 - n_i, and coronene is C24H12
+C.mols.forEach(function (m) { ok(E.molOf(m.rings) === m, m.id + ' is recognised'); });
+ok(E.molOf([0, 1, 2]) === null, 'phenalene (13 C, radical) is not allowed');
+ok(E.molOf([0, 2, 5]).id === 'anthracene' && E.molOf([0, 2, 4]).id === 'phenanthrene', 'molecules match up to rotation');
+ok(E.molOf([0, 5, 1, 3]).id === 'triphenylene', 'order does not matter');
+
+// fusion
+s = fresh();
+ok(!E.fuse(s, [1]) && s.fusion.slots.length === 1, 'fusion needs rings');
+s.runEarned = 1e14; E.prestige(s);
+ok(s.rings === 1, 'prestige gives a ring');
+ok(E.fuse(s, [3]).id === 'naphthalene' && s.rings === 0, 'first fusion costs 1 ring');
+near(E.derive(s).fusionMult, Math.pow(10 / 6, 2), 'naphthalene bonus (10/6)^2');
+ok(E.goldenLife(s) === 18, 'naphthalene perk: golden stays 18s');
+s.rings = 2; ok(E.fusePreview(s, [4]).reason === 'radical', 'phenalene shape refused');
+E.fuse(s, [4]); ok(s.fusionTries === 1, 'refused fusion is counted for the notebook');
+ok(E.fuse(s, [6]).id === 'anthracene' && s.rings === 0, 'second fusion costs 2 (anthracene)');
+s.rings = 100;
+ok(E.fusePreview(s, [1]).reason === 'radical' && E.fusePreview(s, [2]).reason === 'radical', 'no single fusion from anthracene');
+var pv = E.fusePreview(s, [1, 4]);
+ok(pv.ok && pv.mol.id === 'perylene' && pv.cost === 3 + 4, 'double fusion gives perylene for 3+4 rings');
+// full phenanthrene route costs 21 rings
+s = fresh(); s.rings = 21;
+[[1], [3], [2], [5], [4], [6]].forEach(function (st) { E.fuse(s, st); });
+ok(E.curMol(s).id === 'coronene' && s.rings === 0, 'coronene takes exactly 21 rings (' + s.rings + ')');
+near(E.derive(s).fusionMult, 16, 'coronene bonus x16');
+ok(E.eyesOnPrestige(s) === 7, 'benzo[ghi]perylene perk +2 eyes');
+ok(s.fusion.bepAt === 0, 'benzo[e]pyrene remembered');
+s.prestigeAsc = 3; near(E.prestigeReq(s), 1e14 * Math.pow(1.5, 3), 'benzo[e]pyrene growth x1.5');
+
+// crystals and lattice
+s.prestigeAsc = 25; ok(E.crystalsOnAscend(s) === 3, 'crystals c = 1 + floor((25-21)/2) = 3');
+s.prestigeAsc = 21; ok(E.crystalsOnAscend(s) === 1, '21 prestiges = 1 crystal');
+s.prestigeAsc = 25; E.ascend(s);
+ok(s.crystals === 3 && s.fusion.slots.length === 1 && s.fusionLast.length === 6, 'ascend gives crystals, resets board, keeps route');
+ok(E.buyNode(s, 'nucleation') && s.fusion.slots.length === 2 && s.crystals === 2, 'nucleation starts with naphthalene');
+ok(!E.buyNode(s, 'circum'), 'circumcoronene is not buyable yet');
+E.buyNode(s, 'memory'); s.rings = 5; s.prestigeAsc = 25; E.ascend(s); ok(s.rings === 1, 'memory ring keeps 1 ring');
+s = fresh(); s.lattice.stacking = true; s.crystalsTotal = 2; s.items.cursor = 1;
+near(E.derive(s).bps, 1.21, 'pi-stacking 1.1^c');
+s = fresh(); s.lattice.den = true; s.prestigeAsc = 25; ok(E.bambooOnAscend(s) === 5, 'panda den +1 bamboo');
+
+// auto-fuse follows the last route
+s = fresh(); s.lattice.autofuse = true; s.fusionLast = [[2], [4]]; s.rings = 3;
+E.tick(s, 0.05); ok(E.curMol(s).id === 'phenanthrene', 'auto-fuse follows last route');
+
+// reaction bench
+s = fresh(); s.benzene = 1000;
+ok(!E.canReact(s, 'nitration'), 'bench locked before first prestige');
+s.prestigeTotal = 1;
+ok(E.startReaction(s, 'nitration', function () { return 1; }) && s.benzene === 800, 'reaction uses 20% of benzene');
+ok(!E.startReaction(s, 'fc'), 'one slot at first');
+E.tick(s, 61); s.items.cursor = 1;
+near(E.derive(s).bpc, 1 + 0.95 / 0.8, 'nitrobenzene +100% x Y/0.8');
+ok(E.startReaction(s, 'reduction', function () { return 0; }) && !s.bench.active.nitro, 'reduction uses up the nitrobenzene');
+s = fresh(); s.daniel.catalyst = 5; near(E.yieldRange(s)[0], 0.95, 'catalyst 5 fixes yield at 95%');
+s = fresh(); s.fusion.route.push('pyrene'); ok(E.benchSlots(s) === 2, 'pyrene +1 slot');
+
+// exam papers
+s = fresh(); s.ascends = 1; s.benzene = 777; s.items.ipad = 3;
+ok(E.startPaper(s, 'p1') && s.benzene === 0 && !s.items.ipad, 'paper starts a fresh run');
+ok(E.click(s) === 0, 'paper 1 disables clicking');
+ok(!E.canPrestige(s), 'no prestige during a paper');
+s.items.formula = 1; s.runEarned = s.paper.target; E.tick(s, 1);
+ok(!s.paper.id && s.benzene === 777 && s.items.ipad === 3, 'finishing a paper restores the run');
+ok(s.papers.p1 === 7, 'fast finish is 5** (' + s.papers.p1 + ')');
+s.items = { cursor: 1 }; near(E.derive(s).bps, 1.1, 'paper 1 reward +10% bps');
+ok(E.gradeFor(C.papers[0], 650) === 6 && E.gradeFor(C.papers[0], 1e9) === 1, 'grades by time');
+s = fresh(); s.papers.p3 = 3; near(E.growth(s), 1.115, 'grade 3 gives half reward');
+s = fresh(); s.ascends = 1; E.startPaper(s, 'p4'); s.benzene = 100; E.tick(s, 0.05);
+ok(s.takeover.active, 'paper 4: takeover without torch');
+ok(E.abandonPaper(s) && !s.takeover.active && !s.paper.id, 'abandon restores');
+s = fresh(); s.papers.p8 = 1; ok(E.checkAchievements(s).some(function (a) { return a.id === 56; }), 'paper 8 secret achievement');
+
+// automation and machine load
+s = fresh(); s.panda.heated = 1; s.papers.p2 = 4; s.papers.p4 = 4;
+ok(E.machineLoad(s) === 3, 'machine load counts robots');
+near(E.takeoverCooldown(s), 600 / 2.5, 'cooldown 600/(1+0.5L)');
+s.benzene = 1e6; s.heatedOn = false; E.tick(s, 0.05); ok((s.items.cursor || 0) > 0, 'store auto-buy works');
+s = fresh(); s.papers.p4 = 4; s.panda.torch = 1; s.benzene = 3e14; E.tick(s, 0.05); s.time += 1; var ev = E.tick(s, 0.05);
+ok(ev.destroyed && !s.takeover.active, 'auto-destroy robot');
+
+// notebook and branches
+s = fresh(); s.clicks = 1; s.totalEarned = 2e6;
+ok(E.checkStory(s).length === 3, 'prologue pages unlock');
+var ch1 = BZ.STORY[1]; ch1.pages.forEach(function (pg) { s.story[pg.id] = true; });
+ok(E.chaptersDone(s) === 1, 'chapter I done'); s.items.cursor = 1;
+near(E.derive(s).storyMult, 1.01, 'finished chapter +1%');
+s = fresh(); s.ach[3] = s.ach[13] = true; ok(E.branchesDone(s) === 1, 'branch 3 -> 13 done');
+s.ach[35] = s.ach[36] = s.ach[46] = true; ok(E.branchesDone(s) === 1, 'branch 35 needs 47 too');
+s.ach[47] = true; ok(E.branchesDone(s) === 2, 'branch 35 done');
+
+// old saves and new fields
+s2 = E.deserialize(JSON.stringify({ benzene: 5, items: { cursor: 2 } }));
+ok(s2.fusion.slots.join() === '0' && s2.rings === 0 && s2.bench.slots.length === 0 && !s2.paper.id, 'v1 save loads with fresh v2 fields');
+s = fresh(); s.rings = 3; E.fuse(s, [1]); s.prestigeTotal = 1; s.benzene = 50; E.startReaction(s, 'fc'); s.ascends = 1; E.startPaper(s, 'p2');
+s2 = E.deserialize(E.serialize(s));
+ok(s2.fusion.slots.join() === '0,1' && s2.bench.slots.length === 1 && s2.paper.id === 'p2' && s2.paper.saved.benzene === 40, 'v2 fields round trip');
+s2 = E.deserialize(JSON.stringify({ benzene: 1, fusion: { slots: [0, 1, 2] }, bench: { slots: [{ rx: 'boom' }], active: { x: 1 } }, paper: { id: 'p9' } }));
+ok(s2.fusion.slots.join() === '0' && !s2.bench.slots.length && !Object.keys(s2.bench.active).length && !s2.paper.id, 'broken v2 fields are cleaned');
 
 // formatting
 ok(BZ.fmt(999) === '999', 'fmt 999');

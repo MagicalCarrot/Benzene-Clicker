@@ -1,0 +1,86 @@
+/* Benzene Clicker — the lab notebook. Short pages that unlock as you play.
+ * Finishing chapters I–VI gives +1% bps each. Cast: you, Daniel, Billy, the red pandas, the machines. */
+(function (root) {
+  'use strict';
+  var BZ = root.BZ || (root.BZ = {});
+  function size(s) { return s.fusion && s.fusion.slots ? s.fusion.slots.length : 1; }
+  function anyAuto(s) { var p = s.papers || {}; return !!(p.p2 || p.p4 || p.p6 || p.p7 || (s.lattice && (s.lattice.autofuse || s.lattice.heated))); }
+  function nLattice(s) { var n = 0; for (var k in s.lattice) if (s.lattice[k]) n++; return n; }
+
+  BZ.STORY = [
+    { id: 'pro', title: 'Prologue · The bottle', bonus: false, pages: [
+      { id: 'pro1', when: function (s) { return s.clicks >= 1; }, title: 'Practical 3, benzene',
+        text: 'Found a brown bottle at the back of the lab: C6H6. Six carbons holding hands. I tapped the glass and there were two bottles.\n\nTapped again. Four.\n\nDaniel: "do NOT put that in your bag"\n\nI put it in my bag.' },
+      { id: 'pro2', when: function (s) { return s.totalEarned >= 1000; }, title: 'A thousand',
+        text: 'A thousand bottles now. They hum a little when I tap them, like the double bonds are swapping places.\n\nThe textbook calls it resonance. I call it free benzene.' },
+      { id: 'pro3', when: function (s) { return s.totalEarned >= 1e6; }, title: 'A million',
+        text: 'One million. The lab smells sweet, which the safety sheet says is a bad sign.\n\nBilly says this is the start of a business plan. Daniel has started wearing goggles at lunch.' }
+    ] },
+    { id: 'ch1', title: 'I · The store', bonus: true, pages: [
+      { id: 'c1p1', when: function (s) { return (s.items.cursor || 0) >= 1 || s.prestigeTotal > 0; }, title: 'Automation, sort of',
+        text: 'Bought a cursor. It clicks for me. Billy: "trust me, auto play plus auto clicker is faster."\n\nHe is right, which is annoying.' },
+      { id: 'c1p2', when: function (s) { return s.cola >= 1 || s.prestigeTotal > 0; }, title: 'Cola',
+        text: 'Cola gives me a sugar rush and every click feels faster for thirty seconds.\n\nNote for the lab report: do not drink anything in a chemistry lab. (Cola does not count. Probably.)' },
+      { id: 'c1p3', when: function (s) { return s.goldenClicks >= 1; }, title: 'Gold',
+        text: 'A golden benzene floated across my desk today. I grabbed it before it faded and the whole bench lit up.\n\nDaniel saw it too, so I am not making this up.' },
+      { id: 'c1p4', when: function (s) { return s.totalEarned >= 1e9; }, title: 'Supply chain',
+        text: 'Cursors, T-shirts, iPads, a Minecraft server, a DI role and a Benzene Formula. All of it makes benzene.\n\nI do not understand the T-shirts. Nobody does. We only have uniform.' }
+    ] },
+    { id: 'ch2', title: 'II · Daniel\u2019s eyes', bonus: true, pages: [
+      { id: 'c2p1', when: function (s) { return s.prestigeTotal >= 1; }, title: 'Reset',
+        text: 'Hit 100 trillion and everything went white. When I could see again the store was empty and I was holding five eyes.\n\nDaniel\u2019s eyes. He says they are "on loan".' },
+      { id: 'c2p2', when: function (s) { return s.eyesTotal > s.eyes || s.prestigeTotal >= 3; }, title: 'The Daniel store',
+        text: 'Daniel sells upgrades for eyes. A keyboard (RGB!!), a school coat, a laptop that heats up when you look at it.\n\nHe takes his payment in eyes and does not explain what he does with them.' },
+      { id: 'c2p3', when: function (s) { return (s.benchRuns || 0) >= 1; }, title: 'The bench',
+        text: 'Ran a nitration on the side bench. HNO3, H2SO4, sixty seconds, yellow oil.\n\nThe yield was not great. The boost was. Daniel wrote "catalyst?" on the fume cupboard.' },
+      { id: 'c2p4', when: function (s) { return s.prestigeTotal >= 10; }, title: 'Torch',
+        text: 'Ten resets. Daniel\u2019s eyes keep coming back as benzene rings.\n\n"My eyes finally not benzene after there is light," he said, and asked if anyone sells torches.' }
+    ] },
+    { id: 'ch3', title: 'III · Rings', bonus: true, pages: [
+      { id: 'c3p1', when: function (s) { return size(s) >= 2; }, title: 'Holding hands',
+        text: 'Every reset leaves a ring behind. I pushed two of them together and they shared an edge.\n\nNaphthalene. Mothballs. The golden benzene stays longer now, as if it likes the smell.' },
+      { id: 'c3p2', when: function (s) { return size(s) >= 3; }, title: 'Bent or straight',
+        text: 'Three rings can go in a line (anthracene) or bend (phenanthrene). Same formula, C14H10, different molecule.\n\nBilly says this is "the first real choice in the game". I told him it is chemistry.' },
+      { id: 'c3p3', when: function (s) { return (s.fusionTries || 0) >= 1; }, title: 'Not allowed',
+        text: 'Tried to put three rings around one corner. The board refused. Thirteen carbons, so one of them would have no partner for a double bond.\n\nA radical. Even the board has standards.' },
+      { id: 'c3p4', when: function (s) { return size(s) >= 4; }, title: 'Four rings',
+        text: 'Four rings now. The molecule on my desk is bigger than the bottle it came from.\n\nThe counting rule: rings times four, plus two, minus the carbons stuck in the middle. I wrote it on my hand.' }
+    ] },
+    { id: 'ch4', title: 'IV · Red pandas', bonus: true, pages: [
+      { id: 'c4p1', when: function (s) { return s.ascends >= 1; }, title: 'Ascend',
+        text: 'Twenty-five resets in one go and the whole lab folded up like a box. Daniel\u2019s eyes went back to Daniel.\n\nIn their place: bamboo.' },
+      { id: 'c4p2', when: function (s) { return s.panda.redPanda >= 1; }, title: 'Very kute',
+        text: 'A red panda moved into the fume cupboard. It eats bamboo and is very ferocious about it.\n\nEverything makes more benzene when it is watching.' },
+      { id: 'c4p3', when: function (s) { return s.panda.snack >= 1 || s.panda.oreo >= 1; }, title: 'Snacks',
+        text: 'Bought it a snack. Then a bamboo flavoured Oreo, which should not exist.\n\nThe panda looked at the golden benzene like it was a bigger Oreo.' },
+      { id: 'c4p4', when: function (s) { var p = s.papers || {}; for (var k in p) if (p[k]) return true; return false; }, title: 'Mock papers',
+        text: 'Daniel found a stack of old exam papers. Each one changes one rule of the lab.\n\n"I hate DSE," he said, and handed me the first one.' }
+    ] },
+    { id: 'ch5', title: 'V · Self awareness', bonus: true, pages: [
+      { id: 'c5p1', when: function (s) { return s.panda.torch >= 1; }, title: 'Light',
+        text: 'Got Daniel a torch. He can see again. The machines in the corner can see too, which I did not plan for.' },
+      { id: 'c5p2', when: function (s) { return s.takeovers >= 1; }, title: 'Takeover',
+        text: 'The machines read my notebook. Then they took my benzene.\n\nI destroyed them fast and got more back than they took. They did not read that page.' },
+      { id: 'c5p3', when: function (s) { return anyAuto(s); }, title: 'Robots',
+        text: 'Built a robot that buys things for me. Billy: "this is literally what the machines wanted."\n\nThe more robots I switch on, the more often the machines rise up. Noted.' },
+      { id: 'c5p4', when: function (s) { return s.takeovers >= 10; }, title: 'Truce',
+        text: 'Ten takeovers. I think the machines like the fight now.\n\nI leave them a cola on Fridays.' }
+    ] },
+    { id: 'ch6', title: 'VI · Coronene', bonus: true, pages: [
+      { id: 'c6p1', when: function (s) { return size(s) >= 5; }, title: 'Five',
+        text: 'Five rings around the centre. The gaps left on the board are the only places a ring can still go without breaking the double bonds.\n\nThe board was never random.' },
+      { id: 'c6p2', when: function (s) { return size(s) >= 6; }, title: 'One gap',
+        text: 'Benzo[ghi]perylene. One gap left. Daniel keeps giving me extra eyes and pretending he does not.' },
+      { id: 'c6p3', when: function (s) { return size(s) >= 7; }, title: 'Hexagon of hexagons',
+        text: 'Seven rings. C24H12. Coronene.\n\nIt is perfectly flat and perfectly symmetric and it glows faintly gold. Billy took a photo. The photo also glows.' },
+      { id: 'c6p4', when: function (s) { return s.crystalsTotal >= 1; }, title: 'Crystals',
+        text: 'Ascended with coronene on the board and it stayed behind as a crystal. Crystals stack like plates.\n\nThe red panda sleeps on them. Of course it does.' }
+    ] },
+    { id: 'epi', title: 'Epilogue · Graphene', bonus: false, pages: [
+      { id: 'e1', when: function (s) { return nLattice(s) >= 3; }, title: 'Lattice',
+        text: 'Crystals grow into a lattice if you let them. Each node remembers something from the last ascension.' },
+      { id: 'e2', when: function (s) { return s.crystalsTotal >= 10; }, title: 'The page',
+        text: 'Looked at this notebook under the microscope. The pencil lines are graphite: sheets of hexagons, one atom thick.\n\nI have been writing in benzene the whole time.\n\nTo be continued.' }
+    ] }
+  ];
+})(typeof window !== 'undefined' ? window : globalThis);

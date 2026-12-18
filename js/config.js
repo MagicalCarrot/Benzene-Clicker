@@ -54,7 +54,9 @@
       { id: 'chemlab',  name: 'Daniel Chem Lab',    icon: '⚗️', cost: 2, max: 100, boosts: 'formula',
         desc: '+100% Benzene Formula output per tier (tier k gives ×(1+k²)).', quote: 'Breaking Benzene' },
       { id: 'eyepp',    name: 'Daniel Eye++',       icon: '👁️', cost: 50, max: 100,
-        desc: '+1 extra eye per prestige per tier.', quote: 'Eye = Eye + 1' }
+        desc: '+1 extra eye per prestige per tier.', quote: 'Eye = Eye + 1' },
+      { id: 'catalyst', name: 'Daniel Catalyst',    icon: '⚗', cost: 10, max: 5,
+        desc: 'Reaction bench: the lowest possible yield rises by 7 points per tier (60% → 95% at tier 5).', quote: 'Just add more AlCl3' }
     ],
     // [DOC] "2x … effect". [CHOSEN] reading: tier k multiplies the item by 1 + k² (tier 1 = ×2,
     // tier 2 = ×5, tier 5 = ×26). A literal ×2 per tier (mode 'exp') made every prestige
@@ -113,6 +115,86 @@
       bpsBoost: 2.0, bpsSec: 20,              // effect 2 [DOC]
       effect1Chance: 0.5           // [CHOSEN] 50/50 between the two effects
     },
+
+
+    /* ================= v2 systems ================= */
+
+    /* ---------- Ring Fusion [v2 plan] ---------- */
+    // Board slots: 0 = centre, 1..6 around it (consecutive numbers are neighbours).
+    // Only molecules with a Kekulé structure exist; every one is listed here (checked by script).
+    ringsPerPrestige: 1,
+    fusionBonusPow: 2,             // bps × (N_C / 6)^2
+    mols: [
+      { id: 'benzene',      name: 'Benzene',            rings: [0],             C: 6,  H: 6,  perk: '' },
+      { id: 'naphthalene',  name: 'Naphthalene',        rings: [0, 1],          C: 10, H: 8,  perk: 'Golden benzene stays 18 s instead of 13 s.' },
+      { id: 'anthracene',   name: 'Anthracene',         rings: [0, 1, 4],       C: 14, H: 10, perk: 'Every click also gives 3% of your bps.' },
+      { id: 'phenanthrene', name: 'Phenanthrene',       rings: [0, 1, 3],       C: 14, H: 10, perk: 'Daniel upgrades are 10% stronger.' },
+      { id: 'pyrene',       name: 'Pyrene',             rings: [0, 1, 2, 3],    C: 16, H: 10, perk: 'Golden benzene has a 25% chance to come in pairs. +1 reaction slot.' },
+      { id: 'triphenylene', name: 'Triphenylene',       rings: [0, 1, 3, 5],    C: 18, H: 12, perk: 'Takeovers steal nothing up front and give back 10 points more.' },
+      { id: 'perylene',     name: 'Perylene',           rings: [0, 1, 2, 4, 5], C: 20, H: 12, perk: 'Sugar Rush becomes +10% bps for 60 s.' },
+      { id: 'bep',          name: 'Benzo[e]pyrene',     rings: [0, 1, 2, 3, 5], C: 20, H: 12, perk: 'Prestige cost grows ×1.5 instead of ×1.6 for the rest of the ascension.' },
+      { id: 'bghip',        name: 'Benzo[ghi]perylene', rings: [0, 1, 2, 3, 4, 5], C: 22, H: 12, perk: '+2 eyes per prestige.' },
+      { id: 'coronene',     name: 'Coronene',           rings: [0, 1, 2, 3, 4, 5, 6], C: 24, H: 12, perk: 'Your next ascend also gives coronene crystals.' }
+    ],
+    defaultRoute: [[1], [3], [2], [5], [4], [6]],   // auto-fuse fallback: phenanthrene route
+    perks: { naphLife: 18, anthClick: 0.03, phenDaniel: 1.1, pyrenePair: 0.25, triReturn: 0.10,
+             peryBuff: 0.10, perySec: 60, bepGrowth: 1.5, bghipEyes: 2 },
+
+    /* ---------- Coronene crystals & the Lattice ---------- */
+    crystalBase: 1, crystalExtraEvery: 2,   // c = 1 + floor((P - 21) / 2)
+    lattice: [
+      { id: 'nucleation', name: 'Nucleation',     cost: 1,  desc: 'Start every ascension with naphthalene already fused.' },
+      { id: 'memory',     name: 'Memory ring',    cost: 2,  desc: 'Keep 1 spare ring through ascend.' },
+      { id: 'bench',      name: 'Second bench',   cost: 2,  desc: '+1 reaction slot.' },
+      { id: 'stacking',   name: 'π-stacking',     cost: 3,  desc: 'bps ×1.1 for every crystal you have ever earned.' },
+      { id: 'heated',     name: 'Heated lattice', cost: 3,  desc: 'The Heated Cursor also buys Daniel upgrades (toggle in Automation).' },
+      { id: 'autofuse',   name: 'Auto-fuse',      cost: 4,  desc: 'Fuses rings for you, following your last route.' },
+      { id: 'den',        name: 'Panda den',      cost: 4,  desc: '+1 bamboo every ascend.' },
+      { id: 'circum',     name: 'Circumcoronene', cost: 10, desc: 'C54H18. The far endgame: coming in a later version.', future: true }
+    ],
+    stackingMult: 1.1,
+
+    /* ---------- Notebook ---------- */
+    chapterBps: 0.01,              // +1% bps per finished chapter (I–VI)
+    branchBps: 0.02,               // +2% bps per finished achievement branch
+
+    /* ---------- Reaction bench ---------- */
+    bench: {
+      costShare: 0.2, sec: 60, dur: 600, yMin: 0.60, yMax: 0.95, yRef: 0.8, catalystStep: 0.07,
+      reactions: [
+        { id: 'nitration', name: 'Nitration', reagent: 'HNO3 / H2SO4', product: 'nitro', pname: 'Nitrobenzene', group: 'NO2',
+          effect: 'bpc', value: 1.00, desc: '+100% benzene per click' },
+        { id: 'fc', name: 'Friedel–Crafts', reagent: 'CH3Cl / AlCl3', product: 'toluene', pname: 'Toluene', group: 'CH3',
+          effect: 'bps', value: 0.25, desc: '+25% bps' },
+        { id: 'chlorination', name: 'Chlorination', reagent: 'Cl2 / FeCl3', product: 'chloro', pname: 'Chlorobenzene', group: 'Cl',
+          effect: 'gold', value: 0.50, desc: 'Golden benzene appears 50% more often' },
+        { id: 'sulfonation', name: 'Sulfonation', reagent: 'fuming H2SO4', product: 'sulfonic', pname: 'Benzenesulfonic acid', group: 'SO3H',
+          effect: 'cost', value: 0.10, desc: 'Store prices −10%' },
+        { id: 'reduction', name: 'Reduction', reagent: 'Sn / HCl', product: 'aniline', pname: 'Aniline', group: 'NH2', needs: 'nitro',
+          effect: 'both', value: 0.50, desc: 'Uses your nitrobenzene: +50% bps and +150% per click' }
+      ]
+    },
+
+    /* ---------- Exam papers ---------- */
+    // grade index: 7 = 5**, 6 = 5*, 5 = 5, 4 = 4, 3 = 3, 2 = 2, 1 = 1. Full reward needs grade 4+.
+    gradeSteps: [1, 1.5, 2, 3, 4, 6],
+    papers: [
+      { id: 'p1', name: 'No calculator',        T: 600,  rule: 'Clicking is disabled. Idle only.',                 reward: '+10% bps forever' },
+      { id: 'p2', name: 'Closed book',          T: 600,  rule: 'Daniel upgrades do nothing.',                      reward: 'Unlocks store auto-buy' },
+      { id: 'p3', name: 'Inflation',            T: 600,  rule: 'Each item copy costs 20% more instead of 12%.',    reward: 'Cost growth 12% → 11%' },
+      { id: 'p4', name: 'Machines everywhere',  T: 600,  rule: 'A machinery takeover every 2 minutes, torch or not.', reward: 'Unlocks the auto-destroy robot' },
+      { id: 'p5', name: 'Single ring',          T: 600,  rule: 'Fusion bonus and perks are switched off.',         reward: 'First fusion each ascension is free' },
+      { id: 'p6', name: 'Practical',            T: 600,  rule: 'No golden benzene appears.',                       reward: 'Unlocks the auto-golden robot' },
+      { id: 'p7', name: 'Mental arithmetic',    T: 600,  rule: 'bps ×0.1, but clicks ×10.',                         reward: 'Unlocks auto-prestige' },
+      { id: 'p8', name: 'The real DSE',         T: 1800, rule: 'The goal is 1000× the prestige requirement.',     reward: 'A secret achievement' }
+    ],
+    p3Growth: 1.20, p4Cooldown: 120, p7Bps: 0.1, p7Bpc: 10, p8Target: 1000,
+
+    /* ---------- Automation ---------- */
+    machineLoad: 0.5,              // takeover cooldown = 600 / (1 + 0.5 L)
+    autoBuyPerTick: 50,
+    autoGoldenDelay: 1.0,
+    historyEvery: 60,              // stats chart: one sample per minute of play
 
     achNormalBps: 0.005,           // [DOC]
     achSecretBps: 0.10             // [DOC]
