@@ -285,5 +285,20 @@ ok(BZ.fmt(1.7e308) === '1.70e308', 'fmt 1.7e308 (' + BZ.fmt(1.7e308) + ')');
 ok(BZ.fmt(Infinity) === '∞' && BZ.fmt(NaN) === '0', 'fmt edge cases');
 ok(BZ.fmt(2.5e9, { notation: 'sci' }) === '2.50e9', 'fmt sci');
 
+// v2.1: spin setting defaults off, and saves made before it existed still load
+s = fresh();
+ok(s.settings.spin === false, 'spin setting is off by default');
+var oldSave = JSON.parse(E.serialize(s)); delete oldSave.settings.spin;
+var back = E.deserialize(JSON.stringify(oldSave));
+ok(back.settings.spin === false && back.settings.particles === true, 'old save without spin loads with defaults');
+s = fresh(); s.settings.spin = true;
+ok(E.deserialize(E.serialize(s)).settings.spin === true, 'spin setting survives save/load');
+
+// v2.1: the debug kit's fast path (fill bar, prestige, ascend) uses the real engine calls
+s = fresh();
+for (var pi = 0; pi < C.ascendPrestiges; pi++) { E.addBenzene(s, (E.prestigeReq(s) - s.runEarned) * 1.0000001); E.prestige(s); }
+ok(s.prestigeAsc === C.ascendPrestiges && s.rings === C.ascendPrestiges * C.ringsPerPrestige, 'filling the bar 25 times gives 25 prestiges');
+ok(E.ascend(s) > 0 && s.ascends === 1 && s.prestigeAsc === 0, 'then ascend works');
+
 console.log(pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

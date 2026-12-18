@@ -1,0 +1,196 @@
+/* Benzene Clicker — developer kit for debug.html.
+ * Boot: fetch index.html, copy its markup into this page, run the same game scripts in order,
+ * then build the kit panel on top. Every change goes through the live game state (BZ.debug),
+ * so it lands in the same save the normal page uses. */
+(function () {
+  'use strict';
+  var bootEl = document.getElementById('dbgBoot');
+
+  function fail(msg) { if (bootEl) bootEl.innerHTML = msg; }
+  function loadScript(src) {
+    return new Promise(function (res, rej) {
+      var s = document.createElement('script');
+      s.src = src; s.onload = res; s.onerror = function () { rej(new Error('Could not load ' + src)); };
+      document.body.appendChild(s);
+    });
+  }
+
+  fetch('index.html', { cache: 'no-cache' }).then(function (r) {
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.text();
+  }).then(function (html) {
+    var doc = new DOMParser().parseFromString(html, 'text/html'), srcs = [];
+    Array.prototype.slice.call(doc.body.children).forEach(function (n) {
+      if (n.tagName === 'SCRIPT') { if (n.getAttribute('src')) srcs.push(n.getAttribute('src')); }
+      else document.body.insertBefore(document.importNode(n, true), bootEl);
+    });
+    if (bootEl) bootEl.remove();
+    return srcs.reduce(function (p, src) { return p.then(function () { return loadScript(src); }); }, Promise.resolve());
+  }).then(function () {
+    if (!window.BZ || !window.BZ.debug || !window.BZ.debug.refresh) throw new Error('The game did not start.');
+    buildKit();
+  }).catch(function (e) {
+    fail('<b>Debug mode could not start.</b><br>' + String(e.message || e).replace(/</g, '&lt;') +
+      '<br><br>Open this page from the GitHub Pages site or a local web server (for example <code>npx serve</code> in the game folder). ' +
+      'Browsers do not let a page opened straight from a file load index.html.');
+  });
+
+  /* ---------------- the kit ---------------- */
+  function buildKit() {
+    var BZ = window.BZ, E = BZ.Engine, C = BZ.CONFIG, G = BZ.debug;
+    var S = function () { return G.state(); };
+    var fmt = function (x) { return BZ.fmt(x); };
+    var BACKUP = C.saveKey + '-debug-backup';
+
+    function num(id) {
+      var v = String(document.getElementById(id).value).trim().replace(/,/g, '');
+      var m = /^([\d.]+(?:e[+-]?\d+)?)\s*([kmbtq]?)$/i.exec(v);
+      if (!m) return NaN;
+      var mult = { '': 1, k: 1e3, m: 1e6, b: 1e9, t: 1e12, q: 1e15 }[m[2].toLowerCase()];
+      return parseFloat(m[1]) * mult;
+    }
+    function done(msg) { G.refresh(); G.save(); if (msg) G.toast('Debug', msg, ''); readout(); }
+
+    // Run the game forward with the real tick, so production, buffs, the bench and automation all behave as in play.
+    function skip(sec) {
+      var s = S(), left = sec, step = sec > 3600 ? 10 : 1;
+      while (left > 0) { var dt = Math.min(step, left); E.tick(s, dt); left -= dt; }
+      done('Skipped ' + BZ.fmtTime(sec) + '.');
+    }
+    function fillPrestige() {
+      var s = S(), need = E.prestigeReq(s) - s.runEarned;
+      if (need > 0) E.addBenzene(s, need * 1.0000001);
+    }
+    function prestigeN(n) {
+      var s = S(), k = 0;
+      if (s.paper.id) { G.toast('Debug', 'Finish or give up the exam paper first.', 'danger'); return; }
+      for (var i = 0; i < n; i++) { fillPrestige(); if (E.prestige(s)) k++; else break; }
+      done('Prestiged ' + k + ' time' + (k === 1 ? '' : 's') + '.');
+    }
+    function ascendN(n) {
+      var s = S(), k = 0;
+      if (s.paper.id) { G.toast('Debug', 'Finish or give up the exam paper first.', 'danger'); return; }
+      for (var i = 0; i < n; i++) {
+        var guard = 0;
+        while (!E.canAscend(s) && guard++ < 200) { fillPrestige(); if (!E.prestige(s)) break; }
+        if (E.ascend(s)) k++; else break;
+      }
+      done('Ascended ' + k + ' time' + (k === 1 ? '' : 's') + '.');
+    }
+
+    var CUR = [
+      ['benzene', 'Benzene', function (s, x) { E.addBenzene(s, x); }, function (s, x) { s.benzene = x; }],
+      ['eyes', 'Eyes', function (s, x) { s.eyes += x; s.eyesTotal += x; }, function (s, x) { s.eyes = x; }],
+      ['bamboo', 'Bamboo', function (s, x) { s.bamboo += x; s.bambooTotal += x; }, function (s, x) { s.bamboo = x; }],
+      ['rings', 'Rings', function (s, x) { s.rings += x; s.ringsTotal += x; }, function (s, x) { s.rings = x; }],
+      ['crystals', 'Crystals', function (s, x) { s.crystals += x; s.crystalsTotal += x; }, function (s, x) { s.crystals = x; }]
+    ];
+
+    var ACTIONS = {
+      bps60: function () { var d = E.derive(S()); E.addBenzene(S(), d.bps * 60); done('Added 1 minute of production.'); },
+      bps3600: function () { var d = E.derive(S()); E.addBenzene(S(), d.bps * 3600); done('Added 1 hour of production.'); },
+      fill: function () { fillPrestige(); done('Prestige bar filled.'); },
+      p1: function () { prestigeN(1); }, p5: function () { prestigeN(5); },
+      p25: function () { var s = S(); prestigeN(Math.max(1, C.ascendPrestiges - s.prestigeAsc)); },
+      a1: function () { ascendN(1); }, a5: function () { ascendN(5); },
+      skip60: function () { skip(60); }, skip600: function () { skip(600); }, skip3600: function () { skip(3600); }, skip86400: function () { skip(86400); },
+      items10: function () { var s = S(); C.items.forEach(function (d) { s.items[d.id] = (s.items[d.id] || 0) + 10; }); s.runBought = s.ascBought = true; done('+10 of every store item.'); },
+      items100: function () { var s = S(); C.items.forEach(function (d) { s.items[d.id] = (s.items[d.id] || 0) + 100; }); s.runBought = s.ascBought = true; done('+100 of every store item.'); },
+      daniel: function () { var s = S(); C.daniel.forEach(function (d) { s.daniel[d.id] = d.max; }); done('Every Daniel upgrade maxed.'); },
+      ach: function () { var s = S(); BZ.ACHIEVEMENTS.forEach(function (a) { s.ach[a.id] = true; }); done('All achievements unlocked.'); },
+      story: function () { var s = S(); (BZ.STORY || []).forEach(function (ch) { ch.pages.forEach(function (p) { s.story[p.id] = true; }); }); done('All notebook pages unlocked.'); },
+      golden: function () { G.spawnGolden(); },
+      calm: function () { var s = S(); s.takeover.active = false; s.takeover.stolen = 0; done('Machinery takeover cleared.'); },
+      backup: function () {
+        try { localStorage.setItem(BACKUP, E.serialize(S())); G.toast('Debug', 'Backup saved in this browser.', ''); } catch (e) { G.toast('Debug', 'Could not save the backup.', 'danger'); }
+        readout();
+      },
+      restore: function () {
+        var raw = null; try { raw = localStorage.getItem(BACKUP); } catch (e) {}
+        if (!raw) { G.toast('Debug', 'No backup yet.', 'danger'); return; }
+        try { G.replace(E.deserialize(raw)); G.toast('Debug', 'Backup restored.', ''); } catch (e) { G.toast('Debug', 'The backup could not be read.', 'danger'); }
+        readout();
+      },
+      json: function () {
+        var ta = document.getElementById('dbgJson'), open = ta.hidden;
+        ta.hidden = !open; document.getElementById('dbgJsonApply').hidden = !open;
+        if (open) ta.value = JSON.stringify(S(), null, 1);
+      },
+      jsonApply: function () {
+        try { G.replace(E.deserialize(document.getElementById('dbgJson').value)); G.toast('Debug', 'State replaced.', ''); }
+        catch (e) { G.toast('Debug', 'That JSON did not load: ' + e.message, 'danger'); }
+        readout();
+      }
+    };
+
+    var panel = document.createElement('aside');
+    panel.className = 'dbg';
+    panel.innerHTML =
+      '<button class="dbg-toggle" type="button" data-act="toggle" aria-expanded="true">DEV</button>' +
+      '<div class="dbg-body">' +
+      '<div class="dbg-head"><b>Developer kit</b><span>Same save as the normal page. Back it up first.</span></div>' +
+      '<div class="dbg-read" id="dbgRead"></div>' +
+      '<section><h4>Resources</h4><label class="dbg-amt">Amount <input id="dbgAmt" value="1e15" spellcheck="false" autocomplete="off"></label>' +
+      CUR.map(function (c) {
+        return '<div class="dbg-line"><span>' + c[1] + '</span><button type="button" data-add="' + c[0] + '">Add</button><button type="button" data-set="' + c[0] + '">Set</button></div>';
+      }).join('') +
+      '<div class="dbg-grid"><button type="button" data-act="bps60">+1 min of bps</button><button type="button" data-act="bps3600">+1 h of bps</button></div></section>' +
+      '<section><h4>Resets</h4><div class="dbg-grid">' +
+      '<button type="button" data-act="fill">Fill prestige bar</button><button type="button" data-act="p1">Prestige</button>' +
+      '<button type="button" data-act="p5">Prestige ×5</button><button type="button" data-act="p25">Prestige to ascend</button>' +
+      '<button type="button" data-act="a1">Ascend</button><button type="button" data-act="a5">Ascend ×5</button></div></section>' +
+      '<section><h4>Time</h4><div class="dbg-seg" id="dbgSpeed">' +
+      [1, 10, 100, 1000].map(function (x) { return '<button type="button" data-speed="' + x + '">' + x + '×</button>'; }).join('') +
+      '</div><div class="dbg-grid dbg-4"><button type="button" data-act="skip60">+1m</button><button type="button" data-act="skip600">+10m</button>' +
+      '<button type="button" data-act="skip3600">+1h</button><button type="button" data-act="skip86400">+1d</button></div></section>' +
+      '<section><h4>Unlocks</h4><div class="dbg-grid">' +
+      '<button type="button" data-act="items10">+10 each item</button><button type="button" data-act="items100">+100 each item</button>' +
+      '<button type="button" data-act="daniel">Max Daniel</button><button type="button" data-act="ach">All achievements</button>' +
+      '<button type="button" data-act="story">All notebook pages</button><button type="button" data-act="golden">Golden benzene</button>' +
+      '<button type="button" data-act="calm">Clear takeover</button></div></section>' +
+      '<section><h4>Save</h4><div class="dbg-grid">' +
+      '<button type="button" data-act="backup">Back up</button><button type="button" data-act="restore">Restore backup</button>' +
+      '<button type="button" data-act="json">Edit state JSON</button></div>' +
+      '<textarea id="dbgJson" hidden spellcheck="false"></textarea><button type="button" id="dbgJsonApply" data-act="jsonApply" hidden>Apply JSON</button>' +
+      '<p class="dbg-note">Export, import and wipe are in the game\u2019s Settings tab.</p></section>' +
+      '</div>';
+    document.body.appendChild(panel);
+
+    function setSpeed(x) {
+      G.speed = x;
+      panel.querySelectorAll('[data-speed]').forEach(function (b) { b.classList.toggle('on', +b.dataset.speed === x); });
+      readout();
+    }
+    function readout() {
+      var s = S(), d = G.derived() || E.derive(s), bk = null;
+      try { bk = localStorage.getItem(BACKUP); } catch (e) {}
+      document.getElementById('dbgRead').innerHTML =
+        '<span>bps <b>' + fmt(d.bps) + '</b></span><span>run <b>' + fmt(s.runEarned) + '</b> / ' + fmt(E.prestigeReq(s)) + '</span>' +
+        '<span>prestiges <b>' + s.prestigeAsc + '</b> (' + s.prestigeTotal + ' total)</span><span>ascends <b>' + s.ascends + '</b></span>' +
+        '<span>molecule <b>' + E.curMol(s).name + '</b></span><span>speed <b>' + G.speed + '×</b></span>' +
+        '<span>backup <b>' + (bk ? 'saved' : 'none') + '</b></span>';
+    }
+
+    panel.addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      var s = S(), x;
+      if (b.dataset.act === 'toggle') {
+        var open = !panel.classList.toggle('closed');
+        b.setAttribute('aria-expanded', open ? 'true' : 'false');
+        return;
+      }
+      if (b.dataset.speed) return setSpeed(+b.dataset.speed);
+      if (b.dataset.add || b.dataset.set) {
+        x = num('dbgAmt');
+        if (!(x >= 0) || !isFinite(x)) { G.toast('Debug', 'Type an amount such as 1e15, 250k or 3.5t.', 'danger'); return; }
+        var c = CUR.filter(function (c) { return c[0] === (b.dataset.add || b.dataset.set); })[0];
+        if (b.dataset.add) c[2](s, x); else c[3](s, x);
+        done((b.dataset.add ? 'Added ' : 'Set ') + c[1].toLowerCase() + (b.dataset.add ? ' +' : ' to ') + fmt(x) + '.');
+        return;
+      }
+      if (ACTIONS[b.dataset.act]) ACTIONS[b.dataset.act]();
+    });
+    setSpeed(1);
+    setInterval(readout, 1000);
+  }
+})();

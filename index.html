@@ -33,7 +33,6 @@
         <div class="bank-label">benzene</div>
         <div class="rate"><span id="bps">0</span>/s · <span id="bpc">1</span> per click</div>
       </div>
-      <div class="rail" id="rail" aria-label="Progress"></div>
       <div class="buffs" id="buffs" aria-label="Active boosts"></div>
       <div class="molecule-wrap">
         <button id="bigBenzene" class="big-benzene" type="button" aria-label="Click the benzene"></button>
@@ -47,22 +46,25 @@
         <button id="toDestroy" class="btn btn-danger" type="button">Destroy them (<span id="toPct">125%</span> back)</button>
       </div>
 
-      <div class="reset-box">
+      <div class="reset-box" id="progressBox" aria-label="Progress">
         <div class="reset-row">
           <div class="reset-info">
-            <div class="reset-label">Prestige <span class="muted" id="prestigeCount"></span></div>
+            <div class="reset-label">Prestige <span class="muted" id="prestigeCount"></span><span class="reset-pct" id="prestigePct">0%</span></div>
             <div class="progress" aria-hidden="true"><div id="prestigeBar" class="progress-fill"></div></div>
             <div class="reset-sub" id="prestigeSub">Earn 100 T benzene this run</div>
           </div>
           <button id="prestigeBtn" class="btn btn-eye" type="button" disabled>Prestige</button>
         </div>
+        <div class="rail-row" id="ringsRow" hidden><span>Rings</span><span class="hexes" id="ringHexes"></span><span id="ringSpare"></span></div>
         <div class="reset-row" id="ascendRow" hidden>
           <div class="reset-info">
             <div class="reset-label">Ascend</div>
+            <div class="pips" id="ascendPips" aria-hidden="true"></div>
             <div class="reset-sub" id="ascendSub">Reach 25 prestiges</div>
           </div>
           <button id="ascendBtn" class="btn btn-bamboo" type="button" disabled>Ascend</button>
         </div>
+        <div class="goal" id="nextGoal"></div>
       </div>
     </section>
 
@@ -145,6 +147,7 @@
         <div class="settings">
           <label class="setting"><span>Scientific notation</span><input type="checkbox" id="setSci"></label>
           <label class="setting"><span>Skeletal formula (hide C and H letters)</span><input type="checkbox" id="setSkeletal"></label>
+          <label class="setting"><span>Spin the molecule when you click</span><input type="checkbox" id="setSpin"></label>
           <label class="setting"><span>Click particles</span><input type="checkbox" id="setParticles" checked></label>
           <label class="setting"><span>Sound effects</span><input type="checkbox" id="setSound"></label>
           <label class="setting"><span>Reduce motion</span><input type="checkbox" id="setMotion"></label>

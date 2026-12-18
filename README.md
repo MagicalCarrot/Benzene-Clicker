@@ -23,6 +23,7 @@ Saves go to `localStorage` every 10 seconds, with a backup copy and export/impor
 - `js/config.js`: every number in the game, in one place.
 - `js/engine.js`: game logic (no DOM). `js/achievements.js`: the 56 achievements and the tree. `js/story.js`: notebook pages. `js/art.js`: drawn icons and molecule drawings.
 - `js/ui.js`, `css/style.css`, `index.html`: the interface. `sw.js`: offline cache.
+- `debug.html`, `js/debug.js`, `css/debug.css`: the developer kit (see v2.1 below).
 - `tests/engine.test.js`: run `node tests/engine.test.js` (no dependencies).
 
 ## Values the design doc left open
@@ -70,3 +71,12 @@ All of these live in `js/config.js`.
 8. Achievement tree with branch bonuses.
 9. Progress rail (prestige, rings, ascend, next goal with ETA) and a stats dashboard.
 10. Hand-drawn line icon set replacing every emoji, new fonts, and a fix for the hidden top row of Stats on phones.
+
+## Changelog: v2.1
+
+- Fixed: the background glow repeated below the first screen and drew a seam. It is now one fixed backdrop.
+- Fixed: fast repeated taps on a buy button sometimes did nothing. The button's text is redrawn several times a second, and a press that began on text that got replaced never became a click. Clicks now always land on the button itself, and taps no longer wait for a double-tap zoom.
+- Fixed: the "Benzene C6H6" label sat left of centre because the hidden "resonance +10%" note took up space beside it. The note now floats above the label.
+- New: Settings > "Spin the molecule when you click". Each click adds spin, friction slows it, then it eases forward to rest at the next symmetric angle (60° for benzene and coronene). Atom letters stay upright, and resonance hits still line up while it turns.
+- Changed: the progress rail and the prestige box both showed the same prestige bar. They are now one Progress card: prestige bar and button, ring hexes, ascend pips and button, and the next goal.
+- New: `debug.html`, a developer kit. It loads `index.html` and the same `js/` files (no copy of the game), then adds a DEV panel: add or set benzene, eyes, bamboo, rings and crystals; fill the prestige bar, prestige ×1/×5/to ascend, ascend ×1/×5; game speed 1×–1000×; skip 1 minute to 1 day using the real tick; +10/+100 of every item, max Daniel, all achievements, all notebook pages, spawn a golden benzene, clear a takeover; back up and restore, and edit the save as JSON. It uses the same save as the normal page, so back up first. It needs a web server (GitHub Pages works); opening it straight from a file will not.

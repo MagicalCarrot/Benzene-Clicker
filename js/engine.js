@@ -37,7 +37,7 @@
       paper: { id: '', start: 0, target: 0, saved: null }, papers: {},
       auto: { items: true, daniel: true, fuse: true, prestige: false, golden: true, destroy: true },
       hist: { bps: [], marks: [], runs: [], next: 0 },
-      settings: { buyAmt: 1, notation: 'short', particles: true, sound: false, skeletal: false,
+      settings: { buyAmt: 1, notation: 'short', particles: true, sound: false, skeletal: false, spin: false,
         reduceMotion: !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches), confirmReset: true }
     };
   }

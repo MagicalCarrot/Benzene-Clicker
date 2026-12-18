@@ -259,7 +259,7 @@
   function doClick(x, y, pointer) {
     var res = !!pointer && resonanceHit(x, y);
     var gain = E.click(S, D, { resonance: res });
-    flipResonance();
+    flipResonance(); spinKick();
     if (res) { var rh = $('resHit'); if (rh) { rh.classList.add('on'); clearTimeout(doClick.r); doClick.r = setTimeout(function () { rh.classList.remove('on'); }, 500); } }
     if (!gain && E.inPaper(S, 'p1')) { floatText('No clicking in Paper 1', x, y, ''); return; }
     D = E.derive(S);
@@ -581,6 +581,7 @@
   function renderReset() {
     var req = E.prestigeReq(S), prog = Math.min(1, S.runEarned / req);
     $('prestigeBar').style.width = (prog * 100).toFixed(1) + '%';
+    setText($('prestigePct'), Math.floor(prog * 100) + '%');
     setText($('prestigeCount'), S.prestigeAsc ? '(' + S.prestigeAsc + ' this ascension)' : '');
     setText($('prestigeSub'), E.canPrestige(S)
       ? 'Ready: +' + E.eyesOnPrestige(S) + ' eyes'
@@ -687,13 +688,51 @@
     if (key === clk.key) return;
     clk.key = key;
     var m = BZ.Art.molecule(slots, { R: 40, labels: !sk, both: true, cls: 'res' + clk.res });
-    var big = $('bigBenzene'), mol = E.curMol(S);
-    big.innerHTML = '<span class="glow"></span>' + m.svg;
-    clk.svg = big.querySelector('svg.mol'); clk.dbl = m.dbl;
+    var big = $('bigBenzene'), mol = E.curMol(S), bx = m.box.map(Number);
+    // everything sits in one <g> so the optional spin can rotate it about the centre of the drawing
+    clk.cx = bx[0] + bx[2] / 2; clk.cy = bx[1] + bx[3] / 2;
+    clk.step = mol.id === 'benzene' || mol.id === 'coronene' ? 60 : 360; // where a spin may come to rest
+    big.innerHTML = '<span class="glow"></span><svg class="mol res' + clk.res + '" viewBox="' + m.box.join(' ') + '" aria-hidden="true"><g class="spin">' + m.inner + '</g></svg>';
+    clk.svg = big.querySelector('svg.mol'); clk.g = clk.svg.querySelector('g.spin'); clk.dbl = m.dbl;
+    applySpin();
     toggleClass(big, 'coronene', mol.id === 'coronene');
     big.setAttribute('aria-label', 'Click the ' + mol.name.toLowerCase());
     setHTML($('miniClick'), BZ.Art.molecule([0], { R: 30, pad: 6 }).svg);
   }
+  /* Optional smooth spin: each click adds angular speed, friction slows it, then it eases forward to rest
+     at the next symmetric angle (60 degrees for benzene and coronene, a full turn otherwise). */
+  var spin = { a: 0, v: 0, raf: 0, t: 0, target: null };
+  function applySpin() {
+    if (!clk.g) return;
+    var a = Math.round((((spin.a % 360) + 360) % 360) * 100) / 100;
+    if (a) clk.g.setAttribute('transform', 'rotate(' + a + ' ' + clk.cx + ' ' + clk.cy + ')'); else clk.g.removeAttribute('transform');
+    clk.svg.style.setProperty('--rot', a + 'deg');
+  }
+  function spinKick() {
+    if (!S.settings.spin || S.settings.reduceMotion) return;
+    spin.v = Math.min(Math.max(spin.v, 0) + 120, 1080); spin.target = null;
+    if (!spin.raf) { spin.t = performance.now(); spin.raf = requestAnimationFrame(spinStep); }
+  }
+  function spinStep(now) {
+    var dt = Math.min(0.05, Math.max(0, (now - spin.t) / 1000)); spin.t = now;
+    if (spin.target == null && spin.v > 90) { // coasting: friction only
+      spin.a += spin.v * dt; spin.v *= Math.exp(-1.4 * dt);
+    } else { // settling: a critically damped spring pulls it to the nearest resting angle ahead
+      if (spin.target == null) {
+        var st = clk.step || 360, fwd = Math.ceil(spin.a / st) * st;
+        spin.target = fwd - spin.a > st / 2 && st === 360 ? fwd - st : fwd;
+      }
+      var k = 20, x = spin.target - spin.a;
+      spin.v += (k * x - 2 * Math.sqrt(k) * spin.v) * dt;
+      spin.a += spin.v * dt;
+      if (Math.abs(spin.target - spin.a) < 0.05 && Math.abs(spin.v) < 0.5) { spin.a = spin.target; spin.v = 0; spin.target = null; }
+    }
+    if (spin.target == null && spin.v === 0) { spin.a = ((spin.a % 360) + 360) % 360; applySpin(); spin.raf = 0; return; }
+    applySpin();
+    spin.raf = requestAnimationFrame(spinStep);
+  }
+  function stopSpin() { if (spin.raf) cancelAnimationFrame(spin.raf); spin.raf = 0; spin.v = 0; spin.a = 0; spin.target = null; applySpin(); }
+
   function segDist(px, py, b) {
     var dx = b[2] - b[0], dy = b[3] - b[1], L = dx * dx + dy * dy;
     var t = L ? Math.max(0, Math.min(1, ((px - b[0]) * dx + (py - b[1]) * dy) / L)) : 0;
@@ -704,6 +743,10 @@
     if (!clk.svg || !clk.svg.getScreenCTM) return false;
     var M = clk.svg.getScreenCTM(); if (!M) return false;
     var I = M.inverse(), px = I.a * x + I.c * y + I.e, py = I.b * x + I.d * y + I.f;
+    if (spin.a % 360) { // undo the spin so the point lines up with the unrotated bond list
+      var r = -spin.a * Math.PI / 180, ux = px - clk.cx, uy = py - clk.cy;
+      px = clk.cx + ux * Math.cos(r) - uy * Math.sin(r); py = clk.cy + ux * Math.sin(r) + uy * Math.cos(r);
+    }
     var tol = 12 / Math.hypot(M.a, M.b);
     return (clk.dbl[clk.res] || []).some(function (b) { return segDist(px, py, b) <= tol; });
   }
@@ -713,25 +756,28 @@
   }
   function renderCaption() {
     var m = D.mol;
-    var h = '<b>' + esc(m.name) + '</b> ' + formula(m) + (m.id === 'benzene' ? '' : ' · bps ×' + fmt(D.fusionMult, { small: 2 })) +
-      '<span class="res-hit" id="resHit">resonance +10%</span>';
+    // the resonance note floats just above the label, so it never pushes the label off centre
+    var h = '<span class="cap"><b>' + esc(m.name) + '</b> ' + formula(m) + (m.id === 'benzene' ? '' : ' · bps ×' + fmt(D.fusionMult, { small: 2 })) +
+      '<span class="res-hit" id="resHit">resonance +10%</span></span>';
     setHTML($('molCaption'), h);
   }
 
-  /* ---- progress rail ---- */
+  /* ---- progress card: rings and ascend pips, next goal (the prestige bar itself is in renderReset) ---- */
   function renderRail() {
-    var req = E.prestigeReq(S), p = Math.min(1, S.runEarned / req), n = S.fusion.slots.length;
-    var rows = [];
-    rows.push('<div class="rail-row"><span>Prestige</span><span class="bar"><i style="width:' + (p * 100).toFixed(1) + '%"></i></span><span>' + Math.floor(p * 100) + '%</span></div>');
-    if (S.ringsTotal > 0 || S.crystalsTotal > 0) {
+    var req = E.prestigeReq(S), n = S.fusion.slots.length;
+    var showRings = S.ringsTotal > 0 || S.crystalsTotal > 0;
+    $('ringsRow').hidden = !showRings;
+    if (showRings) {
       var hx = '';
       for (var i = 0; i < 7; i++) hx += '<i' + (i < n ? ' class="on"' : '') + '></i>';
-      rows.push('<div class="rail-row"><span>Rings</span><span class="hexes' + (n === 7 ? ' gold' : '') + '">' + hx + '</span><span>' + S.rings + ' spare</span></div>');
+      setHTML($('ringHexes'), hx);
+      toggleClass($('ringHexes'), 'gold', n === 7);
+      setText($('ringSpare'), S.rings + ' spare');
     }
     if (S.prestigeAsc > 0 || S.ascends > 0) {
       var pp = '', pa = Math.min(S.prestigeAsc, C.ascendPrestiges);
       for (var j = 0; j < C.ascendPrestiges; j++) pp += '<i' + (j < pa ? ' class="on"' : '') + '></i>';
-      rows.push('<div class="rail-row"><span>Ascend</span><span class="pips">' + pp + '</span><span>' + S.prestigeAsc + '/' + C.ascendPrestiges + '</span></div>');
+      setHTML($('ascendPips'), pp);
     }
     // next goal: whichever comes first, the next store item or the prestige / paper target
     var rate = D.bps > 0 ? D.bps : 0, best = null;
@@ -742,8 +788,7 @@
     var big = S.paper.id ? { name: 'Finish the paper', miss: S.paper.target - S.runEarned }
       : E.canPrestige(S) ? { name: 'Prestige', miss: 0 } : { name: 'Prestige', miss: req - S.runEarned };
     var g = (!best || big.miss <= best.miss || !rate) ? big : best;
-    rows.push('<div class="goal">Next: ' + esc(g.name) + '<span>' + (g.miss > 0 ? eta(g.miss) : 'ready') + '</span></div>');
-    setHTML($('rail'), rows.join(''));
+    setHTML($('nextGoal'), 'Next: ' + esc(g.name) + '<span>' + (g.miss > 0 ? eta(g.miss) : 'ready') + '</span>');
   }
 
   /* ---- exam banner ---- */
@@ -1049,7 +1094,8 @@
       D = E.derive(S);
       return;
     }
-    var ev = E.tick(S, dt);
+    var sp = (BZ.debug && BZ.debug.speed) || 1; // only debug.html changes the speed
+    var ev = E.tick(S, dt * sp);
     D = E.derive(S);
     if (ev.takeover) {
       toast('Machinery takeover!', 'Your machines are stealing benzene. Destroy them fast for 125% back!', 'danger');
@@ -1061,7 +1107,7 @@
     if (ev.fused) { sel = []; toast('Auto-fuse: ' + ev.fused.name, ev.fused.perk || '', 'gold'); }
     if (ev.paper) { clearGoldens(); paperResult(ev.paper); save(); }
     if (ev.autoGolden) goldens.slice().forEach(function (g) { if (now - g.born > C.autoGoldenDelay * 1000) g.node.click(); });
-    if (Math.random() < E.goldenChance(S, dt, D)) { spawnGolden(); if (Math.random() < E.goldenPair(S)) spawnGolden(); }
+    if (Math.random() < E.goldenChance(S, dt * sp, D)) { spawnGolden(); if (Math.random() < E.goldenPair(S)) spawnGolden(); }
     if (now - lastAch > 500) { lastAch = now; checkAch(); }
     if (now - lastSave > C.autosaveSeconds * 1000) save();
     if (now - lastTitle > 1000) { lastTitle = now; document.title = fmt(Math.floor(S.benzene)) + ' benzene · Benzene Clicker'; }
@@ -1096,6 +1142,8 @@
     $('setMotion').checked = S.settings.reduceMotion;
     $('setConfirm').checked = S.settings.confirmReset;
     $('setSkeletal').checked = !!S.settings.skeletal;
+    $('setSpin').checked = !!S.settings.spin;
+    if (!S.settings.spin || S.settings.reduceMotion) stopSpin();
     clk.key = '';
     toggleClass(document.body, 'reduce-motion', S.settings.reduceMotion);
     document.querySelectorAll('#buyAmt button').forEach(function (b) { toggleClass(b, 'active', String(S.settings.buyAmt) === b.dataset.amt); });
@@ -1166,6 +1214,7 @@
     $('setSound').addEventListener('change', function (e) { S.settings.sound = e.target.checked; sfx('buy'); });
     $('setMotion').addEventListener('change', function (e) { S.settings.reduceMotion = e.target.checked; applySettings(); });
     $('setConfirm').addEventListener('change', function (e) { S.settings.confirmReset = e.target.checked; });
+    $('setSpin').addEventListener('change', function (e) { S.settings.spin = e.target.checked; applySettings(); });
     $('setSkeletal').addEventListener('change', function (e) { S.settings.skeletal = e.target.checked; clk.key = ''; render(true); });
     $('tab-lab').addEventListener('click', labAction);
     $('tab-exams').addEventListener('click', examAction);
@@ -1225,7 +1274,18 @@
     render(true);
     setInterval(logic, 1000 / C.tickRate);
     requestAnimationFrame(frame);
-    BZ.debug = { state: function () { return S; }, spawnGolden: spawnGolden, save: save };
+    // Hooks for debug.html (the developer kit). The normal page never calls them.
+    BZ.debug = {
+      speed: 1,
+      state: function () { return S; },
+      derived: function () { return D; },
+      spawnGolden: spawnGolden, save: save, toast: toast,
+      refresh: function () { D = E.derive(S); checkAch(); render(true); },
+      replace: function (ns) {
+        clearGoldens(); stopSpin(); S = ns; S.lastSeen = Date.now(); sel = []; newPages = {}; clk.key = '';
+        D = E.derive(S); applySettings(); save(); render(true);
+      }
+    };
   }
 
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
