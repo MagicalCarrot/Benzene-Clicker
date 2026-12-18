@@ -532,24 +532,43 @@
     else if (!on && d) d.remove();
   }
 
-  function render(force) {
+  function danielAffordable() {
+    return C.daniel.some(function (def) { return (S.daniel[def.id] || 0) < def.max && S.eyes >= def.cost; });
+  }
+  function pandaAffordable() {
+    return ['redPanda', 'snack', 'oreo', 'torch', 'heated'].some(function (id) { return E.pandaCost(S, id) <= S.bamboo; });
+  }
+
+  // Cheap counter refresh, run every animation frame so the numbers roll smoothly.
+  function renderCounters() {
+    // interpolate between 20 Hz logic ticks so the counter rolls instead of stepping
+    var since = Math.min(0.1, (performance.now() - lastLogic) / 1000);
+    var rate = D ? D.bps * (S.takeover.active ? 1 - C.takeover.bpsSteal : 1) : 0;
+    var b = fmt(Math.floor(Math.min(Number.MAX_VALUE, S.benzene + rate * since)));
+    setText($('benzene'), b);
+    setText($('miniBenzene'), b);
+  }
+
+  // Full refresh (10× a second). Hidden tabs are skipped; their badges use cheap checks.
+  function render() {
     D = D || E.derive(S);
-    setText($('benzene'), fmt(Math.floor(S.benzene)));
-    setText($('miniBenzene'), fmt(Math.floor(S.benzene)));
-    setText($('miniBps'), fmt(D.bps, { small: 1 }) + '/s');
+    renderCounters();
     setText($('bps'), fmt(D.bps, { small: 1 }));
     setText($('bpc'), fmt(D.bpc, { small: 1 }));
+    setText($('miniBps'), fmt(D.bps, { small: 1 }) + '/s');
     setText($('eyes'), fmt(S.eyes)); setText($('eyes2'), fmt(S.eyes));
     setText($('bamboo'), fmt(S.bamboo)); setText($('bamboo2'), fmt(S.bamboo));
     renderBuffs(); renderReset();
-    renderStore();
-    var dAny = renderDaniel(), pAny = renderPanda();
-    setDot('daniel', dAny && activeTab !== 'daniel');
-    setDot('panda', pAny && activeTab !== 'panda');
-    var achN = renderAch();
+    if (activeTab === 'store') renderStore();
+    else if (activeTab === 'daniel') renderDaniel();
+    else if (activeTab === 'panda') renderPanda();
+    else if (activeTab === 'ach') renderAch();
+    else if (activeTab === 'stats') renderStats();
+    setDot('daniel', activeTab !== 'daniel' && danielAffordable());
+    setDot('panda', activeTab !== 'panda' && pandaAffordable());
+    var achN = Object.keys(S.ach).length;
     if (activeTab === 'ach') seenAch = achN;
-    setDot('ach', achN > seenAch && activeTab !== 'ach');
-    if (activeTab === 'stats') renderStats();
+    setDot('ach', activeTab !== 'ach' && achN > seenAch);
   }
 
   /* ---------------- loop ---------------- */
@@ -579,6 +598,7 @@
   function frame() {
     var now = performance.now();
     if (now - lastRender > 100) { lastRender = now; render(); }
+    else renderCounters();
     requestAnimationFrame(frame);
   }
 
