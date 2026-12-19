@@ -123,3 +123,12 @@ Balance (bot that clicks 5/s and buys best value, no fusion or pandas): prestige
   - Why: with ×2 per 10 copies and ×1.12 cost per copy, output grows like (benzene spent)$^{0.61}$, so a 1.6× higher goal took only about 20% longer, and 1-eye Daniel tiers (×$(1+k^2)$ each) piled up to 130 tiers by prestige 25. With ×1.6 it is about $X^{0.41}$.
   - Result: first ascension 52 min → 3.4 h; prestiges after the 5th 1 min apart → 3 to 10 min; ascensions 2 to 5 take 60, 140, 277 and 345 min (were about 20 min each).
   - Benzene Formula is not overpowered: it makes 6% of base bps at the first prestige and 1 to 2% later. The top building leads, as it should (Aromatics Refinery 44 to 65%).
+
+## Changelog: v3.4 (cursor shells, help button, tester round)
+- **Cursor scene:** five flat shells, each with smaller cursors than the one inside it (scale 0.8 down to 0.38), so up to 187 fit. Cursors get their own cap: every copy up to 60, then $187 - 127 \cdot 60/n$. With "Cursors orbit the ring" on, the inner shell turns once every $6\sqrt{1 + n/25}$ seconds (6 s for 1 cursor, 18 s for 200), and each outer shell is slower and alternates direction.
+- **How to play button:** the "?" is centred in its circle (the button now centres its icon).
+- **Tester (Dots) v3 review, checked against the code:**
+  - Starting an exam really did delete an open lab order (the run reset cleared it). It is now put aside with the rest of the run and comes back paused, with the time it had left.
+  - The Ascend dialog lists the buildings you keep (a tenth of each, rounded down), with a note that buying more first keeps more.
+  - The away card rows are alternatives (each is worked out from your whole balance), so the card now says "Choose one of these".
+  - The first lab order of a save gets 45 s extra, and resonance-hit orders get 60 s instead of 45 s.

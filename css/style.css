@@ -248,7 +248,8 @@ body.reduce-motion *, body.reduce-motion *::before { animation-duration: .001s !
 }
 
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
-.help-btn { cursor: pointer; width: 34px; padding: 5px 0; text-align: center; color: var(--muted); }
+.help-btn { cursor: pointer; width: 34px; height: 34px; padding: 0; justify-content: center; gap: 0; color: var(--muted); }
+.help-btn .ic { width: 20px; height: 20px; }
 .help-btn:hover { color: var(--text); }
 .help-list { margin: 6px 0 0; padding-left: 18px; color: #c5cfe4; }
 .help-list li { margin: 6px 0; }
@@ -486,9 +487,11 @@ body.reduce-motion *, body.reduce-motion *::before { animation-duration: .001s !
 .scene-svg.tier-5 .schalk { fill: #ffe9a8; }
 .scene-svg.tier-4 .sboard, .scene-svg.tier-5 .sboard { stroke: #c9963f; }
 /* optional motion: cursors orbit the ring */
-.orbit-on .scene-svg .orb { transform-box: view-box; transform-origin: 120px 48px; animation: orbitSpin 26s linear infinite; }
-.orbit-on .scene-svg .orb1 { animation-duration: 36s; animation-direction: reverse; }
-.orbit-on .scene-svg .orb2 { animation-duration: 48s; }
+.orbit-on .scene-svg .orb { transform-box: view-box; transform-origin: 120px 48px; animation: orbitSpin var(--orb, 12s) linear infinite; }
+.orbit-on .scene-svg .orb1 { animation-duration: calc(var(--orb, 12s) * 1.35); animation-direction: reverse; }
+.orbit-on .scene-svg .orb2 { animation-duration: calc(var(--orb, 12s) * 1.8); }
+.orbit-on .scene-svg .orb3 { animation-duration: calc(var(--orb, 12s) * 2.4); animation-direction: reverse; }
+.orbit-on .scene-svg .orb4 { animation-duration: calc(var(--orb, 12s) * 3.1); }
 @keyframes orbitSpin { to { transform: rotate(360deg); } }
 .reduce-motion .scene-svg .orb { animation: none; }
 .row-scene[hidden] { display: none; }

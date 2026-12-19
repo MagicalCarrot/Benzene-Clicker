@@ -75,7 +75,7 @@
     });
     rows.sort(function (a, b) { return b.v - a.v; });
     if (!rows.length) return '';
-    return '<p>It is enough to grow these:</p><div class="away-list">' + rows.slice(0, 3).map(function (r) {
+    return '<p>Choose one of these: your benzene can buy any one of them, not all together.</p><div class="away-list">' + rows.slice(0, 3).map(function (r) {
       return '<div class="away-row"><div class="away-name">' + esc(r.def.name) + ' <span>+' + r.q + '</span></div>' +
         '<div class="row-scene away-scene">' + BZ.Scenes.svg(r.def.id, r.n + r.q) + '</div></div>';
     }).join('') + '</div>';
@@ -415,6 +415,13 @@
       '<p class="muted">Next requirement: ' + fmt(E.prestigeReq(S) * E.nextPrestigeGrowth(S)) + ' benzene.</p>',
       [{ label: 'Cancel' }, { label: 'Prestige', cls: 'btn-eye', fn: go }]);
   }
+  // [v3.4] the Ascend dialog says which buildings you keep (a tenth of each, rounded down)
+  function keptLine() {
+    var k = E.keptOnAscend(S), parts = [];
+    C.items.forEach(function (d) { if (k.items[d.id]) parts.push(k.items[d.id] + ' ' + esc(d.name)); });
+    if (!k.total) return '<p>You keep <b>no buildings</b>: you keep a tenth of each, rounded down, so buy at least 10 of a building first to keep any.</p>';
+    return '<p>You keep <b>' + k.total + ' building' + (k.total === 1 ? '' : 's') + '</b> (a tenth of each, rounded down): ' + parts.join(', ') + '. Buying more before you ascend keeps more.</p>';
+  }
   function confirmAscend() {
     if (!E.canAscend(S)) return;
     var go = function () {
@@ -425,6 +432,7 @@
     if (!S.settings.confirmReset) return go();
     var cr = E.crystalsOnAscend(S);
     modal('Ascend?', '<p>You will gain <b>' + E.bambooOnAscend(S) + ' bamboo</b> ' + ic('bamboo') + (cr ? ' and <b>' + cr + ' coronene crystal' + (cr === 1 ? '' : 's') + '</b> ' + ic('crystal') : '') + '.</p>' +
+      keptLine() +
       '<p>Prestiges, eyes, Daniel upgrades, rings and your fused molecule reset along with your run. Red Panda items, crystals, the Lattice and achievements stay.</p>' +
       (cr ? '' : '<p class="muted">Fuse all the way to coronene before ascending to earn crystals.</p>'),
       [{ label: 'Cancel' }, { label: 'Ascend', cls: 'btn-bamboo', fn: go }]);
@@ -454,7 +462,7 @@
       setText(r.owned, n ? '×' + n : '');
       var st = E.starsOf(n), starTxt = n ? new Array(st + 1).join('★') + new Array(C.stars.length - st + 1).join('☆') : '';
       setText(r.stars, starTxt); r.stars.title = st + ' of ' + C.stars.length + ' stars';
-      var showScene = n > 0 && revealed && !S.settings.compact, sk = showScene ? BZ.Scenes.shown(n) + '|' + st : '';
+      var showScene = n > 0 && revealed && !S.settings.compact, sk = showScene ? BZ.Scenes.key(def.id, n) : '';
       if (r.scene._k !== sk) { r.scene._k = sk; r.scene.hidden = !showScene; toggleClass(r.row, 'has-scene', showScene); r.scene.innerHTML = showScene ? BZ.Scenes.svg(def.id, n) : ''; }
       var each = n ? D.itemBps[def.id] / n : def.bps;
       var nextM = (Math.floor(n / C.milestoneEvery) + 1) * C.milestoneEvery;
