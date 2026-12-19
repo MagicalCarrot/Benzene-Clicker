@@ -560,7 +560,7 @@
   }
 
   /* ---------------- exam papers ---------------- */
-  var RUN_KEYS = ['benzene', 'runEarned', 'items', 'cola', 'buffs', 'takeover', 'runBought', 'runTime', 'bench'];
+  var RUN_KEYS = ['benzene', 'runEarned', 'items', 'cola', 'buffs', 'takeover', 'runBought', 'runTime', 'bench', 'order', 'orderNext'];
   function paperDef(id) { for (var i = 0; i < C.papers.length; i++) if (C.papers[i].id === id) return C.papers[i]; return null; }
   function papersUnlocked(s) { return s.ascends >= 1; }
   function gradeFor(def, t) {
@@ -587,6 +587,10 @@
     if (sv && sv.bench && away > 0) { // the put-aside bench was paused during the paper
       s.bench.slots.forEach(function (sl) { sl.start += away; });
       for (var k in s.bench.active) s.bench.active[k].until += away;
+    }
+    if (sv && away > 0) { // [v3.4] a lab order open when the paper started was paused too
+      if (s.order.kind) s.order.until += away;
+      s.orderNext += away;
     }
     s.paper = { id: '', start: 0, target: 0, saved: null };
   }
@@ -650,7 +654,8 @@
     if (!own.length) kinds = kinds.filter(function (k) { return k !== 'buy'; });
     var kind = kinds[Math.floor(r() * kinds.length)], o = emptyOrder();
     o.kind = kind; o.from = ORDER_FROM[Math.floor(r() * ORDER_FROM.length)];
-    o.until = s.time + O.life; o.id = 'o' + (s.ordersDone + s.ordersMissed + 1);
+    var first = s.ordersDone + s.ordersMissed === 0;
+    o.until = s.time + O.life + (kind === 'hits' ? O.hitsExtra : 0) + (first ? O.firstExtra : 0); o.id = 'o' + (s.ordersDone + s.ordersMissed + 1);
     if (kind === 'make') { o.base = s.runEarned; o.target = Math.max(100, d.permBps * O.makeSec); o.reward = 'shard'; }
     else if (kind === 'buy') { o.item = own[Math.floor(r() * own.length)].id; o.base = s.items[o.item]; o.target = O.buyN; o.reward = 'shard'; }
     else if (kind === 'hits') { o.base = s.resHits; o.target = O.hits; o.reward = 'rush'; }
@@ -728,6 +733,12 @@
     if (curMol(s).id !== 'coronene') return 0;
     return C.crystalBase + Math.floor(Math.max(0, s.prestigeAsc - 21) / C.crystalExtraEvery);
   }
+  // [v3.4] what ascending keeps: floor(10%) of every building
+  function keptOnAscend(s) {
+    var keep = {}, total = 0;
+    for (var id in s.items) { var kn = Math.floor((s.items[id] || 0) * C.ascendKeep); if (kn > 0) { keep[id] = kn; total += kn; } }
+    return { items: keep, total: total };
+  }
   function ascend(s) {
     if (!canAscend(s)) return 0;
     var gain = bambooOnAscend(s), cr = crystalsOnAscend(s);
@@ -739,8 +750,7 @@
     recordRoute(s);
     s.fusion = freshFusion(s);
     s.bench.slots = [];
-    var keep = {};
-    for (var id in s.items) { var kn = Math.floor((s.items[id] || 0) * C.ascendKeep); if (kn > 0) keep[id] = kn; }
+    var keep = keptOnAscend(s).items;
     resetRun(s);
     s.items = keep;
     return gain;
@@ -896,7 +906,7 @@
     routeSize: routeSize, routeMol: routeMol, routeComplete: routeComplete, recordRoute: recordRoute, clearRoute: clearRoute,
     goldenLife: goldenLife, goldenPair: goldenPair, nextPrestigeGrowth: nextPrestigeGrowth,
     // v3
-    danielCost: danielCost, ascMult: ascMult,
+    danielCost: danielCost, ascMult: ascMult, keptOnAscend: keptOnAscend,
     starsOf: starsOf, nextStar: nextStar, tickOrder: tickOrder, newOrder: newOrder, orderProgress: orderProgress
   };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -22,6 +22,7 @@
     ascendKeep: 0.1,              // [v3] ascend keeps floor(10%) of every building
     orders: {                     // [v3] lab orders
       firstAt: 120, every: 180, jitter: 60, life: 45, makeSec: 60, buyN: 10, hits: 40,
+      hitsExtra: 15, firstExtra: 45,   // [v3.4] hits orders get 60 s; the very first order gets +45 s more
       rushMult: 3, rushSec: 30, shardsPerRing: 3
     },
     themes: [                     // [v3] scene themes, unlocked by finished achievement branches

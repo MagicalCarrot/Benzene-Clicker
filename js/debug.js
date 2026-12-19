@@ -216,7 +216,8 @@
         '<span>stars <b>' + C.items.reduce(function (a, it) { return a + E.starsOf(s.items[it.id] || 0); }, 0) + '</b> / ' + C.items.length * C.stars.length + '</span>' +
         '<span>shards <b>' + s.shards + '</b> / ' + C.orders.shardsPerRing + '</span>' +
         '<span>order <b>' + (s.order.kind ? s.order.kind + ' ' + Math.round(E.orderProgress(s) * 100) + '%' : 'next in ' + BZ.fmtTime(Math.max(0, Math.ceil(s.orderNext - s.time)))) + '</b></span>' +
-        '<span>takeover at <b>' + fmt(C.takeover.threshold) + '</b></span>';
+        '<span>takeover at <b>' + fmt(C.takeover.threshold) + '</b></span>' +
+        '<span>ascend keeps <b>' + E.keptOnAscend(s).total + '</b> buildings</span>';
     }
 
     panel.addEventListener('click', function (e) {

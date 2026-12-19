@@ -13,6 +13,15 @@
   function f1(x) { return Math.round(x * 10) / 10; }
   // pictures drawn for n copies: n up to 30, then 60 - 900/n (smooth, never above CAP)
   function shown(n) { return n <= 30 ? n : Math.min(CAP, Math.round(CAP - 900 / n)); }
+  // cursor shells: [radius, glyph scale]; each holds as many as fit around it at ~11 px per full-size glyph
+  var SHELLS = [[19, 0.8], [27, 0.66], [34, 0.55], [40, 0.46], [45, 0.38]];
+  function shellCap(j) { return Math.floor(2 * Math.PI * SHELLS[j][0] / (11 * SHELLS[j][1])); }
+  var CURSOR_CAP = SHELLS.reduce(function (a, _, j) { return a + shellCap(j); }, 0);
+  // cursors: every copy up to 60, then CAP_C - (CAP_C - 60) * 60 / n (smooth, never above CAP_C)
+  function shownCursor(n) { return n <= 60 ? n : Math.min(CURSOR_CAP, Math.round(CURSOR_CAP - (CURSOR_CAP - 60) * 60 / n)); }
+  function shownFor(id, n) { return id === 'cursor' ? shownCursor(n) : shown(n); }
+  // inner shell's turn time in seconds: quick with a few cursors, slower as they pile up
+  function orbitSec(n) { return Math.round(6 * Math.sqrt(1 + n / 25)); }
   function stars(n) { var C = BZ.CONFIG, k = 0; for (var i = 0; i < C.stars.length; i++) if (n >= C.stars[i]) k++; return k; }
 
   // small glyphs, drawn around (0,0) at scale 1 ≈ 12 px
@@ -43,14 +52,14 @@
   }
 
   var L = {
-    cursor: function (n) { // flat orbits around a small ring; each orbit is a group so it can turn
+    cursor: function (n) { // flat shells around a small ring; outer shells hold smaller cursors, so more fit
       var cx = W / 2, cy = H / 2, o = [hex(cx, cy, 10, 'sring'), '<circle class="sline" cx="' + cx + '" cy="' + cy + '" r="5.5" fill="none"/>'];
-      var radii = [21, 31, 41], placed = 0;
-      for (var j = 0; j < radii.length && placed < n; j++) {
-        var r = radii[j], cap = Math.floor(2 * Math.PI * r / 10), k = Math.min(cap, n - placed), g = [];
+      var placed = 0;
+      for (var j = 0; j < SHELLS.length && placed < n; j++) {
+        var sh = SHELLS[j], k = Math.min(shellCap(j), n - placed), g = [];
         for (var i = 0; i < k; i++) {
-          var t = 2 * Math.PI * i / k + j * 0.4, x = cx + r * Math.cos(t), y = cy + r * Math.sin(t);
-          g.push(put('cursor', x, y, 0.72, t * 180 / Math.PI + 180 - 115));
+          var t = 2 * Math.PI * i / k + j * 0.4, x = cx + sh[0] * Math.cos(t), y = cy + sh[0] * Math.sin(t);
+          g.push(put('cursor', x, y, sh[1], t * 180 / Math.PI + 180 - 115));
         }
         o.push('<g class="orb orb' + j + '">' + g.join('') + '</g>');
         placed += k;
@@ -138,11 +147,13 @@
   function scene(id, n) {
     n = Math.max(0, Math.floor(n || 0));
     if (!n || !L[id]) return '';
-    return L[id](shown(n), stars(n));
+    return L[id](shownFor(id, n), stars(n));
   }
   function svg(id, n) {
     var inner = scene(id, n);
-    return inner ? '<svg class="scene-svg tier-' + stars(Math.floor(n || 0)) + '" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid meet" aria-hidden="true">' + inner + '</svg>' : '';
+    return inner ? '<svg class="scene-svg tier-' + stars(Math.floor(n || 0)) + '"' + (id === 'cursor' ? ' style="--orb:' + orbitSec(n) + 's"' : '') + ' viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid meet" aria-hidden="true">' + inner + '</svg>' : '';
   }
-  BZ.Scenes = { scene: scene, svg: svg, shown: shown, W: W, H: H, CAP: CAP };
+    // what a scene depends on: redraw only when this changes
+  function key(id, n) { return shownFor(id, n) + '|' + stars(n) + (id === 'cursor' ? '|' + orbitSec(n) : ''); }
+  BZ.Scenes = { scene: scene, svg: svg, shown: shown, shownFor: shownFor, orbitSec: orbitSec, key: key, W: W, H: H, CAP: CAP, CURSOR_CAP: CURSOR_CAP };
 })(typeof window !== 'undefined' ? window : globalThis);

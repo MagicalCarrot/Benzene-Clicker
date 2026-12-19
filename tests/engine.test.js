@@ -399,7 +399,7 @@ ok(BZ.Scenes.svg('cursor', 0) === '', 'no scene with zero copies');
 ok(C.items.every(function (it) { return BZ.Scenes.scene(it.id, 30).length > 50; }), 'every building has a scene');
 var sh = BZ.Scenes.shown;
 ok(sh(30) === 30 && sh(31) >= 30 && sh(200) < sh(400) && sh(1e9) === BZ.Scenes.CAP && sh(5000) <= BZ.Scenes.CAP, 'scenes draw at most CAP pictures and keep growing slowly');
-ok(C.items.every(function (it) { return (BZ.Scenes.scene(it.id, 1e6).match(/<(g transform|rect|polygon|text)/g) || []).length <= BZ.Scenes.CAP + 12; }), 'a huge count stays light');
+ok(C.items.every(function (it) { return (BZ.Scenes.scene(it.id, 1e6).match(/<(g transform|rect|polygon|text)/g) || []).length <= BZ.Scenes.shownFor(it.id, 1e6) + 12; }), 'a huge count stays light');
 ok(/tier-5/.test(BZ.Scenes.svg('cursor', 250)) && /tier-0/.test(BZ.Scenes.svg('cursor', 5)), 'stars colour the pictures');
 ok((BZ.Scenes.scene('cursor', 60).match(/class="orb orb/g) || []).length === 3, 'cursors sit on three flat orbits');
 ok(BZ.Scenes.scene('tshirt', 60).split('<path class="sline"').length > BZ.Scenes.scene('tshirt', 20).split('<path class="sline"').length, 'T-shirt scene adds a rail with stars');
@@ -418,5 +418,20 @@ var symOf = function (id) { return BZ.Art.molecule(E.molById(id).rings, { R: 40 
 ok(symOf('benzene') === 60 && symOf('triphenylene') === 120 && symOf('pyrene') === 180 && symOf('phenanthrene') === 360 && symOf('coronene') === 60, 'rotation symmetry per molecule');
 var tri = BZ.Art.molecule(E.molById('triphenylene').rings, { R: 40, centered: true });
 near(+tri.box[0] + tri.box[2] / 2, tri.centre[0], 'centred box is centred on the skeleton (x)', 0.1);
+// v3.4: an open lab order survives an exam paper, paused; the first order and hits orders get more time
+s = fresh(); s.ascends = 1; s.items.cursor = 5; E.addBenzene(s, 10); s.time = 500;
+s.order = E.newOrder(s, E.derive(s), function () { return 0.7; }); // hits order, first of the save
+ok(s.order.kind === 'hits' && s.order.until - s.time === C.orders.life + C.orders.hitsExtra + C.orders.firstExtra, 'first hits order gets 45 + 15 + 45 s');
+var left = s.order.until - s.time, oid = s.order.id;
+ok(E.startPaper(s, 'p2') && !s.order.kind, 'order put aside during the paper');
+s.time += 300; E.tick(s, 0.05);
+ok(E.abandonPaper(s) && s.order.id === oid && Math.abs((s.order.until - s.time) - left) < 1e-6, 'order comes back with its time left');
+s.ordersDone = 3; var o2 = E.newOrder(s, E.derive(s), function () { return 0; });
+ok(o2.until - s.time === C.orders.life, 'later make orders get the normal 45 s');
+s = fresh(); s.items = { cursor: 27, ipad: 9, refinery: 40 };
+var kept = E.keptOnAscend(s); ok(kept.total === 6 && kept.items.cursor === 2 && !kept.items.ipad && kept.items.refinery === 4, 'ascend keep preview');
+var shc = BZ.Scenes.shownFor;
+ok(shc('cursor', 60) === 60 && shc('cursor', 1e9) === BZ.Scenes.CURSOR_CAP && shc('cursor', 200) > BZ.Scenes.shown(200), 'cursors get their own, bigger picture cap');
+ok(BZ.Scenes.orbitSec(1) < BZ.Scenes.orbitSec(200), 'orbits slow down as cursors pile up');
 console.log(pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
