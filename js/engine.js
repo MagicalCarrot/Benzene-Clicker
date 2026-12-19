@@ -35,7 +35,7 @@
       story: {},
       bench: { slots: [], active: {} }, benchRuns: 0,
       paper: { id: '', start: 0, target: 0, saved: null }, papers: {},
-      auto: { items: true, daniel: true, fuse: true, prestige: false, golden: true, destroy: true },
+      auto: { items: false, daniel: false, fuse: true, prestige: false, golden: true, destroy: true },
       hist: { bps: [], marks: [], runs: [], next: 0 },
       settings: { buyAmt: 1, notation: 'short', particles: true, sound: false, skeletal: false, spin: false,
         reduceMotion: !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches), confirmReset: true }
@@ -478,6 +478,31 @@
     }
     return done;
   }
+  // A recorded fusion route is a list of steps (slot lists). Its size is how many rings it fuses (0..6).
+  function routeSize(steps) {
+    var seen = {};
+    (steps || []).forEach(function (st) { st.forEach(function (x) { if (x >= 1 && x <= 6) seen[x] = 1; }); });
+    return Object.keys(seen).length;
+  }
+  function routeMol(steps) {
+    var sl = [0];
+    (steps || []).forEach(function (st) { st.forEach(function (x) { if (sl.indexOf(x) < 0) sl.push(x); }); });
+    return molOf(sl);
+  }
+  function routeComplete(steps) { return routeSize(steps) === 6; }
+  // Ascend keeps a completed route: a route only replaces the saved one when it reaches coronene,
+  // or when the saved one is unfinished and the new one goes further.
+  function recordRoute(s) {
+    var st = s.fusion.steps;
+    if (!st.length) return false;
+    var done = routeComplete(st), old = s.fusionLast;
+    if (done || (!routeComplete(old) && routeSize(st) > routeSize(old))) {
+      s.fusionLast = st.map(function (x) { return x.slice(); });
+      return true;
+    }
+    return false;
+  }
+  function clearRoute(s) { s.fusionLast = []; }
   function freshFusion(s) {
     var f = { slots: [0], route: ['benzene'], steps: [], bepAt: -1 };
     if (s.lattice.nucleation) { f.slots = [0, 1]; f.route.push('naphthalene'); f.steps.push([1]); }
@@ -523,7 +548,7 @@
   }
 
   /* ---------------- exam papers ---------------- */
-  var RUN_KEYS = ['benzene', 'runEarned', 'items', 'cola', 'buffs', 'takeover', 'runBought', 'runTime'];
+  var RUN_KEYS = ['benzene', 'runEarned', 'items', 'cola', 'buffs', 'takeover', 'runBought', 'runTime', 'bench'];
   function paperDef(id) { for (var i = 0; i < C.papers.length; i++) if (C.papers[i].id === id) return C.papers[i]; return null; }
   function papersUnlocked(s) { return s.ascends >= 1; }
   function gradeFor(def, t) {
@@ -539,12 +564,18 @@
     RUN_KEYS.forEach(function (k) { saved[k] = JSON.parse(JSON.stringify(s[k])); });
     var target = prestigeReq(s) * (id === 'p8' ? C.p8Target : 1);
     resetRun(s);
+    s.bench = { slots: [], active: {} };        // the bench is put aside too: a paper starts with no reaction boosts
+    if (id === 'p1') s.benzene = Math.max(s.benzene, itemCost(s, 'cursor', 1)); // no clicks: enough for one Cursor
     s.paper = { id: id, start: s.time, target: target, saved: saved };
     return true;
   }
   function endPaper(s) {
-    var sv = s.paper.saved;
+    var sv = s.paper.saved, away = s.time - s.paper.start;
     if (sv) RUN_KEYS.forEach(function (k) { if (k in sv) s[k] = sv[k]; });
+    if (sv && sv.bench && away > 0) { // the put-aside bench was paused during the paper
+      s.bench.slots.forEach(function (sl) { sl.start += away; });
+      for (var k in s.bench.active) s.bench.active[k].until += away;
+    }
     s.paper = { id: '', start: 0, target: 0, saved: null };
   }
   function abandonPaper(s) { if (!s.paper.id) return false; endPaper(s); return true; }
@@ -636,7 +667,7 @@
     s.crystals += cr; s.crystalsTotal += cr;
     s.eyes = 0; s.daniel = {}; s.prestigeAsc = 0; s.ascBought = false;
     s.rings = s.lattice.memory ? Math.min(1, s.rings) : 0;
-    if (s.fusion.steps.length) s.fusionLast = s.fusion.steps.map(function (x) { return x.slice(); });
+    recordRoute(s);
     s.fusion = freshFusion(s);
     s.bench.slots = [];
     resetRun(s);
@@ -745,6 +776,9 @@
     }
     s.bench.active = act;
     if (s.paper.id && !(paperDef(s.paper.id) && s.paper.saved && typeof s.paper.saved === 'object')) s.paper = { id: '', start: 0, target: 0, saved: null };
+    if (s.paper.saved && !s.paper.saved.bench) s.paper.saved.bench = clone(s.bench); // v2.1 shared the bench
+    if (!autoUnlocked(s, 'items')) s.auto.items = false;
+    if (!autoUnlocked(s, 'daniel')) s.auto.daniel = false;
     if (s.paper.saved) {
       var sv = s.paper.saved, ns = newState();
       s.paper.saved = {};
@@ -787,6 +821,7 @@
     papersUnlocked: papersUnlocked, paperDef: paperDef, startPaper: startPaper, abandonPaper: abandonPaper,
     gradeFor: gradeFor, gradeName: gradeName, rewardShare: rewardShare, growth: growth,
     autoUnlocked: autoUnlocked, autoOn: autoOn, machineLoad: machineLoad, takeoverCooldown: takeoverCooldown,
+    routeSize: routeSize, routeMol: routeMol, routeComplete: routeComplete, recordRoute: recordRoute, clearRoute: clearRoute,
     goldenLife: goldenLife, goldenPair: goldenPair, nextPrestigeGrowth: nextPrestigeGrowth
   };
 })(typeof window !== 'undefined' ? window : globalThis);

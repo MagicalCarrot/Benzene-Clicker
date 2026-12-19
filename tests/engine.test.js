@@ -234,7 +234,7 @@ s = fresh(); s.fusion.route.push('pyrene'); ok(E.benchSlots(s) === 2, 'pyrene +1
 
 // exam papers
 s = fresh(); s.ascends = 1; s.benzene = 777; s.items.ipad = 3;
-ok(E.startPaper(s, 'p1') && s.benzene === 0 && !s.items.ipad, 'paper starts a fresh run');
+ok(E.startPaper(s, 'p1') && s.benzene === 15 && !s.items.ipad, 'paper starts a fresh run (p1 gets one Cursor of benzene)');
 ok(E.click(s) === 0, 'paper 1 disables clicking');
 ok(!E.canPrestige(s), 'no prestige during a paper');
 s.items.formula = 1; s.runEarned = s.paper.target; E.tick(s, 1);
@@ -249,7 +249,7 @@ ok(E.abandonPaper(s) && !s.takeover.active && !s.paper.id, 'abandon restores');
 s = fresh(); s.papers.p8 = 1; ok(E.checkAchievements(s).some(function (a) { return a.id === 56; }), 'paper 8 secret achievement');
 
 // automation and machine load
-s = fresh(); s.panda.heated = 1; s.papers.p2 = 4; s.papers.p4 = 4;
+s = fresh(); s.panda.heated = 1; s.papers.p2 = 4; s.papers.p4 = 4; s.auto.items = true;
 ok(E.machineLoad(s) === 3, 'machine load counts robots');
 near(E.takeoverCooldown(s), 600 / 2.5, 'cooldown 600/(1+0.5L)');
 s.benzene = 1e6; s.heatedOn = false; E.tick(s, 0.05); ok((s.items.cursor || 0) > 0, 'store auto-buy works');
@@ -271,7 +271,7 @@ s2 = E.deserialize(JSON.stringify({ benzene: 5, items: { cursor: 2 } }));
 ok(s2.fusion.slots.join() === '0' && s2.rings === 0 && s2.bench.slots.length === 0 && !s2.paper.id, 'v1 save loads with fresh v2 fields');
 s = fresh(); s.rings = 3; E.fuse(s, [1]); s.prestigeTotal = 1; s.benzene = 50; E.startReaction(s, 'fc'); s.ascends = 1; E.startPaper(s, 'p2');
 s2 = E.deserialize(E.serialize(s));
-ok(s2.fusion.slots.join() === '0,1' && s2.bench.slots.length === 1 && s2.paper.id === 'p2' && s2.paper.saved.benzene === 40, 'v2 fields round trip');
+ok(s2.fusion.slots.join() === '0,1' && s2.bench.slots.length === 0 && s2.paper.saved.bench.slots.length === 1 && s2.paper.id === 'p2' && s2.paper.saved.benzene === 40, 'v2 fields round trip');
 s2 = E.deserialize(JSON.stringify({ benzene: 1, fusion: { slots: [0, 1, 2] }, bench: { slots: [{ rx: 'boom' }], active: { x: 1 } }, paper: { id: 'p9' } }));
 ok(s2.fusion.slots.join() === '0' && !s2.bench.slots.length && !Object.keys(s2.bench.active).length && !s2.paper.id, 'broken v2 fields are cleaned');
 
@@ -299,6 +299,61 @@ s = fresh();
 for (var pi = 0; pi < C.ascendPrestiges; pi++) { E.addBenzene(s, (E.prestigeReq(s) - s.runEarned) * 1.0000001); E.prestige(s); }
 ok(s.prestigeAsc === C.ascendPrestiges && s.rings === C.ascendPrestiges * C.ringsPerPrestige, 'filling the bar 25 times gives 25 prestiges');
 ok(E.ascend(s) > 0 && s.ascends === 1 && s.prestigeAsc === 0, 'then ascend works');
+
+// v2.2: tester report fixes
+// Paper 1 right after an ascend (no Daniel upgrades, no panda) must not softlock
+s = fresh();
+for (var pi2 = 0; pi2 < C.ascendPrestiges; pi2++) { E.addBenzene(s, (E.prestigeReq(s) - s.runEarned) * 1.0000001); E.prestige(s); }
+E.ascend(s); ok(E.startPaper(s, 'p1'), 'p1 starts after first ascend');
+near(E.derive(s).bps, 0, 'no income at the start of p1');
+ok(s.benzene >= E.itemCost(s, 'cursor', 1) && E.buyItem(s, 'cursor', 1), 'p1 start can afford the first Cursor');
+ok(E.derive(s).bps > 0, 'and then earns');
+ok(s.runEarned === 0, 'the p1 starter benzene does not count toward the target');
+// bench is put aside in both directions
+s = fresh(); s.prestigeTotal = 1; s.ascends = 1; s.benzene = 1000;
+E.startReaction(s, 'fc', function () { return 1; }); E.tick(s, C.bench.sec + 0.01);
+ok(E.productBoost(s, 'toluene') > 0, 'toluene active before paper');
+var untilBefore = s.bench.active.toluene.until;
+E.startPaper(s, 'p2');
+ok(E.productBoost(s, 'toluene') === 0 && !Object.keys(s.bench.active).length, 'regular-run boosts do not enter the paper');
+s.benzene = 1000; E.startReaction(s, 'nitration', function () { return 1; }); E.tick(s, C.bench.sec + 0.01);
+ok(E.productBoost(s, 'nitro') > 0, 'paper can brew its own nitrobenzene');
+var tAway = s.time - s.paper.start;
+E.abandonPaper(s);
+ok(E.productBoost(s, 'nitro') === 0, 'paper boosts do not leak into the regular run on give up');
+ok(E.productBoost(s, 'toluene') > 0, 'regular toluene comes back');
+near(s.bench.active.toluene.until, untilBefore + tAway, 'and its timer was paused during the paper');
+s = fresh(); s.prestigeTotal = 1; s.ascends = 1; s.benzene = 1000; E.startReaction(s, 'fc');
+E.startPaper(s, 'p2'); s.runEarned = s.paper.target; E.tick(s, 0.05);
+ok(!s.paper.id && s.bench.slots.length === 1, 'finishing a paper returns a running reaction');
+// legacy v2.1 save taken mid-paper (shared bench)
+var leg = JSON.parse(E.serialize(s)); leg.paper = { id: 'p3', start: 0, target: 10, saved: { benzene: 5 } };
+s2 = E.deserialize(JSON.stringify(leg));
+ok(s2.paper.saved.bench && s2.paper.saved.bench.slots.length === 1, 'v2.1 mid-paper save keeps its bench');
+// robots that are not yet unlocked start off
+s = fresh(); ok(!s.auto.items && !s.auto.daniel && s.auto.golden, 'store and Daniel auto-buy default off');
+leg = JSON.parse(E.serialize(fresh())); leg.auto.items = true; leg.auto.daniel = true;
+s2 = E.deserialize(JSON.stringify(leg)); ok(!s2.auto.items && !s2.auto.daniel, 'locked auto-buy robots from old saves start off');
+leg.papers = { p2: 4 }; s2 = E.deserialize(JSON.stringify(leg)); ok(s2.auto.items, 'an already unlocked robot keeps its switch');
+// Auto-fuse keeps the last completed route
+function climb(st) { for (var q = 0; q < C.ascendPrestiges; q++) { E.addBenzene(st, (E.prestigeReq(st) - st.runEarned) * 1.0000001); E.prestige(st); } }
+s = fresh(); s.rings = 100;
+C.defaultRoute.forEach(function (stp) { E.fuse(s, stp); });
+ok(s.fusion.slots.length === 7, 'default route reaches coronene');
+climb(s); var cr0 = s.crystalsTotal; E.ascend(s);
+ok(E.routeComplete(s.fusionLast) && E.routeMol(s.fusionLast).id === 'coronene', 'completed route is recorded');
+ok(s.crystalsTotal > cr0, 'coronene ascend gives crystals');
+var full = JSON.stringify(s.fusionLast);
+s.crystals = 10; E.buyNode(s, 'nucleation');
+ok(s.fusion.steps.length === 1, 'nucleation pre-fuses one step');
+climb(s); E.ascend(s);
+ok(JSON.stringify(s.fusionLast) === full, 'a shorter route does not overwrite the completed one');
+E.clearRoute(s); ok(!s.fusionLast.length, 'saved route can be cleared');
+s.rings = 20; [2, 3, 4, 5, 6].some(function (x) { return E.fuse(s, [x]); }); climb(s); E.ascend(s);
+ok(s.fusionLast.length >= 1 && !E.routeComplete(s.fusionLast), 'after clearing, the next route is recorded');
+var part = JSON.stringify(s.fusionLast), szPart = E.routeSize(s.fusionLast);
+climb(s); E.ascend(s); // nucleation only: shorter
+ok(szPart > 1 && JSON.stringify(s.fusionLast) === part, 'unfinished saved route keeps the longer one (' + szPart + ')');
 
 console.log(pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

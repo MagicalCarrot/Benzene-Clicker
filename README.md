@@ -80,3 +80,16 @@ All of these live in `js/config.js`.
 - New: Settings > "Spin the molecule when you click". Each click adds spin, friction slows it, then it eases forward to rest at the next symmetric angle (60° for benzene and coronene). Atom letters stay upright, and resonance hits still line up while it turns.
 - Changed: the progress rail and the prestige box both showed the same prestige bar. They are now one Progress card: prestige bar and button, ring hexes, ascend pips and button, and the next goal.
 - New: `debug.html`, a developer kit. It loads `index.html` and the same `js/` files (no copy of the game), then adds a DEV panel: add or set benzene, eyes, bamboo, rings and crystals; fill the prestige bar, prestige ×1/×5/to ascend, ascend ×1/×5; game speed 1×–1000×; skip 1 minute to 1 day using the real tick; +10/+100 of every item, max Daniel, all achievements, all notebook pages, spawn a golden benzene, clear a takeover; back up and restore, and edit the save as JSON. It uses the same save as the normal page, so back up first. It needs a web server (GitHub Pages works); opening it straight from a file will not.
+
+## Changelog: v2.2 (tester report)
+
+- Fixed: Paper 1 could not be started right after an ascend (no clicks, no income, first Cursor costs 15). Paper 1 now starts with enough benzene for one Cursor. It does not count toward the target.
+- Fixed: line icons had no default size, so inside dialogs they drew as large as the dialog (the help and prestige dialogs grew taller than the screen). Icons now default to text size, and long dialogs scroll inside while their buttons stay in view.
+- Fixed: reaction-bench boosts crossed the exam boundary both ways. A paper now starts with an empty bench, your regular bench comes back afterwards with its timers paused, and reactions made during the paper stay in the paper. The start dialog says so.
+- Fixed: toasts in the corner caught clicks, so a click on a robot switch or Lattice button under a toast did nothing (keyboard still worked). Toasts now let clicks through, and robot switches are updated in place instead of being redrawn.
+- Fixed: the Ascend toast left out crystals.
+- Fixed: Auto-fuse could lose a completed route when a later ascension fused less (for example Nucleation's pre-fused naphthalene only). A completed route is kept until another completed route replaces it; an unfinished one is replaced only by a longer one. The Lab shows the saved route ("Coronene, 6/6 rings fused") with a Forget button.
+- Changed: Store auto-buy and Daniel auto-buy start switched off when unlocked.
+- New: next goal starts with "Buy your first Cursor", then points to 10 Cursors for the ×2 milestone.
+- New: the fusion board marks hexagons that fuse alone (dashed) and ones that need a partner (dotted). After you pick one, its valid partners glow and the side panel names what they make.
+- New: each active bench product shows its real effect at its yield (for example "Aniline 71%: +44% bps, +133% per click"). Reduction warns that it ends your Nitrobenzene boost as soon as it starts.
