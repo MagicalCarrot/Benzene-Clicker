@@ -108,3 +108,8 @@ Balance (bot that clicks 5/s and buys best value, no fusion or pandas): prestige
 - Scenes sit between the building text and the buy button and take the row's full height (240×96 drawing). On narrow screens they drop under the text at full width. This follows the Store's own width (container query), not the window's.
 - Cursors sit on three flat circular orbits. Settings > "Cursors orbit the ring" makes the orbits turn (off by default, off under Reduce motion).
 - Display cap: a scene draws every copy up to 30, then $\mathrm{shown}(n) = \min\left(60,\ \mathrm{round}(60 - 900/n)\right)$ pictures, so it keeps growing a little but never past 60. Stars recolour the pictures (teal at 2 to 3 stars, gold at 4 to 5), so a full scene still shows progress. A scene only redraws when that picture count or its stars change.
+
+## Changelog: v3.2 (debug.html for v3)
+- The dev kit already loaded the v3 scripts and its old buttons cover the new buildings, the 1 Qa prestige requirement and the ascend head start, because they call the engine.
+- New "v3" section: set every building to a count, jump each building to its next star, open a lab order, finish it, let it run out, add a ring shard, and preview the "Welcome back" card for 1 h or 8 h away.
+- The readout also shows stars owned, ring shards, the current or next order, and the takeover threshold.

@@ -51,19 +51,21 @@
       }
       away = (Date.now() - S.lastSeen) / 1000;
     } else S = E.newState();
-    if (away > 10) {
-      var r = E.offlineGain(S, away);
-      if (r.gain > 0) {
-        modal('Welcome back!', '<p>You were away for <b>' + BZ.fmtTime(away) + '</b>' +
-          (away > r.sec ? ' (earnings capped at ' + C.offlineCapHours + 'h)' : '') +
-          '.</p><p>Your lab made <b>' + fmt(r.gain) + '</b> benzene while you were gone.</p>' + awayShopping() +
-          (S.takeover.active ? '<p>' + ic('warn') + ' Your machines are still stealing. Destroy them!</p>' : ''),
-          [{ label: 'Nice', cls: 'btn-primary' }]);
-      }
-    }
+    if (away > 10) welcomeBack(away);
     S.lastSeen = Date.now();
   }
 
+  // the "Welcome back" card: earnings while away, plus what they can grow now (debug.html calls this too)
+  function welcomeBack(away) {
+    var r = E.offlineGain(S, away);
+    if (!(r.gain > 0)) return r;
+    modal('Welcome back!', '<p>You were away for <b>' + BZ.fmtTime(away) + '</b>' +
+      (away > r.sec ? ' (earnings capped at ' + C.offlineCapHours + 'h)' : '') +
+      '.</p><p>Your lab made <b>' + fmt(r.gain) + '</b> benzene while you were gone.</p>' + awayShopping() +
+      (S.takeover.active ? '<p>' + ic('warn') + ' Your machines are still stealing. Destroy them!</p>' : ''),
+      [{ label: 'Nice', cls: 'btn-primary' }]);
+    return r;
+  }
   // "While you were away": the buildings your new benzene can buy right now, with a preview of each scene
   function awayShopping() {
     var me = E.derive(S).mostExpensive, rows = [];
@@ -1434,6 +1436,8 @@
       state: function () { return S; },
       derived: function () { return D; },
       spawnGolden: spawnGolden, save: save, toast: toast,
+      away: function (sec) { var r = welcomeBack(sec); D = E.derive(S); render(true); return r; },
+      order: function (ev) { if (ev) orderEvent(ev); render(true); },
       refresh: function () { D = E.derive(S); checkAch(); render(true); },
       replace: function (ns) {
         clearGoldens(); stopSpin(); S = ns; S.lastSeen = Date.now(); sel = []; newPages = {}; clk.key = '';

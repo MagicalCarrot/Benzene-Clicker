@@ -86,7 +86,45 @@
       ['crystals', 'Crystals', function (s, x) { s.crystals += x; s.crystalsTotal += x; }, function (s, x) { s.crystals = x; }]
     ];
 
+    // v3 helpers
+    function finishOrder() {
+      var s = S(), o = s.order;
+      if (!o.kind) { G.toast('Debug', 'No order is open. Press "Lab order now" first.', 'danger'); return; }
+      if (o.kind === 'make') E.addBenzene(s, o.target * 1.0000001);
+      else if (o.kind === 'buy') { s.items[o.item] = (s.items[o.item] || 0) + o.target; s.runBought = s.ascBought = true; }
+      else if (o.kind === 'hits') s.resHits += o.target;
+      else s.goldenClicks += o.target;
+      G.order(E.tickOrder(s, E.derive(s))); done('Order finished.');
+    }
+    function setBuildings(n) {
+      var s = S(); C.items.forEach(function (d) { s.items[d.id] = n; }); s.runBought = s.ascBought = true;
+      done('Every building set to ' + n + '.');
+    }
+    function nextStars() {
+      var s = S(), k = 0;
+      C.items.forEach(function (d) { var ns = E.nextStar(s.items[d.id] || 0); if (ns) { s.items[d.id] = ns; k++; } });
+      s.runBought = s.ascBought = true;
+      done(k ? k + ' building' + (k === 1 ? '' : 's') + ' moved to the next star.' : 'Every building already has all its stars.');
+    }
+
     var ACTIONS = {
+      orderNow: function () {
+        var s = S(); if (s.order.kind) { G.toast('Debug', 'An order is already open.', ''); return; }
+        if (s.paper.id && s.paper.id !== 'p1') { G.toast('Debug', 'Orders are paused during this exam paper.', 'danger'); return; }
+        s.orderNext = s.time; if (!(s.runEarned > 0)) E.addBenzene(s, 1);
+        G.order(E.tickOrder(s, E.derive(s))); done('Lab order opened.');
+      },
+      orderDone: finishOrder,
+      orderMiss: function () { var s = S(); if (!s.order.kind) return; s.time = Math.max(s.time, s.order.until); E.tickOrder(s, E.derive(s)); done('Order ran out.'); },
+      shard: function () {
+        var s = S(); s.shards++;
+        if (s.shards >= C.orders.shardsPerRing) { s.shards -= C.orders.shardsPerRing; s.rings++; s.ringsTotal++; }
+        done('+1 ring shard (' + s.shards + ' / ' + C.orders.shardsPerRing + ').');
+      },
+      stars: nextStars,
+      setItems: function () { var x = Math.floor(num('dbgAmt')); if (!(x >= 0) || !isFinite(x) || x > 1e6) { G.toast('Debug', 'Type a building count up to 1M in Amount.', 'danger'); return; } setBuildings(x); },
+      away1h: function () { G.away(3600); readout(); },
+      away8h: function () { G.away(8 * 3600); readout(); },
       bps60: function () { var d = E.derive(S()); E.addBenzene(S(), d.bps * 60); done('Added 1 minute of production.'); },
       bps3600: function () { var d = E.derive(S()); E.addBenzene(S(), d.bps * 3600); done('Added 1 hour of production.'); },
       fill: function () { fillPrestige(); done('Prestige bar filled.'); },
@@ -148,6 +186,12 @@
       '<button type="button" data-act="daniel">Max Daniel</button><button type="button" data-act="ach">All achievements</button>' +
       '<button type="button" data-act="story">All notebook pages</button><button type="button" data-act="golden">Golden benzene</button>' +
       '<button type="button" data-act="calm">Clear takeover</button></div></section>' +
+      '<section><h4>v3: scenes, orders, away</h4><div class="dbg-grid">' +
+      '<button type="button" data-act="setItems">Set all buildings to Amount</button><button type="button" data-act="stars">Next star for each</button>' +
+      '<button type="button" data-act="orderNow">Lab order now</button><button type="button" data-act="orderDone">Finish order</button>' +
+      '<button type="button" data-act="orderMiss">Let order run out</button><button type="button" data-act="shard">+1 ring shard</button>' +
+      '<button type="button" data-act="away1h">Away card (1 h)</button><button type="button" data-act="away8h">Away card (8 h)</button></div>' +
+      '<p class="dbg-note">Scene themes unlock with finished award branches: "All achievements" opens all of them. Ascend keeps a tenth of each building.</p></section>' +
       '<section><h4>Save</h4><div class="dbg-grid">' +
       '<button type="button" data-act="backup">Back up</button><button type="button" data-act="restore">Restore backup</button>' +
       '<button type="button" data-act="json">Edit state JSON</button></div>' +
@@ -168,7 +212,11 @@
         '<span>bps <b>' + fmt(d.bps) + '</b></span><span>run <b>' + fmt(s.runEarned) + '</b> / ' + fmt(E.prestigeReq(s)) + '</span>' +
         '<span>prestiges <b>' + s.prestigeAsc + '</b> (' + s.prestigeTotal + ' total)</span><span>ascends <b>' + s.ascends + '</b></span>' +
         '<span>molecule <b>' + E.curMol(s).name + '</b></span><span>speed <b>' + G.speed + '×</b></span>' +
-        '<span>backup <b>' + (bk ? 'saved' : 'none') + '</b></span>';
+        '<span>backup <b>' + (bk ? 'saved' : 'none') + '</b></span>' +
+        '<span>stars <b>' + C.items.reduce(function (a, it) { return a + E.starsOf(s.items[it.id] || 0); }, 0) + '</b> / ' + C.items.length * C.stars.length + '</span>' +
+        '<span>shards <b>' + s.shards + '</b> / ' + C.orders.shardsPerRing + '</span>' +
+        '<span>order <b>' + (s.order.kind ? s.order.kind + ' ' + Math.round(E.orderProgress(s) * 100) + '%' : 'next in ' + BZ.fmtTime(Math.max(0, Math.ceil(s.orderNext - s.time)))) + '</b></span>' +
+        '<span>takeover at <b>' + fmt(C.takeover.threshold) + '</b></span>';
     }
 
     panel.addEventListener('click', function (e) {
