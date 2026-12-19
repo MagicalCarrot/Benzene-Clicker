@@ -17,6 +17,17 @@
     costGrowth: 1.12,             // [CHOSEN] each copy costs 12% more
     milestoneEvery: 10,           // [CHOSEN] every 10 copies of an item...
     milestoneMult: 2,             // [CHOSEN] ...double that item's output
+    // [v3] scene steps: owning this many copies of one building doubles it again (a star in its scene)
+    stars: [25, 50, 100, 150, 200], starMult: 1.2,   // x2 per star made runs 4x faster in the bot; 1.2 keeps the pace
+    ascendKeep: 0.1,              // [v3] ascend keeps floor(10%) of every building
+    orders: {                     // [v3] lab orders
+      firstAt: 120, every: 180, jitter: 60, life: 45, makeSec: 60, buyN: 10, hits: 40,
+      rushMult: 3, rushSec: 30, shardsPerRing: 3
+    },
+    themes: [                     // [v3] scene themes, unlocked by finished achievement branches
+      { id: 'lab', name: 'Night lab', branches: 0 }, { id: 'wood', name: 'Wood bench', branches: 1 },
+      { id: 'steel', name: 'Steel lab', branches: 2 }, { id: 'glass', name: 'Glassware', branches: 3 }
+    ],
 
     /* ---------- Normal store (temporary, reset on prestige) [DOC] ---------- */
     items: [
@@ -25,7 +36,12 @@
       { id: 'ipad',    name: 'iPad',            icon: '📱', bps: 125,    cost: 2125,    quote: 'Billy claims that it is too annoying to put all the detail in here' },
       { id: 'minecraft', name: 'Minecraft',     icon: '⛏️', bps: 4269,   cost: 72573,   quote: 'Anyway you know what that is' },
       { id: 'dirole',  name: 'DI role',         icon: '∫',  bps: 22222,  cost: 422218,  quote: 'Seem liked someones had bed grammer as my. — Unknown guy' },
-      { id: 'formula', name: 'Benzene Formula', icon: '⌬',  bps: 117808, cost: 2945200, quote: 'Coding for too long → Death' }
+      { id: 'formula', name: 'Benzene Formula', icon: '⌬',  bps: 117808, cost: 2945200, quote: 'Coding for too long → Death' },
+      // [v3] four later buildings. Names are placeholders for SKY to rename.
+      { id: 'hood',     name: 'Fume Hood',          bps: 1.2e6, cost: 4e7,   quote: 'If you can smell it, the hood is not on' },
+      { id: 'column',   name: 'Distillation Column', bps: 1.3e7, cost: 6e8,   quote: 'Boiling point is just a suggestion' },
+      { id: 'cracking', name: 'Cracking Plant',     bps: 1.5e8, cost: 1e10,  quote: 'Big molecules in, small molecules out, benzene somehow' },
+      { id: 'refinery', name: 'Aromatics Refinery', bps: 2e9,   cost: 2e11,  quote: 'Billy calls it a business plan. Daniel calls it a fire risk' }
     ],
     cola: {
       id: 'cola', name: 'Cola', icon: '🥤', cost: 6767,     // [DOC] one-time purchase [CHOSEN]
@@ -70,7 +86,7 @@
     robotBps: 0.05,                // [DOC]
 
     /* ---------- Prestige / ascend [DOC] ---------- */
-    prestigeBase: 1e14,            // 100t benzene earned this run
+    prestigeBase: 1e15,            // [v3] 1 Qa earned this run (was 100t; raised for the new buildings, bot-tuned)
     prestigeGrowth: 1.6,
     eyesPerPrestige: 5,
     ascendPrestiges: 25,
@@ -97,7 +113,7 @@
 
     /* ---------- Machinery takeover ---------- */
     takeover: {
-      threshold: 2e14,             // [DOC] 200t benzene
+      threshold: 2e15,             // [v3] 2x the prestige requirement (was 200t)
       instantSteal: 0.10,          // [CHOSEN] machines grab 10% of your benzene at once
       bpsSteal: 0.5,               // [CHOSEN] then divert 50% of bps until destroyed
       returnFast: 1.25, fastSec: 15,   // [DOC %] / [CHOSEN timing]

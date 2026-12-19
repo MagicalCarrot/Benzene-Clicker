@@ -58,9 +58,10 @@ near(d.buffer, 2 * 0.005 * d.bps, 'cursor buffer 0.5% per 10 cursors');
 s = fresh(); s.daniel.mock = 13;
 near(E.itemCost(s, 'cursor', 1), 15 * 0.35, 'mock paper 13 tiers = 65% off');
 s = fresh(); s.daniel.coat = 1; s.items.tshirt = 30;
-near(E.itemCost(s, 'formula', 1), 2945200 * (1 - 0.03), 'T-shirt challenge on most expensive');
+near(E.itemCost(s, 'refinery', 1), 2e11 * (1 - 0.03), 'T-shirt challenge on most expensive');
+near(E.itemCost(s, 'formula', 1), 2945200, 'no T-shirt discount on cheaper items');
 s.items.tshirt = 60;
-near(E.itemCost(s, 'formula', 1), 2945200 * 0.95, 'T-shirt challenge caps at 5%');
+near(E.itemCost(s, 'refinery', 1), 2e11 * 0.95, 'T-shirt challenge caps at 5%');
 s.items.tshirt = 200;
 near(E.itemCost(s, 'tshirt', 1), 240 * Math.pow(C.costGrowth, 200) * 0.95, 'discount follows whichever item is most expensive');
 
@@ -88,11 +89,11 @@ s = fresh(); s.daniel.machine = 10;
 near(E.derive(s).goldPerMin, 0.4 + 1, 'benzene machine +0.1/min per tier');
 
 // prestige
-s = fresh(); s.runEarned = 1e14 - 1;
-ok(!E.canPrestige(s), 'needs 100T');
-s.runEarned = 1e14; s.items.cursor = 5;
+s = fresh(); s.runEarned = C.prestigeBase - 1;
+ok(!E.canPrestige(s), 'needs the prestige requirement');
+s.runEarned = C.prestigeBase; s.items.cursor = 5;
 ok(E.prestige(s) === 5 && s.eyes === 5 && !s.items.cursor && s.benzene === 0, 'prestige gives 5 eyes and resets run');
-near(E.prestigeReq(s), 1.6e14, 'requirement x1.6');
+near(E.prestigeReq(s), 1.6 * C.prestigeBase, 'requirement x1.6');
 s.daniel.eyepp = 2; ok(E.eyesOnPrestige(s) === 7, 'eye++ adds eyes');
 ok(s.flags.selfReliance === true, 'self reliance flag when nothing bought');
 
@@ -117,19 +118,19 @@ E.buyPanda(s, 'heated'); ok(!isFinite(E.pandaCost(s, 'heated')), 'heated is one-
 s = fresh(); s.panda.redPanda = 1; s.items.formula = 1;
 near(E.derive(s).bps, 117808 * 3, 'red panda +200% bps');
 near(E.derive(s).bpc, 1.5, 'red panda +50% bpc');
-s.runEarned = 1e14; E.prestige(s); near(s.benzene, 1e6, 'beginner\u2019s luck 1M');
+s.runEarned = C.prestigeBase; E.prestige(s); near(s.benzene, 1e6, 'beginner\u2019s luck 1M');
 s = fresh(); s.bamboo = 4; s.items.cursor = 1;
 near(E.derive(s).bps, 1.2, 'passive +5% bps per bamboo');
 
 // takeover
-s = fresh(); s.panda.torch = 1; s.benzene = 3e14;
+s = fresh(); s.panda.torch = 1; s.benzene = 3e15;
 E.tick(s, 0.05);
-ok(s.takeover.active && s.takeovers === 1, 'takeover triggers at 200T with a torch');
+ok(s.takeover.active && s.takeovers === 1, 'takeover triggers at 2 Qa with a torch');
 var stolen = s.takeover.stolen;
-near(stolen, 3e14 * 0.1, 'takeover grabs 10%', 1e-6);
+near(stolen, 3e15 * 0.1, 'takeover grabs 10%', 1e-6);
 near(E.destroyMachines(s), stolen * 1.25, 'fast destroy returns 125%');
 ok(!s.takeover.active, 'takeover ends');
-s.time += 1000; s.benzene = 3e14; E.tick(s, 0.05); s.time += 30;
+s.time += 1000; s.benzene = 3e15; E.tick(s, 0.05); s.time += 30;
 near(E.takeoverReturn(s), 1.2, 'mid destroy 120%');
 s.time += 100; near(E.takeoverReturn(s), 1.05, 'slow destroy 105%');
 s.panda.oreo = 2; near(E.takeoverReturn(s), 1.25, 'oreo +10% each');
@@ -183,7 +184,7 @@ ok(E.molOf([0, 5, 1, 3]).id === 'triphenylene', 'order does not matter');
 // fusion
 s = fresh();
 ok(!E.fuse(s, [1]) && s.fusion.slots.length === 1, 'fusion needs rings');
-s.runEarned = 1e14; E.prestige(s);
+s.runEarned = C.prestigeBase; E.prestige(s);
 ok(s.rings === 1, 'prestige gives a ring');
 ok(E.fuse(s, [3]).id === 'naphthalene' && s.rings === 0, 'first fusion costs 1 ring');
 near(E.derive(s).fusionMult, Math.pow(10 / 6, 2), 'naphthalene bonus (10/6)^2');
@@ -202,7 +203,7 @@ ok(E.curMol(s).id === 'coronene' && s.rings === 0, 'coronene takes exactly 21 ri
 near(E.derive(s).fusionMult, 16, 'coronene bonus x16');
 ok(E.eyesOnPrestige(s) === 7, 'benzo[ghi]perylene perk +2 eyes');
 ok(s.fusion.bepAt === 0, 'benzo[e]pyrene remembered');
-s.prestigeAsc = 3; near(E.prestigeReq(s), 1e14 * Math.pow(1.5, 3), 'benzo[e]pyrene growth x1.5');
+s.prestigeAsc = 3; near(E.prestigeReq(s), C.prestigeBase * Math.pow(1.5, 3), 'benzo[e]pyrene growth x1.5');
 
 // crystals and lattice
 s.prestigeAsc = 25; ok(E.crystalsOnAscend(s) === 3, 'crystals c = 1 + floor((25-21)/2) = 3');
@@ -253,7 +254,7 @@ s = fresh(); s.panda.heated = 1; s.papers.p2 = 4; s.papers.p4 = 4; s.auto.items 
 ok(E.machineLoad(s) === 3, 'machine load counts robots');
 near(E.takeoverCooldown(s), 600 / 2.5, 'cooldown 600/(1+0.5L)');
 s.benzene = 1e6; s.heatedOn = false; E.tick(s, 0.05); ok((s.items.cursor || 0) > 0, 'store auto-buy works');
-s = fresh(); s.papers.p4 = 4; s.panda.torch = 1; s.benzene = 3e14; E.tick(s, 0.05); s.time += 1; var ev = E.tick(s, 0.05);
+s = fresh(); s.papers.p4 = 4; s.panda.torch = 1; s.benzene = 3e15; E.tick(s, 0.05); s.time += 1; var ev = E.tick(s, 0.05);
 ok(ev.destroyed && !s.takeover.active, 'auto-destroy robot');
 
 // notebook and branches
@@ -354,6 +355,44 @@ ok(s.fusionLast.length >= 1 && !E.routeComplete(s.fusionLast), 'after clearing, 
 var part = JSON.stringify(s.fusionLast), szPart = E.routeSize(s.fusionLast);
 climb(s); E.ascend(s); // nucleation only: shorter
 ok(szPart > 1 && JSON.stringify(s.fusionLast) === part, 'unfinished saved route keeps the longer one (' + szPart + ')');
+
+// ---------------- v3 ----------------
+// stars: 25/50/100/150/200 copies each double the building on top of the every-10 doubling
+s = fresh(); s.items.cursor = 25;
+near(E.derive(s).itemBps.cursor, 1 * 25 * Math.pow(2, 2) * C.starMult, 'cursor at 25: two x10 doublings and one star');
+s.items.cursor = 200;
+near(E.derive(s).itemBps.cursor, 200 * Math.pow(2, 20) * Math.pow(C.starMult, 5), 'cursor at 200: five stars');
+ok(E.starsOf(24) === 0 && E.starsOf(150) === 4 && E.nextStar(60) === 100 && E.nextStar(250) === 0, 'star helpers');
+ok(C.items.length === 10 && C.items[9].id === 'refinery', 'ten buildings');
+// ascend keeps a tenth of every building
+s = fresh(); s.prestigeAsc = 25; s.items = { cursor: 212, ipad: 9, formula: 30 };
+E.ascend(s);
+ok(s.items.cursor === 21 && !s.items.ipad && s.items.formula === 3, 'ascend keeps floor(n/10)');
+s.prestigeAsc = 0; s.runEarned = E.prestigeReq(s); s.items.cursor = 50; E.prestige(s);
+ok(!s.items.cursor, 'prestige still clears buildings');
+// lab orders
+var seq = [0.0, 0.0], rr = function () { return seq.length ? seq.shift() : 0.5; };
+s = fresh(); s.items.cursor = 5; var addB = E.addBenzene; addB(s, 10);
+s.time = C.orders.firstAt; var dd = E.derive(s);
+var ev = E.tickOrder(s, dd, rr);
+ok(ev && ev.started && s.order.kind === 'make' && s.order.from === 'Billy', 'order starts after firstAt');
+addB(s, s.order.target);
+ev = E.tickOrder(s, dd, rr);
+ok(ev.done && s.shards === 1 && !s.order.kind, 'make order gives a shard');
+s.shards = 2; s.order = E.newOrder(s, dd, function () { return 0.4; }); // buy
+ok(s.order.kind === 'buy' && s.order.item === 'cursor', 'buy order picks an owned building');
+s.items.cursor += 10; var r0 = s.rings; ev = E.tickOrder(s, dd, rr);
+ok(ev.done && ev.ring && s.rings === r0 + 1 && s.shards === 0, 'third shard makes a ring');
+s.order = E.newOrder(s, dd, function () { return 0.7; }); // hits
+ok(s.order.kind === 'hits' && s.order.reward === 'rush', 'hits order gives a rush');
+for (var h = 0; h < C.orders.hits; h++) E.click(s, null, { resonance: true });
+ev = E.tickOrder(s, E.derive(s), rr); var b0 = E.derive(s).bps; s.buffs.order = 0; var b1 = E.derive(s).bps;
+ok(ev.done && Math.abs(b0 / b1 - C.orders.rushMult) < 1e-9, 'rush triples bps');
+s.order = E.newOrder(s, dd, rr); s.time = s.order.until; ev = E.tickOrder(s, dd, rr);
+ok(ev.missed && !s.order.kind && s.ordersMissed === 1, 'orders expire');
+var oldSave = JSON.parse(E.serialize(fresh())); delete oldSave.order; delete oldSave.shards; oldSave.settings.compact = undefined;
+var back = E.deserialize(JSON.stringify(oldSave));
+ok(back.order && back.order.kind === '' && back.shards === 0 && back.settings.theme === 'lab', 'old saves load v3 fields');
 
 console.log(pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

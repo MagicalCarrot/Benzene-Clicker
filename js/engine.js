@@ -19,7 +19,7 @@
       panda: { redPanda: 0, torch: 0, heated: 0, snack: 0, oreo: 0 },
       heatedOn: true,
       ach: {},
-      buffs: { sugar: 0, gold1: 0, gold1Share: 0, gold2: 0 },
+      buffs: { sugar: 0, gold1: 0, gold1Share: 0, gold2: 0, order: 0 },
       takeover: { active: false, stolen: 0, start: 0, last: -1e12 },
       takeovers: 0,
       clicks: 0, clickEarned: 0, goldenClicks: 0, highestBps: 0,
@@ -37,7 +37,10 @@
       paper: { id: '', start: 0, target: 0, saved: null }, papers: {},
       auto: { items: false, daniel: false, fuse: true, prestige: false, golden: true, destroy: true },
       hist: { bps: [], marks: [], runs: [], next: 0 },
-      settings: { buyAmt: 1, notation: 'short', particles: true, sound: false, skeletal: false, spin: false,
+      // v3 systems
+      order: { id: '', kind: '', item: '', target: 0, base: 0, until: 0, reward: '', from: '' },
+      orderNext: C.orders.firstAt, ordersDone: 0, ordersMissed: 0, shards: 0, resHits: 0,
+      settings: { buyAmt: 1, notation: 'short', particles: true, sound: false, skeletal: false, spin: false, compact: false, theme: 'lab',
         reduceMotion: !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches), confirmReset: true }
     };
   }
@@ -139,6 +142,8 @@
     return 1 + (C.danielTierMult - 1) * tier;
   }
   function milestoneMult(n) { return Math.pow(C.milestoneMult, Math.floor(n / C.milestoneEvery)); }
+  function starsOf(n) { var k = 0; for (var i = 0; i < C.stars.length; i++) if (n >= C.stars[i]) k++; return k; }
+  function nextStar(n) { for (var i = 0; i < C.stars.length; i++) if (n < C.stars[i]) return C.stars[i]; return 0; }
 
   function pandaBase(s) {
     var p = s.panda;
@@ -178,7 +183,7 @@
     for (var i = 0; i < C.items.length; i++) {
       var def = C.items[i], n = s.items[def.id] || 0;
       var tier = BOOSTER[def.id] ? dtier(s, BOOSTER[def.id]) : 0;
-      var v = def.bps * n * milestoneMult(n) * (tier ? tierMult(tier) * ph : 1);
+      var v = def.bps * n * milestoneMult(n) * Math.pow(C.starMult, starsOf(n)) * (tier ? tierMult(tier) * ph : 1);
       itemBps[def.id] = v; base += v;
     }
     if (p.redPanda >= 3) base += P.up2FlatBps * p.snack;
@@ -209,6 +214,8 @@
     var sugar = s.buffs.sugar > t, gold1 = s.buffs.gold1 > t, gold2 = s.buffs.gold2 > t;
     if (sugar) buffAdd += hasPerk(s, 'perylene') ? C.perks.peryBuff : C.cola.buffBps;
     if (gold2) buffAdd += C.golden.bpsBoost;
+    var orderRush = s.buffs.order > t;
+    if (orderRush) buffAdd += C.orders.rushMult - 1;
     var benchBps = (1 + productBoost(s, 'toluene')) * (1 + productBoost(s, 'aniline'));
     var bps = Math.min(MAXN, permBps * (1 + buffAdd) * benchBps);
     if (!isFinite(bps)) bps = MAXN;
@@ -233,7 +240,7 @@
       storyMult: storyMult, chapters: ch, examMult: examMult, latticeMult: latticeMult,
       buffMult: (1 + buffAdd) * benchBps * (p7 ? C.p7Bps : 1),
       permBps: Math.min(MAXN, permBps), bps: bps, bpc: bpc, bpcNoGold: bpcNoGold, buffer: buffer,
-      pandaBase: pb, sugar: sugar, gold1: gold1, gold2: gold2,
+      pandaBase: pb, sugar: sugar, gold1: gold1, gold2: gold2, orderRush: orderRush,
       goldPerMin: goldPerMin, load: machineLoad(s),
       mostExpensive: mostExpensiveId(s)
     };
@@ -338,6 +345,7 @@
     var gain = Math.min(MAXN, d.bpc * (opt && opt.resonance ? 1.1 : 1));
     addBenzene(s, gain);
     s.clicks++; s.clickEarned = Math.min(MAXN, s.clickEarned + gain);
+    if (opt && opt.resonance) s.resHits++;
     if (s.cola >= 1) s.buffs.sugar = s.time + (hasPerk(s, 'perylene') ? C.perks.perySec : C.cola.buffSeconds);
     return gain;
   }
@@ -608,6 +616,7 @@
       events.destroyed = { pct: takeoverReturn(s), back: destroyMachines(s) };
     }
     events.paper = checkPaper(s);
+    events.order = tickOrder(s, d);
     if (autoOn(s, 'prestige') && canPrestige(s)) events.prestiged = prestige(s);
     events.fused = autoFuse(s);
     events.autoGolden = autoOn(s, 'golden');
@@ -617,6 +626,60 @@
       s.hist.next = s.time + C.historyEvery;
     }
     return events;
+  }
+
+  /* ---------------- lab orders [v3] ---------------- */
+  var ORDER_FROM = ['Billy', 'Daniel', 'The red pandas'];
+  function emptyOrder() { return { id: '', kind: '', item: '', target: 0, base: 0, until: 0, reward: '', from: '' }; }
+  function ownedItems(s) { return C.items.filter(function (it) { return (s.items[it.id] || 0) > 0; }); }
+  function orderProgress(s) {
+    var o = s.order; if (!o.kind) return 0;
+    var have = o.kind === 'make' ? s.runEarned : o.kind === 'buy' ? (s.items[o.item] || 0)
+      : o.kind === 'hits' ? s.resHits : s.goldenClicks;
+    return Math.max(0, Math.min(1, (have - o.base) / o.target));
+  }
+  function newOrder(s, d, rng) {
+    var r = rng || Math.random, O = C.orders, kinds = ['make', 'buy', 'hits'];
+    if (d.goldPerMin >= 0.5) kinds.push('golden');
+    if (inPaper(s, 'p1')) kinds = ['make', 'buy'];
+    var own = ownedItems(s);
+    if (!own.length) kinds = kinds.filter(function (k) { return k !== 'buy'; });
+    var kind = kinds[Math.floor(r() * kinds.length)], o = emptyOrder();
+    o.kind = kind; o.from = ORDER_FROM[Math.floor(r() * ORDER_FROM.length)];
+    o.until = s.time + O.life; o.id = 'o' + (s.ordersDone + s.ordersMissed + 1);
+    if (kind === 'make') { o.base = s.runEarned; o.target = Math.max(100, d.permBps * O.makeSec); o.reward = 'shard'; }
+    else if (kind === 'buy') { o.item = own[Math.floor(r() * own.length)].id; o.base = s.items[o.item]; o.target = O.buyN; o.reward = 'shard'; }
+    else if (kind === 'hits') { o.base = s.resHits; o.target = O.hits; o.reward = 'rush'; }
+    else { o.base = s.goldenClicks; o.target = 1; o.reward = 'rush'; }
+    return o;
+  }
+  function tickOrder(s, d, rng) {
+    var O = C.orders, o = s.order;
+    if (s.paper.id && s.paper.id !== 'p1') { if (o.kind) s.order = emptyOrder(); return null; }
+    if (o.kind) {
+      if (orderProgress(s) >= 1) {
+        s.ordersDone++;
+        var got = { done: true, order: o, ring: false };
+        if (o.reward === 'rush') s.buffs.order = s.time + O.rushSec;
+        else {
+          s.shards++;
+          if (s.shards >= O.shardsPerRing) { s.shards -= O.shardsPerRing; s.rings++; s.ringsTotal++; got.ring = true; }
+        }
+        s.order = emptyOrder(); s.orderNext = s.time + O.every + (rng || Math.random)() * O.jitter;
+        return got;
+      }
+      if (s.time >= o.until) {
+        s.ordersMissed++; s.order = emptyOrder();
+        s.orderNext = s.time + O.every + (rng || Math.random)() * O.jitter;
+        return { missed: true, order: o };
+      }
+      return null;
+    }
+    if (s.time >= s.orderNext && (s.runEarned > 0 || s.prestigeTotal > 0)) {
+      s.order = newOrder(s, d, rng);
+      return { started: true, order: s.order };
+    }
+    return null;
   }
 
   /* ---------------- prestige & ascend ---------------- */
@@ -631,7 +694,8 @@
 
   function resetRun(s) {
     s.benzene = 0; s.runEarned = 0; s.items = {}; s.cola = 0;
-    s.buffs = { sugar: 0, gold1: 0, gold1Share: 0, gold2: 0 };
+    s.buffs = { sugar: 0, gold1: 0, gold1Share: 0, gold2: 0, order: 0 };
+    s.order = emptyOrder(); s.orderNext = s.time + C.orders.firstAt;
     s.takeover = { active: false, stolen: 0, start: 0, last: -1e12 };
     s.runBought = false; s.runTime = 0;
     if (s.panda.redPanda >= 1) addBenzene(s, C.panda.luckBenzene * pandaBase(s));
@@ -670,7 +734,10 @@
     recordRoute(s);
     s.fusion = freshFusion(s);
     s.bench.slots = [];
+    var keep = {};
+    for (var id in s.items) { var kn = Math.floor((s.items[id] || 0) * C.ascendKeep); if (kn > 0) keep[id] = kn; }
     resetRun(s);
+    s.items = keep;
     return gain;
   }
 
@@ -822,6 +889,8 @@
     gradeFor: gradeFor, gradeName: gradeName, rewardShare: rewardShare, growth: growth,
     autoUnlocked: autoUnlocked, autoOn: autoOn, machineLoad: machineLoad, takeoverCooldown: takeoverCooldown,
     routeSize: routeSize, routeMol: routeMol, routeComplete: routeComplete, recordRoute: recordRoute, clearRoute: clearRoute,
-    goldenLife: goldenLife, goldenPair: goldenPair, nextPrestigeGrowth: nextPrestigeGrowth
+    goldenLife: goldenLife, goldenPair: goldenPair, nextPrestigeGrowth: nextPrestigeGrowth,
+    // v3
+    starsOf: starsOf, nextStar: nextStar, tickOrder: tickOrder, newOrder: newOrder, orderProgress: orderProgress
   };
 })(typeof window !== 'undefined' ? window : globalThis);
