@@ -40,7 +40,7 @@
       // v3 systems
       order: { id: '', kind: '', item: '', target: 0, base: 0, until: 0, reward: '', from: '' },
       orderNext: C.orders.firstAt, ordersDone: 0, ordersMissed: 0, shards: 0, resHits: 0,
-      settings: { buyAmt: 1, notation: 'short', particles: true, sound: false, skeletal: false, spin: false, compact: false, theme: 'lab',
+      settings: { buyAmt: 1, notation: 'short', particles: true, sound: false, skeletal: false, spin: false, compact: false, theme: 'lab', orbit: false,
         reduceMotion: !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches), confirmReset: true }
     };
   }

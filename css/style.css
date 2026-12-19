@@ -455,8 +455,39 @@ body.reduce-motion *, body.reduce-motion *::before { animation-duration: .001s !
 /* ================= v3 ================= */
 /* building scenes */
 .row-stars { color: var(--gold, #ffcc4d); font-size: 11px; letter-spacing: 1px; font-weight: 600; }
-.row-scene { grid-column: 1 / -1; height: 64px; margin-top: 2px; border-radius: 10px; overflow: hidden;
-  background: var(--sc-bg); border: 1px solid var(--sc-edge); }
+.row-scene { border-radius: 10px; overflow: hidden; background: var(--sc-bg); border: 1px solid var(--sc-edge); }
+/* the scene sits between the text and the buy button and takes the row's full height */
+#storeList { container-type: inline-size; }
+.row.has-scene { grid-template-columns: 46px minmax(0, 1fr) minmax(140px, 1.1fr) auto; align-items: stretch; }
+.row.has-scene .row-icon, .row.has-scene .row-main, .row.has-scene .row-buy { align-self: center; }
+.row.has-scene .row-scene { grid-column: 3; grid-row: 1; min-height: 92px; }
+.row.has-scene .row-buy { grid-column: 4; grid-row: 1; }
+@container (max-width: 560px) {
+  .row.has-scene { grid-template-columns: 40px minmax(0, 1fr) auto; }
+  .row.has-scene .row-scene { grid-column: 1 / -1; grid-row: 2; height: 96px; min-height: 0; }
+  .row.has-scene .row-buy { grid-column: 3; grid-row: 1; }
+}
+@container (max-width: 380px) {
+  .row.has-scene { grid-template-columns: 40px minmax(0, 1fr); }
+  .row.has-scene .row-buy { grid-column: 1 / -1; grid-row: 3; width: 100%; }
+}
+/* stars colour the pictures, so a full scene still shows growth */
+.scene-svg.tier-1 .sf, .scene-svg.tier-1 .sf2 { stroke-width: 1.25; }
+.scene-svg.tier-2 .sf, .scene-svg.tier-2 .sf2, .scene-svg.tier-3 .sf, .scene-svg.tier-3 .sf2 { stroke: var(--sc-accent); }
+.scene-svg.tier-3 .sf { fill: var(--sc-glow); }
+.scene-svg.tier-4 .sf, .scene-svg.tier-4 .sf2, .scene-svg.tier-5 .sf, .scene-svg.tier-5 .sf2 { stroke: #ffcc4d; }
+.scene-svg.tier-5 .sf { fill: #ffcc4d26; }
+.scene-svg.tier-4 .sh, .scene-svg.tier-5 .sh, .scene-svg.tier-4 .sring, .scene-svg.tier-5 .sring { stroke: #ffcc4d; }
+.scene-svg.tier-5 .sh { fill: #ffcc4d24; }
+.scene-svg.tier-4 .sg, .scene-svg.tier-5 .sg { stroke: #ffcc4d; }
+.scene-svg.tier-5 .schalk { fill: #ffe9a8; }
+.scene-svg.tier-4 .sboard, .scene-svg.tier-5 .sboard { stroke: #c9963f; }
+/* optional motion: cursors orbit the ring */
+.orbit-on .scene-svg .orb { transform-box: view-box; transform-origin: 120px 48px; animation: orbitSpin 26s linear infinite; }
+.orbit-on .scene-svg .orb1 { animation-duration: 36s; animation-direction: reverse; }
+.orbit-on .scene-svg .orb2 { animation-duration: 48s; }
+@keyframes orbitSpin { to { transform: rotate(360deg); } }
+.reduce-motion .scene-svg .orb { animation: none; }
 .row-scene[hidden] { display: none; }
 .scene-svg { width: 100%; height: 100%; display: block; }
 .row-scene.grow .scene-svg { animation: sceneGrow .35s ease-out; }
@@ -510,6 +541,5 @@ body.reduce-motion *, body.reduce-motion *::before { animation-duration: .001s !
 .away-list { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
 .away-name { font-weight: 700; font-size: 13px; margin-bottom: 3px; }
 .away-name span { color: var(--accent); }
-.away-scene { --sc-bg: #0b1226; --sc-edge: #ffffff10; --sc-fill: #1b2747; --sc-fill2: #26375f; --sc-line: #cfd8ec;
-  --sc-accent: #3ee6c8; --sc-glow: #3ee6c833; --sc-rail: #93a0bd; --sc-hex: #5aa9ff; --sc-hexfill: #5aa9ff2a; height: 56px; }
-@media (max-width: 600px) { .row-scene { height: 54px; } }
+.away-scene { height: 80px; --sc-bg: #0b1226; --sc-edge: #ffffff10; --sc-fill: #1b2747; --sc-fill2: #26375f; --sc-line: #cfd8ec;
+  --sc-accent: #3ee6c8; --sc-glow: #3ee6c833; --sc-rail: #93a0bd; --sc-hex: #5aa9ff; --sc-hexfill: #5aa9ff2a; }

@@ -397,7 +397,11 @@ ok(back.order && back.order.kind === '' && back.shards === 0 && back.settings.th
 // building scenes: one drawing per building, nothing for zero copies, capped size
 ok(BZ.Scenes.svg('cursor', 0) === '', 'no scene with zero copies');
 ok(C.items.every(function (it) { return BZ.Scenes.scene(it.id, 30).length > 50; }), 'every building has a scene');
-ok(BZ.Scenes.scene('ipad', 5000) === BZ.Scenes.scene('ipad', BZ.Scenes.MAXDRAW), 'scenes stop growing past the draw cap');
+var sh = BZ.Scenes.shown;
+ok(sh(30) === 30 && sh(31) >= 30 && sh(200) < sh(400) && sh(1e9) === BZ.Scenes.CAP && sh(5000) <= BZ.Scenes.CAP, 'scenes draw at most CAP pictures and keep growing slowly');
+ok(C.items.every(function (it) { return (BZ.Scenes.scene(it.id, 1e6).match(/<(g transform|rect|polygon|text)/g) || []).length <= BZ.Scenes.CAP + 12; }), 'a huge count stays light');
+ok(/tier-5/.test(BZ.Scenes.svg('cursor', 250)) && /tier-0/.test(BZ.Scenes.svg('cursor', 5)), 'stars colour the pictures');
+ok((BZ.Scenes.scene('cursor', 60).match(/class="orb orb/g) || []).length === 3, 'cursors sit on three flat orbits');
 ok(BZ.Scenes.scene('tshirt', 60).split('<path class="sline"').length > BZ.Scenes.scene('tshirt', 20).split('<path class="sline"').length, 'T-shirt scene adds a rail with stars');
 ok(BZ.STORY.some(function (c) { return c.id === 'ch9'; }) && E.chaptersDone(fresh()) === 0, 'chapters VII to IX exist');
 console.log(pass + ' passed, ' + fail + ' failed');

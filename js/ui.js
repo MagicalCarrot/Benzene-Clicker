@@ -452,8 +452,8 @@
       setText(r.owned, n ? '×' + n : '');
       var st = E.starsOf(n), starTxt = n ? new Array(st + 1).join('★') + new Array(C.stars.length - st + 1).join('☆') : '';
       setText(r.stars, starTxt); r.stars.title = st + ' of ' + C.stars.length + ' stars';
-      var showScene = n > 0 && revealed && !S.settings.compact, sk = showScene ? n + '|' + st : '';
-      if (r.scene._k !== sk) { r.scene._k = sk; r.scene.hidden = !showScene; r.scene.innerHTML = showScene ? BZ.Scenes.svg(def.id, n) : ''; }
+      var showScene = n > 0 && revealed && !S.settings.compact, sk = showScene ? BZ.Scenes.shown(n) + '|' + st : '';
+      if (r.scene._k !== sk) { r.scene._k = sk; r.scene.hidden = !showScene; toggleClass(r.row, 'has-scene', showScene); r.scene.innerHTML = showScene ? BZ.Scenes.svg(def.id, n) : ''; }
       var each = n ? D.itemBps[def.id] / n : def.bps;
       var nextM = (Math.floor(n / C.milestoneEvery) + 1) * C.milestoneEvery;
       var share = D.baseBps > 0 ? D.itemBps[def.id] / D.baseBps : 0;
@@ -1291,6 +1291,8 @@
     $('setSkeletal').checked = !!S.settings.skeletal;
     $('setSpin').checked = !!S.settings.spin;
     $('setCompact').checked = !!S.settings.compact;
+    $('setOrbit').checked = !!S.settings.orbit;
+    toggleClass($('storeList'), 'orbit-on', !!S.settings.orbit && !S.settings.reduceMotion);
     buildThemes();
     if (!S.settings.spin || S.settings.reduceMotion) stopSpin();
     clk.key = '';
@@ -1365,6 +1367,7 @@
     $('setConfirm').addEventListener('change', function (e) { S.settings.confirmReset = e.target.checked; });
     $('setSpin').addEventListener('change', function (e) { S.settings.spin = e.target.checked; applySettings(); });
     $('setCompact').addEventListener('change', function (e) { S.settings.compact = e.target.checked; applySettings(); renderStore(); });
+    $('setOrbit').addEventListener('change', function (e) { S.settings.orbit = e.target.checked; applySettings(); });
     $('setTheme').addEventListener('change', function (e) { S.settings.theme = e.target.value; applySettings(); });
     $('setSkeletal').addEventListener('change', function (e) { S.settings.skeletal = e.target.checked; clk.key = ''; render(true); });
     $('tab-lab').addEventListener('click', labAction);

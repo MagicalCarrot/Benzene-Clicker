@@ -103,3 +103,8 @@ All of these live in `js/config.js`.
 6. **Small things.** A "Next building / Next star" line in the Store, a "While you were away" card that previews what your benzene can grow, and scene themes (Wood bench, Steel lab, Glassware) unlocked by finished award branches.
 
 Balance (bot that clicks 5/s and buys best value, no fusion or pandas): prestige requirement raised from 100 T to 1 Qa and the takeover threshold from 200 T to 2 Qa. New buildings arrive at about 6, 9, 12 and 18 min; first prestige about 33 min (v2.2: 64 min with a 58-min gap of no new unlocks); one ascension about 6.8 h (v2.2: 6.7 h); first prestige after ascending about 26 min (was about 52).
+
+## Changelog: v3.1 (scene feedback)
+- Scenes sit between the building text and the buy button and take the row's full height (240×96 drawing). On narrow screens they drop under the text at full width. This follows the Store's own width (container query), not the window's.
+- Cursors sit on three flat circular orbits. Settings > "Cursors orbit the ring" makes the orbits turn (off by default, off under Reduce motion).
+- Display cap: a scene draws every copy up to 30, then $\mathrm{shown}(n) = \min\left(60,\ \mathrm{round}(60 - 900/n)\right)$ pictures, so it keeps growing a little but never past 60. Stars recolour the pictures (teal at 2 to 3 stars, gold at 4 to 5), so a full scene still shows progress. A scene only redraws when that picture count or its stars change.

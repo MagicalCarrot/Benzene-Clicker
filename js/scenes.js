@@ -2,13 +2,17 @@
  * cursors orbit a ring, T-shirts hang on rails, iPads stack, blocks become a build,
  * integrals fill blackboards, formulas grow a honeycomb, and so on. No numbers in the picture.
  * Scenes grow a step (another orbit, another rail, another board) as you pass each star.
+ * Scenes draw at most CAP pictures: past 30 copies the count keeps growing but more slowly (shown(n)),
+ * and each star gives the pictures a richer colour (tier-1..5), so a big scene stays readable and light.
  * Pure string building, no DOM, so it can be tested in Node. */
 (function (root) {
   'use strict';
   var BZ = root.BZ || (root.BZ = {});
-  var W = 320, H = 64, MAXDRAW = 400;
+  var W = 240, H = 96, CAP = 60;
 
   function f1(x) { return Math.round(x * 10) / 10; }
+  // pictures drawn for n copies: n up to 30, then 60 - 900/n (smooth, never above CAP)
+  function shown(n) { return n <= 30 ? n : Math.min(CAP, Math.round(CAP - 900 / n)); }
   function stars(n) { var C = BZ.CONFIG, k = 0; for (var i = 0; i < C.stars.length; i++) if (n >= C.stars[i]) k++; return k; }
 
   // small glyphs, drawn around (0,0) at scale 1 ≈ 12 px
@@ -39,25 +43,23 @@
   }
 
   var L = {
-    cursor: function (n) { // orbits around a small ring
-      var o = [hex(W / 2, H / 2, 8, 'sring'), '<circle class="sline" cx="' + W / 2 + '" cy="' + H / 2 + '" r="4.4" fill="none"/>'];
-      var placed = 0, j = 0, orbits = [];
-      while (placed < n) { var cap = 10 + 7 * j; orbits.push(Math.min(cap, n - placed)); placed += cap; j++; }
-      var many = orbits.length, s = many > 6 ? 0.5 : many > 4 ? 0.6 : many > 2 ? 0.72 : 0.85;
-      orbits.forEach(function (k, jj) {
-        var rx = 24 + jj * (130 / Math.max(5, many)), ry = Math.min(29, 11 + jj * (18 / Math.max(3, many - 1)));
+    cursor: function (n) { // flat orbits around a small ring; each orbit is a group so it can turn
+      var cx = W / 2, cy = H / 2, o = [hex(cx, cy, 10, 'sring'), '<circle class="sline" cx="' + cx + '" cy="' + cy + '" r="5.5" fill="none"/>'];
+      var radii = [21, 31, 41], placed = 0;
+      for (var j = 0; j < radii.length && placed < n; j++) {
+        var r = radii[j], cap = Math.floor(2 * Math.PI * r / 10), k = Math.min(cap, n - placed), g = [];
         for (var i = 0; i < k; i++) {
-          var t = 2 * Math.PI * i / (10 + 7 * jj) + jj * 0.7;
-          var x = W / 2 + rx * Math.cos(t), y = H / 2 + ry * Math.sin(t);
-          var rot = Math.atan2(H / 2 - y, W / 2 - x) * 180 / Math.PI - 115;
-          o.push(put('cursor', x, y, s, rot));
+          var t = 2 * Math.PI * i / k + j * 0.4, x = cx + r * Math.cos(t), y = cy + r * Math.sin(t);
+          g.push(put('cursor', x, y, 0.72, t * 180 / Math.PI + 180 - 115));
         }
-      });
+        o.push('<g class="orb orb' + j + '">' + g.join('') + '</g>');
+        placed += k;
+      }
       return o.join('');
     },
     tshirt: function (n, st) { // rails of shirts; one more rail per star (max 4)
-      var rails = Math.min(4, Math.max(1, Math.ceil(n / 30), Math.min(st + 1, 4))), per = Math.ceil(n / rails), o = [];
-      var gap = H / rails, s = Math.min(1, (gap - 5) / 14, (W - 24) / (per * 13)), step = (W - 24) / Math.max(1, per);
+      var rails = Math.min(4, Math.max(1, Math.ceil(n / 16), Math.min(st + 1, 4))), per = Math.ceil(n / rails), o = [];
+      var gap = H / rails, s = Math.min(1.3, (gap - 5) / 14, (W - 24) / (per * 13)), step = (W - 24) / Math.max(1, per);
       for (var r = 0; r < rails; r++) {
         var y = 3 + r * gap, cnt = Math.min(per, n - r * per);
         o.push('<path class="sline" d="M8 ' + f1(y) + 'H' + (W - 8) + '"/>');
@@ -66,8 +68,8 @@
       return o.join('');
     },
     ipad: function (n, st) { // stacks of tablets; stacks get taller with each star
-      var cap = 6 + 2 * st, stacks = Math.ceil(n / cap), o = [];
-      var sw = Math.min(26, (W - 16) / stacks - 2), sh = Math.min(4.6, 50 / cap);
+      var cap = 6 + Math.min(st, 3), stacks = Math.ceil(n / cap), o = [];
+      var sw = Math.min(30, (W - 16) / stacks - 3), sh = Math.min(8, 74 / cap);
       for (var k = 0; k < stacks; k++) {
         var x = 8 + k * ((W - 16) / stacks) + ((W - 16) / stacks - sw) / 2, cnt = Math.min(cap, n - k * cap);
         for (var i = 0; i < cnt; i++) o.push('<rect class="' + (i % 2 ? 'sf' : 'sf2') + '" x="' + f1(x) + '" y="' + f1(H - 6 - (i + 1) * sh) + '" width="' + f1(sw) + '" height="' + f1(sh * 0.86) + '" rx="1"/>');
@@ -85,8 +87,8 @@
       return o.join('');
     },
     dirole: function (n) { // blackboards of integrals
-      var per = 18, boards = Math.ceil(n / per), bw = Math.min(96, (W - 12) / boards - 4), bh = H - 12, o = [];
-      var fs = Math.min(11, bw / 6.2), cols = 6, rowsB = 3;
+      var per = 12, boards = Math.ceil(n / per), bw = Math.min(80, (W - 12) / boards - 4), bh = H - 12, o = [];
+      var fs = Math.min(15, bw / 4.6), cols = 4, rowsB = 3;
       for (var b = 0; b < boards; b++) {
         var x = 6 + b * (bw + 4) + ((W - 12) - boards * (bw + 4)) / 2, cnt = Math.min(per, n - b * per);
         o.push('<rect class="sboard" x="' + f1(x) + '" y="6" width="' + f1(bw) + '" height="' + bh + '" rx="2"/>');
@@ -98,22 +100,22 @@
       return o.join('');
     },
     formula: function (n) { // a honeycomb growing outward
-      var r = Math.max(2.4, Math.min(8.5, Math.sqrt(W * H * 0.5 / (n * 2.6)))), d = r * Math.sqrt(3), cells = [];
+      var r = Math.max(4, Math.min(11, Math.sqrt(W * H * 0.45 / (n * 2.6)))), d = r * Math.sqrt(3), cells = [];
       var R = Math.ceil(Math.max(W, H) / d) + 1;
       for (var q = -R; q <= R; q++) for (var rr = -R; rr <= R; rr++) {
         var x = W / 2 + d * (q + rr / 2), y = H / 2 + 1.5 * r * rr;
         if (x < r || x > W - r || y < r - 1 || y > H - r + 1) continue;
-        cells.push([Math.pow((x - W / 2) / 2.4, 2) + Math.pow(y - H / 2, 2), x, y]);
+        cells.push([Math.pow((x - W / 2) / 1.6, 2) + Math.pow(y - H / 2, 2), x, y]);
       }
       cells.sort(function (a, b) { return a[0] - b[0]; });
       return cells.slice(0, n).map(function (c) { return hex(c[1], c[2], r - 0.6); }).join('');
     },
-    hood: function (n) { return gridOf('hood', n, 1, 6); },
-    cracking: function (n) { return gridOf('crack', n, 1, 6); },
-    refinery: function (n) { return gridOf('tank', n, 1, 6); },
+    hood: function (n) { return gridOf('hood', n, 1, 4); },
+    cracking: function (n) { return gridOf('crack', n, 1, 4); },
+    refinery: function (n) { return gridOf('tank', n, 1, 4); },
     column: function (n, st) { // a skyline of columns, taller with each star
-      var cap = 3 + st, cols = Math.ceil(n / cap), o = [];
-      var cw = Math.min(14, (W - 16) / cols - 2), seg = Math.min(9, (H - 12) / cap);
+      var cap = 4 + Math.min(st, 3), cols = Math.ceil(n / cap), o = [];
+      var cw = Math.min(16, (W - 16) / cols - 3), seg = Math.min(12, (H - 12) / cap);
       for (var k = 0; k < cols; k++) {
         var x = 8 + k * ((W - 16) / cols) + ((W - 16) / cols - cw) / 2, cnt = Math.min(cap, n - k * cap), h = cnt * seg;
         o.push('<rect class="sf" x="' + f1(x) + '" y="' + f1(H - 6 - h) + '" width="' + f1(cw) + '" height="' + f1(h) + '" rx="' + f1(cw / 2) + '"/>');
@@ -123,7 +125,7 @@
     }
   };
   function gridOf(g, n, a, maxRows) {
-    var gr = grid(n, W - 16, H - 8, a, maxRows), s = Math.min(1.25, gr.sz / 15), o = [];
+    var gr = grid(n, W - 16, H - 8, a, maxRows), s = Math.min(1.6, gr.sz / 15), o = [];
     var cw = (W - 16) / gr.c, rh = (H - 8) / gr.r;
     for (var i = 0; i < n; i++) {
       var r = Math.floor(i / gr.c), c = i % gr.c;
@@ -134,13 +136,13 @@
 
   // Returns the inner markup of a 320×64 scene for `n` copies of building `id`.
   function scene(id, n) {
-    n = Math.max(0, Math.min(MAXDRAW, Math.floor(n || 0)));
+    n = Math.max(0, Math.floor(n || 0));
     if (!n || !L[id]) return '';
-    return L[id](n, stars(n));
+    return L[id](shown(n), stars(n));
   }
   function svg(id, n) {
     var inner = scene(id, n);
-    return inner ? '<svg class="scene-svg" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid meet" aria-hidden="true">' + inner + '</svg>' : '';
+    return inner ? '<svg class="scene-svg tier-' + stars(Math.floor(n || 0)) + '" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid meet" aria-hidden="true">' + inner + '</svg>' : '';
   }
-  BZ.Scenes = { scene: scene, svg: svg, W: W, H: H, MAXDRAW: MAXDRAW };
+  BZ.Scenes = { scene: scene, svg: svg, shown: shown, W: W, H: H, CAP: CAP };
 })(typeof window !== 'undefined' ? window : globalThis);
