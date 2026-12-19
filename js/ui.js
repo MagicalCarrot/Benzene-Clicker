@@ -269,7 +269,7 @@
         floatText(r.def.name + ' ★ ' + E.starsOf(n) + '!', rect.left + rect.width / 2, rect.top - 18, 'gold');
         toast(r.def.name + ': star ' + E.starsOf(n), 'Its scene grows a step and the building makes ×' + C.starMult + ' more.', 'gold');
       } else if (id !== 'cola' && Math.floor(n / C.milestoneEvery) > Math.floor(before / C.milestoneEvery)) {
-        floatText(r.def.name + ' ×2!', rect.left + rect.width / 2, rect.top, 'gold');
+        floatText(r.def.name + ' ×' + C.milestoneMult + '!', rect.left + rect.width / 2, rect.top, 'gold');
       }
       if (r.scene && !S.settings.reduceMotion) { r.scene.classList.remove('grow'); void r.scene.offsetWidth; r.scene.classList.add('grow'); }
       sfx('buy');
@@ -390,7 +390,7 @@
 
   function showHelp() {
     modal('How to play', '<ul class="help-list">' +
-      '<li><b>Click the benzene</b> to make benzene, then buy items in the <b>Store</b> that make it for you. Every 10 copies of an item double its output. Clicking right on a double bond is a <b>resonance hit</b> for +10%.</li>' +
+      '<li><b>Click the benzene</b> to make benzene, then buy items in the <b>Store</b> that make it for you. Every 10 copies of an item multiply its output by ' + C.milestoneMult + '. Clicking right on a double bond is a <b>resonance hit</b> for +10%.</li>' +
       '<li><b>Golden benzene</b> sometimes appears. Grab it (or press G) for a click frenzy or a +200% surge.</li>' +
       '<li>Each building fills its own <b>scene</b> as you buy. At 25, 50, 100, 150 and 200 copies it earns a <b>star</b> and the scene grows a step.</li>' +
       '<li><b>Lab orders</b> pop up under the benzene now and then. Finish one in time for a rush or a ring shard (three shards make a ring).</li>' +
@@ -462,7 +462,7 @@
       setText(r.desc, '+' + fmt(each, { small: 1 }) + ' base bps each' + (n ? ' · ' + fmt(D.itemBps[def.id]) + ' total (' + Math.round(share * 100) + '%)' : ''));
       var pct = ((n % C.milestoneEvery) / C.milestoneEvery) * 100;
       var ns = E.nextStar(n);
-      var html = '×2 at ' + nextM + '<span class="mbar"><i style="width:' + pct + '%"></i></span>' + (ns ? ' · ★ at ' + ns : ' · all stars') + (def.id === me && (S.daniel.coat || 0) >= 1 ? ' · T-shirt discount' : '');
+      var html = '×' + C.milestoneMult + ' at ' + nextM + '<span class="mbar"><i style="width:' + pct + '%"></i></span>' + (ns ? ' · ★ at ' + ns : ' · all stars') + (def.id === me && (S.daniel.coat || 0) >= 1 ? ' · T-shirt discount' : '');
       if (r.meta._h !== html) { r.meta.innerHTML = html; r.meta._h = html; }
       var sub = 'buy ' + (amt === 'max' ? (can ? q : 'max') : q);
       if (!can) sub = waitText(cost - S.benzene) || sub;
@@ -566,15 +566,15 @@
     var any = false;
     C.daniel.forEach(function (def) {
       var r = danielRows[def.id], tier = S.daniel[def.id] || 0, maxed = tier >= def.max;
-      var can = !maxed && S.eyes >= def.cost;
+      var dc = E.danielCost(S, def.id), can = !maxed && S.eyes >= dc;
       any = any || can;
       toggleClass(r.row, 'can', can); toggleClass(r.row, 'maxed', maxed);
       toggleClass(r.row, 'locked', S.eyesTotal === 0 && S.ascends === 0);
       setText(r.owned, tier + ' / ' + def.max);
-      var label = maxed ? 'Maxed<small>max</small>' : def.cost + ' ' + ic('eye') + '<small>tier ' + (tier + 1) + '</small>';
+      var label = maxed ? 'Maxed<small>max</small>' : dc + ' ' + ic('eye') + '<small>tier ' + (tier + 1) + '</small>';
       if (r.buy._h !== label) { r.buy.innerHTML = label; r.buy._h = label; }
       r.buy.disabled = !can;
-      r.buy.setAttribute('aria-label', maxed ? def.name + ' maxed' : 'Buy ' + def.name + ' tier ' + (tier + 1) + ' for ' + def.cost + ' eyes');
+      r.buy.setAttribute('aria-label', maxed ? def.name + ' maxed' : 'Buy ' + def.name + ' tier ' + (tier + 1) + ' for ' + dc + ' eyes');
     });
     setText($('danielHint'), S.eyesTotal === 0 && S.ascends === 0
       ? 'Prestige to earn eyes. Daniel upgrades stay through prestige and reset on ascend.'
@@ -711,7 +711,7 @@
   }
 
   function danielAffordable() {
-    return C.daniel.some(function (def) { return (S.daniel[def.id] || 0) < def.max && S.eyes >= def.cost; });
+    return C.daniel.some(function (def) { return (S.daniel[def.id] || 0) < def.max && S.eyes >= E.danielCost(S, def.id); });
   }
   function pandaAffordable() {
     return ['redPanda', 'snack', 'oreo', 'torch', 'heated'].some(function (id) { return E.pandaCost(S, id) <= S.bamboo; });
@@ -784,14 +784,15 @@
   var clk = { key: '', dbl: [[], []], res: 0, svg: null };
   function drawClicker() {
     var slots = S.fusion.slots, sk = S.settings.skeletal || slots.length > 2;
-    var key = slots.slice().sort().join(',') + (sk ? 's' : 'l');
+    var key = slots.slice().sort().join(',') + (sk ? 's' : 'l') + (S.settings.spin ? 'r' : '');
     if (key === clk.key) return;
     clk.key = key;
-    var m = BZ.Art.molecule(slots, { R: 40, labels: !sk, both: true, cls: 'res' + clk.res });
+    var m = BZ.Art.molecule(slots, { R: 40, labels: !sk, both: true, centered: !!S.settings.spin, cls: 'res' + clk.res });
     var big = $('bigBenzene'), mol = E.curMol(S), bx = m.box.map(Number);
     // everything sits in one <g> so the optional spin can rotate it about the centre of the drawing
-    clk.cx = bx[0] + bx[2] / 2; clk.cy = bx[1] + bx[3] / 2;
-    clk.step = mol.id === 'benzene' || mol.id === 'coronene' ? 60 : 360; // where a spin may come to rest
+    // spin about the centre of the carbon skeleton; rest at its rotation symmetry (60° benzene, 120° triphenylene, 180° pyrene, ...)
+    clk.cx = m.centre[0]; clk.cy = m.centre[1];
+    clk.step = m.symStep;
     big.innerHTML = '<span class="glow"></span><svg class="mol res' + clk.res + '" viewBox="' + m.box.join(' ') + '" aria-hidden="true"><g class="spin">' + m.inner + '</g></svg>';
     clk.svg = big.querySelector('svg.mol'); clk.g = clk.svg.querySelector('g.spin'); clk.dbl = m.dbl;
     applySpin();
@@ -800,7 +801,7 @@
     setHTML($('miniClick'), BZ.Art.molecule([0], { R: 30, pad: 6 }).svg);
   }
   /* Optional smooth spin: each click adds angular speed, friction slows it, then it eases forward to rest
-     at the next symmetric angle (60 degrees for benzene and coronene, a full turn otherwise). */
+     at the next angle where the molecule looks the same again: 360/n degrees for its n-fold rotation symmetry. */
   var spin = { a: 0, v: 0, raf: 0, t: 0, target: null };
   function applySpin() {
     if (!clk.g) return;
@@ -819,8 +820,8 @@
       spin.a += spin.v * dt; spin.v *= Math.exp(-1.4 * dt);
     } else { // settling: a critically damped spring pulls it to the nearest resting angle ahead
       if (spin.target == null) {
-        var st = clk.step || 360, fwd = Math.ceil(spin.a / st) * st;
-        spin.target = fwd - spin.a > st / 2 && st === 360 ? fwd - st : fwd;
+        var st = clk.step || 360; // always forward to the next symmetric angle, never back
+        spin.target = Math.ceil(spin.a / st - 1e-6) * st;
       }
       var k = 20, x = spin.target - spin.a;
       spin.v += (k * x - 2 * Math.sqrt(k) * spin.v) * dt;
@@ -998,9 +999,13 @@
     var rt = S.fusion.route.filter(function (id) { return id !== 'benzene'; });
     if (!rt.length) { box.innerHTML = autoRouteLine() + '<p class="hint">Every molecule you pass through on the way to coronene adds its perk, so the route matters. Perks reset when you ascend.</p>'; return; }
     box.innerHTML = autoRouteLine() + '<p class="hint">Perks from your route (they reset when you ascend)' + (E.inPaper(S, 'p5') ? ', switched off for Paper 5' : '') + ':</p>' +
-      rt.map(function (id) {
-        var mol = E.molById(id);
-        return '<div class="perk"><span>' + BZ.Art.molecule(mol.rings, { R: 12, pad: 3 }).svg + '</span><div><b>' + esc(mol.name) + '</b><span>' + esc(mol.perk) + '</span></div></div>';
+      rt.map(function (id, i) {
+        var mol = E.molById(id), prev = E.molById(i ? rt[i - 1] : 'benzene');
+        // highlight the ring(s) this step added, when the previous molecule sits inside this one as drawn
+        var added = prev && prev.rings.every(function (x) { return mol.rings.indexOf(x) >= 0; })
+          ? mol.rings.filter(function (x) { return prev.rings.indexOf(x) < 0; }) : [];
+        return '<div class="perk"><span class="perk-pic">' + BZ.Art.molecule(mol.rings, { R: 20, pad: 4, highlight: added }).svg + '</span><div><b>' + esc(mol.name) +
+          ' <small>' + formula(mol) + '</small></b><span>' + esc(mol.perk) + '</span></div></div>';
       }).join('');
   }
   function renderLattice() {
@@ -1049,7 +1054,7 @@
     if (!on) { setText($('benchHint'), 'Prestige once to unlock the bench: real benzene reactions that give 10-minute boosts.'); setHTML($('benchSlots'), ''); return; }
     var yr = E.yieldRange(S), n = E.benchSlots(S);
     setHTML($('benchHint'), 'Each reaction uses 20% of your benzene, takes ' + C.bench.sec + 's and lasts ' + (C.bench.dur / 60) + ' min. Yield is random between ' +
-      Math.round(yr[0] * 100) + '% and ' + Math.round(yr[1] * 100) + '% (Daniel Catalyst raises the low end), and the boost scales with it.');
+      Math.round(yr[0] * 100) + '% and ' + Math.round(yr[1] * 100) + '% (the Catalyst in the Daniel store raises the low end), and the boost scales with it.');
     var sh = '';
     for (var i = 0; i < n; i++) {
       var sl = S.bench.slots[i];

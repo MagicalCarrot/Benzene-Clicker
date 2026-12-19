@@ -1,5 +1,5 @@
 /* Offline support: serve the game from cache, refresh the cache in the background. */
-var CACHE = 'benzene-clicker-v3.2';
+var CACHE = 'benzene-clicker-v3.3';
 var FILES = ['./', 'index.html', 'css/style.css', 'js/config.js', 'js/format.js', 'js/achievements.js', 'js/story.js', 'js/art.js', 'js/engine.js', 'js/scenes.js', 'js/ui.js'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES); }).then(function () { return self.skipWaiting(); }));

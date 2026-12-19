@@ -308,11 +308,14 @@
   }
 
   /* ---------------- Daniel store ---------------- */
+  // [v3.2] the next tier costs (tier + 1) x the listed price
+  function danielCost(s, id) { var def = danielDef(id); return def ? def.cost * ((s.daniel[id] || 0) + 1) : Infinity; }
   function buyDaniel(s, id) {
     var def = danielDef(id); if (!def) return false;
     var tier = s.daniel[id] || 0;
-    if (inPaper(s, 'p2') || tier >= def.max || s.eyes < def.cost) return false;
-    s.eyes -= def.cost;
+    var c = danielCost(s, id);
+    if (inPaper(s, 'p2') || tier >= def.max || s.eyes < c) return false;
+    s.eyes -= c;
     s.daniel[id] = tier + 1;
     s.runBought = s.ascBought = true;
     return true;
@@ -423,7 +426,8 @@
         var pick = null;
         for (var q = 0; q < C.daniel.length; q++) {
           var dd = C.daniel[q];
-          if ((s.daniel[dd.id] || 0) < dd.max && dd.cost <= s.eyes && (!pick || dd.cost < pick.cost)) pick = dd;
+          var dc = danielCost(s, dd.id);
+          if ((s.daniel[dd.id] || 0) < dd.max && dc <= s.eyes && (!pick || dc < danielCost(s, pick.id))) pick = dd;
         }
         if (!pick || !buyDaniel(s, pick.id)) break;
         bought++;
@@ -683,10 +687,11 @@
   }
 
   /* ---------------- prestige & ascend ---------------- */
+  function ascMult(s) { return Math.pow(C.ascendReqMult, s.ascends || 0); }
   function prestigeReq(s) {
     var n = s.prestigeAsc, at = s.fusion.bepAt;
-    if (at >= 0 && at <= n && hasPerk(s, 'bep')) return C.prestigeBase * Math.pow(C.prestigeGrowth, at) * Math.pow(C.perks.bepGrowth, n - at);
-    return C.prestigeBase * Math.pow(C.prestigeGrowth, n);
+    if (at >= 0 && at <= n && hasPerk(s, 'bep')) return C.prestigeBase * ascMult(s) * Math.pow(C.prestigeGrowth, at) * Math.pow(C.perks.bepGrowth, n - at);
+    return C.prestigeBase * ascMult(s) * Math.pow(C.prestigeGrowth, n);
   }
   function nextPrestigeGrowth(s) { return hasPerk(s, 'bep') && s.fusion.bepAt >= 0 ? C.perks.bepGrowth : C.prestigeGrowth; }
   function canPrestige(s) { return !s.paper.id && s.runEarned >= prestigeReq(s); }
@@ -891,6 +896,7 @@
     routeSize: routeSize, routeMol: routeMol, routeComplete: routeComplete, recordRoute: recordRoute, clearRoute: clearRoute,
     goldenLife: goldenLife, goldenPair: goldenPair, nextPrestigeGrowth: nextPrestigeGrowth,
     // v3
+    danielCost: danielCost, ascMult: ascMult,
     starsOf: starsOf, nextStar: nextStar, tickOrder: tickOrder, newOrder: newOrder, orderProgress: orderProgress
   };
 })(typeof window !== 'undefined' ? window : globalThis);

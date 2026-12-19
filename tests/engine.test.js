@@ -7,7 +7,7 @@ var ctx = { console: console, Math: Math, Date: Date, JSON: JSON,
   atob: function (b) { return Buffer.from(b, 'base64').toString('binary'); },
   unescape: unescape, escape: escape, encodeURIComponent: encodeURIComponent, decodeURIComponent: decodeURIComponent };
 ctx.globalThis = ctx; vm.createContext(ctx);
-['config', 'format', 'achievements', 'story', 'engine', 'scenes'].forEach(function (f) {
+['config', 'format', 'achievements', 'story', 'art', 'engine', 'scenes'].forEach(function (f) {
   vm.runInContext(fs.readFileSync(path.join(dir, f + '.js'), 'utf8'), ctx, { filename: f + '.js' });
 });
 var BZ = ctx.BZ, E = BZ.Engine, C = BZ.CONFIG;
@@ -35,7 +35,7 @@ ok(E.buyItem(s, 'cursor', 1) === 0 && s.benzene === 10, 'cannot buy without benz
 
 // milestones & production
 s = fresh(); s.items.cursor = 10;
-near(E.derive(s).baseBps, 10 * 1 * 2, '10 cursors hit the first x2 milestone');
+near(E.derive(s).baseBps, 10 * 1 * C.milestoneMult, '10 cursors hit the first milestone');
 s.items.cursor = 9;
 near(E.derive(s).baseBps, 9, '9 cursors no milestone');
 s = fresh(); s.items.formula = 3;
@@ -93,7 +93,7 @@ s = fresh(); s.runEarned = C.prestigeBase - 1;
 ok(!E.canPrestige(s), 'needs the prestige requirement');
 s.runEarned = C.prestigeBase; s.items.cursor = 5;
 ok(E.prestige(s) === 5 && s.eyes === 5 && !s.items.cursor && s.benzene === 0, 'prestige gives 5 eyes and resets run');
-near(E.prestigeReq(s), 1.6 * C.prestigeBase, 'requirement x1.6');
+near(E.prestigeReq(s), C.prestigeGrowth * C.prestigeBase, 'requirement grows by prestigeGrowth');
 s.daniel.eyepp = 2; ok(E.eyesOnPrestige(s) === 7, 'eye++ adds eyes');
 ok(s.flags.selfReliance === true, 'self reliance flag when nothing bought');
 
@@ -359,9 +359,9 @@ ok(szPart > 1 && JSON.stringify(s.fusionLast) === part, 'unfinished saved route 
 // ---------------- v3 ----------------
 // stars: 25/50/100/150/200 copies each double the building on top of the every-10 doubling
 s = fresh(); s.items.cursor = 25;
-near(E.derive(s).itemBps.cursor, 1 * 25 * Math.pow(2, 2) * C.starMult, 'cursor at 25: two x10 doublings and one star');
+near(E.derive(s).itemBps.cursor, 1 * 25 * Math.pow(C.milestoneMult, 2) * C.starMult, 'cursor at 25: two x10 milestones and one star');
 s.items.cursor = 200;
-near(E.derive(s).itemBps.cursor, 200 * Math.pow(2, 20) * Math.pow(C.starMult, 5), 'cursor at 200: five stars');
+near(E.derive(s).itemBps.cursor, 200 * Math.pow(C.milestoneMult, 20) * Math.pow(C.starMult, 5), 'cursor at 200: five stars');
 ok(E.starsOf(24) === 0 && E.starsOf(150) === 4 && E.nextStar(60) === 100 && E.nextStar(250) === 0, 'star helpers');
 ok(C.items.length === 10 && C.items[9].id === 'refinery', 'ten buildings');
 // ascend keeps a tenth of every building
@@ -404,5 +404,19 @@ ok(/tier-5/.test(BZ.Scenes.svg('cursor', 250)) && /tier-0/.test(BZ.Scenes.svg('c
 ok((BZ.Scenes.scene('cursor', 60).match(/class="orb orb/g) || []).length === 3, 'cursors sit on three flat orbits');
 ok(BZ.Scenes.scene('tshirt', 60).split('<path class="sline"').length > BZ.Scenes.scene('tshirt', 20).split('<path class="sline"').length, 'T-shirt scene adds a rail with stars');
 ok(BZ.STORY.some(function (c) { return c.id === 'ch9'; }) && E.chaptersDone(fresh()) === 0, 'chapters VII to IX exist');
+// v3.2 balance: Daniel tiers cost more as they rise, ascending raises every prestige goal
+s = fresh(); s.eyes = 10;
+ok(E.danielCost(s, 'keyboard') === 1 && E.buyDaniel(s, 'keyboard') && E.danielCost(s, 'keyboard') === 2, 'tier 2 costs twice the price');
+ok(E.buyDaniel(s, 'keyboard') && s.eyes === 7 && E.danielCost(s, 'keyboard') === 3, 'tier k costs k x price');
+s = fresh(); var req0 = E.prestigeReq(s); s.ascends = 2;
+near(E.prestigeReq(s), req0 * C.ascendReqMult * C.ascendReqMult, 'each ascension multiplies prestige goals');
+ok(C.daniel.filter(function (d) { return d.boosts; }).length === C.items.length, 'every building has a Daniel booster');
+ok(C.daniel.every(function (d) { return d.name.indexOf('Daniel') < 0; }), 'no Daniel in upgrade names');
+ok(C.daniel.concat(C.items).every(function (d) { return BZ.Art.icon(d.id).indexOf('<path') >= 0 || BZ.Art.icon(d.id).indexOf('<rect') >= 0 || BZ.Art.icon(d.id).indexOf('<circle') >= 0; }), 'every building and Daniel upgrade has a drawn icon');
+// spin: rest angles follow each molecule's rotation symmetry, about the centre of its carbon skeleton
+var symOf = function (id) { return BZ.Art.molecule(E.molById(id).rings, { R: 40 }).symStep; };
+ok(symOf('benzene') === 60 && symOf('triphenylene') === 120 && symOf('pyrene') === 180 && symOf('phenanthrene') === 360 && symOf('coronene') === 60, 'rotation symmetry per molecule');
+var tri = BZ.Art.molecule(E.molById('triphenylene').rings, { R: 40, centered: true });
+near(+tri.box[0] + tri.box[2] / 2, tri.centre[0], 'centred box is centred on the skeleton (x)', 0.1);
 console.log(pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

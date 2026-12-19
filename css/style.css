@@ -332,9 +332,12 @@ body.reduce-motion *, body.reduce-motion *::before { animation-duration: .001s !
 .preview.ok { border-color: #5aa9ff66; } .preview.bad { border-color: #ff5d6c66; color: #ffc3c9; }
 .preview .btn { margin-top: 8px; width: 100%; }
 .route { margin-top: 12px; display: flex; flex-direction: column; gap: 6px; }
-.perk { display: grid; grid-template-columns: 54px 1fr; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 12px; background: var(--panel2); border: 1px solid var(--line); font-size: 12.5px; }
-.perk .mol { width: 54px; height: 40px; }
-.perk .mol line { stroke: #cfe0ff; stroke-width: 3.4; }
+.perk { display: grid; grid-template-columns: 84px 1fr; gap: 12px; align-items: center; padding: 8px 10px; border-radius: 12px; background: var(--panel2); border: 1px solid var(--line); font-size: 12.5px; }
+.perk-pic { display: grid; place-items: center; width: 84px; height: 64px; border-radius: 10px; background: #0b1020; border: 1px solid var(--line); }
+.perk .mol { width: 76px; height: 56px; }
+.perk .mol line { stroke: #e7edf8; stroke-width: 1.7px; vector-effect: non-scaling-stroke; }
+.perk .mol .mol-hl { fill: #3ee6c833; stroke: #3ee6c8; stroke-width: 1px; vector-effect: non-scaling-stroke; }
+.perk b small { color: var(--muted); font-weight: 500; font-size: 11.5px; }
 .perk b { display: block; font-size: 13px; }
 .perk span { color: #c5cfe4; }
 .sub { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }

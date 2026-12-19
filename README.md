@@ -109,7 +109,17 @@ Balance (bot that clicks 5/s and buys best value, no fusion or pandas): prestige
 - Cursors sit on three flat circular orbits. Settings > "Cursors orbit the ring" makes the orbits turn (off by default, off under Reduce motion).
 - Display cap: a scene draws every copy up to 30, then $\mathrm{shown}(n) = \min\left(60,\ \mathrm{round}(60 - 900/n)\right)$ pictures, so it keeps growing a little but never past 60. Stars recolour the pictures (teal at 2 to 3 stars, gold at 4 to 5), so a full scene still shows progress. A scene only redraws when that picture count or its stars change.
 
-## Changelog: v3.2 (debug.html for v3)
+## Changelog: v3.2 (debug.html for v3, released together with v3.3)
 - The dev kit already loaded the v3 scripts and its old buttons cover the new buildings, the 1 Qa prestige requirement and the ascend head start, because they call the engine.
 - New "v3" section: set every building to a count, jump each building to its next star, open a lab order, finish it, let it run out, add a ring shard, and preview the "Welcome back" card for 1 h or 8 h away.
 - The readout also shows stars owned, ring shards, the current or next order, and the takeover threshold.
+
+## Changelog: v3.3 (spin, Lab pictures, Daniel store, balance)
+- **Spin:** a fused molecule turns about the centre of its carbon skeleton, and comes to rest at its own rotation symmetry ($360^\circ/n$ for $n$-fold symmetry: benzene and coronene 60°, triphenylene 120°, naphthalene, anthracene, pyrene and perylene 180°, the rest 360°), always forward, never back. With spin on, the drawing gets a square box so nothing is cut off while it turns.
+- **Lab perk pictures:** bigger (84×64), thin even lines, and the ring that step added is highlighted, with the formula beside the name.
+- **Daniel store:** four new boosters for the v3 buildings (Safety Goggles, Reflux Condenser, Zeolite, Pipeline), and "Daniel" dropped from every upgrade name. Tier $k$ now costs $k$ times the listed price.
+- **Balance** (bot: 5 clicks/s, best-value buys, buys every Daniel tier it can afford, auto-fuses to coronene, buys red panda items; no orders, bench or achievements, so a real player is somewhat faster):
+  - every 10 copies: ×2 → ×1.6; prestige goal $10^{13} \cdot 1.8^{p} \cdot 6^{a}$ (was $10^{15} \cdot 1.6^{p}$), where $p$ is prestiges this ascension and $a$ is ascensions done; takeover at 20 T.
+  - Why: with ×2 per 10 copies and ×1.12 cost per copy, output grows like (benzene spent)$^{0.61}$, so a 1.6× higher goal took only about 20% longer, and 1-eye Daniel tiers (×$(1+k^2)$ each) piled up to 130 tiers by prestige 25. With ×1.6 it is about $X^{0.41}$.
+  - Result: first ascension 52 min → 3.4 h; prestiges after the 5th 1 min apart → 3 to 10 min; ascensions 2 to 5 take 60, 140, 277 and 345 min (were about 20 min each).
+  - Benzene Formula is not overpowered: it makes 6% of base bps at the first prestige and 1 to 2% later. The top building leads, as it should (Aromatics Refinery 44 to 65%).

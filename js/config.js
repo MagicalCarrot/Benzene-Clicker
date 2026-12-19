@@ -16,7 +16,7 @@
     baseBpc: 1,                   // [CHOSEN] benzene per click before bonuses
     costGrowth: 1.12,             // [CHOSEN] each copy costs 12% more
     milestoneEvery: 10,           // [CHOSEN] every 10 copies of an item...
-    milestoneMult: 2,             // [CHOSEN] ...double that item's output
+    milestoneMult: 1.6,           // [v3.2] ...multiply that item by 1.6 (was x2: production grew so fast that a 1.6x higher goal took almost no extra time)
     // [v3] scene steps: owning this many copies of one building doubles it again (a star in its scene)
     stars: [25, 50, 100, 150, 200], starMult: 1.2,   // x2 per star made runs 4x faster in the bot; 1.2 keeps the pace
     ascendKeep: 0.1,              // [v3] ascend keeps floor(10%) of every building
@@ -51,29 +51,39 @@
 
     /* ---------- Daniel store (false perm, bought with eyes, reset on ascend) ---------- */
     daniel: [
-      { id: 'keyboard', name: 'Daniel Keyboard',    icon: '⌨️', cost: 1, max: 100, boosts: 'cursor',
+      { id: 'keyboard', name: 'Keyboard',           icon: '⌨️', cost: 1, max: 100, boosts: 'cursor',
         desc: '+100% Cursor output per tier (tier k gives ×(1+k²)). Cursor Buffer: every 10 Cursors add 0.5% of bps to each click.', quote: 'RGB!!' },
-      { id: 'coat',     name: 'Daniel School Coat', icon: '🧥', cost: 1, max: 100, boosts: 'tshirt',
+      { id: 'coat',     name: 'School Coat',        icon: '🧥', cost: 1, max: 100, boosts: 'tshirt',
         desc: '+100% T-shirt output per tier (tier k gives ×(1+k²)). Ugly T-Shirt challenge: each T-shirt cuts the most expensive item\'s price by 0.1% (max 5%).', quote: 'Coldsy days' },
-      { id: 'laptop',   name: 'Daniel Laptop',      icon: '💻', cost: 1, max: 100, boosts: 'ipad',
+      { id: 'laptop',   name: 'Laptop',             icon: '💻', cost: 1, max: 100, boosts: 'ipad',
         desc: '+100% iPad output per tier (tier k gives ×(1+k²)). CPU heating: each iPad adds +0.06% bps.', quote: 'A straightforward upgrade for ipad unless you are playing rhythm games' },
-      { id: 'dsrole',   name: 'Daniel DS role',     icon: '📐', cost: 1, max: 100, boosts: 'dirole',
+      { id: 'dsrole',   name: 'DS role',            icon: '📐', cost: 1, max: 100, boosts: 'dirole',
         desc: '+100% DI role output per tier (tier k gives ×(1+k²)).', quote: 'Haunt you every day until you do maths' },
       { id: 'miner4d',  name: '4D Miner',           icon: '🧊', cost: 1, max: 100, boosts: 'minecraft',
         desc: '+100% Minecraft output per tier (tier k gives ×(1+k²)).', quote: 'Dizzyland' },
-      { id: 'machine',  name: 'Daniel Benzene Machine', icon: '⚙️', cost: 5, max: 40,
+      { id: 'machine',  name: 'Benzene Machine', icon: '⚙️', cost: 5, max: 40,
         desc: '+0.1 golden benzene per minute per tier.', quote: 'Is macro/micro time' },
-      { id: 'mock',     name: 'Daniel Mock Paper',  icon: '📝', cost: 5, max: 13,
+      { id: 'mock',     name: 'Mock Paper',         icon: '📝', cost: 5, max: 13,
         desc: '−5% normal store prices per tier.', quote: 'I hate DSE' },
-      { id: 'robot',    name: 'Daniel Robot',       icon: '🤖', cost: 1, max: 100,
+      { id: 'robot',    name: 'Robot',              icon: '🤖', cost: 1, max: 100,
         desc: '+5% bps per tier.', quote: 'WRO letssssss goooooo' },
-      { id: 'chemlab',  name: 'Daniel Chem Lab',    icon: '⚗️', cost: 2, max: 100, boosts: 'formula',
+      { id: 'chemlab',  name: 'Chem Lab',           icon: '⚗️', cost: 2, max: 100, boosts: 'formula',
         desc: '+100% Benzene Formula output per tier (tier k gives ×(1+k²)).', quote: 'Breaking Benzene' },
-      { id: 'eyepp',    name: 'Daniel Eye++',       icon: '👁️', cost: 50, max: 100,
+      // [v3.2] boosters for the four v3 buildings
+      { id: 'goggles',   name: 'Safety Goggles',   cost: 2, max: 100, boosts: 'hood',
+        desc: '+100% Fume Hood output per tier (tier k gives ×(1+k²)).', quote: 'He wears them to bed now' },
+      { id: 'condenser', name: 'Reflux Condenser', cost: 3, max: 100, boosts: 'column',
+        desc: '+100% Distillation Column output per tier (tier k gives ×(1+k²)).', quote: 'What goes up must come down' },
+      { id: 'zeolite',   name: 'Zeolite',          cost: 3, max: 100, boosts: 'cracking',
+        desc: '+100% Cracking Plant output per tier (tier k gives ×(1+k²)).', quote: 'A rock with holes, apparently worth millions' },
+      { id: 'pipeline',  name: 'Pipeline',         cost: 4, max: 100, boosts: 'refinery',
+        desc: '+100% Aromatics Refinery output per tier (tier k gives ×(1+k²)).', quote: 'Billy wants it to run past the canteen' },
+      { id: 'eyepp',    name: 'Eye++',              icon: '👁️', cost: 50, max: 100,
         desc: '+1 extra eye per prestige per tier.', quote: 'Eye = Eye + 1' },
-      { id: 'catalyst', name: 'Daniel Catalyst',    icon: '⚗', cost: 10, max: 5,
+      { id: 'catalyst', name: 'Catalyst',           icon: '⚗', cost: 10, max: 5,
         desc: 'Reaction bench: the lowest possible yield rises by 7 points per tier (60% → 95% at tier 5).', quote: 'Just add more AlCl3' }
     ],
+    // [v3.2] Tier k costs k times the listed price (tier 1 = price, tier 2 = 2× price, ...).
     // [DOC] "2x … effect". [CHOSEN] reading: tier k multiplies the item by 1 + k² (tier 1 = ×2,
     // tier 2 = ×5, tier 5 = ×26). A literal ×2 per tier (mode 'exp') made every prestige
     // after the third instant in simulation; ×(k+1) ('add') made 25 prestiges take a day.
@@ -86,8 +96,9 @@
     robotBps: 0.05,                // [DOC]
 
     /* ---------- Prestige / ascend [DOC] ---------- */
-    prestigeBase: 1e15,            // [v3] 1 Qa earned this run (was 100t; raised for the new buildings, bot-tuned)
-    prestigeGrowth: 1.6,
+    prestigeBase: 1e13,            // [v3.2] 10 T earned this run (bot-tuned with the x1.6 milestones)
+    prestigeGrowth: 1.8,           // [v3.2] was 1.6
+    ascendReqMult: 6,              // [v3.2] each ascension makes every prestige goal 6x higher
     eyesPerPrestige: 5,
     ascendPrestiges: 25,
     bambooPerAscend: 4,
@@ -113,7 +124,7 @@
 
     /* ---------- Machinery takeover ---------- */
     takeover: {
-      threshold: 2e15,             // [v3] 2x the prestige requirement (was 200t)
+      threshold: 2e13,             // [v3.2] 2x the first prestige requirement
       instantSteal: 0.10,          // [CHOSEN] machines grab 10% of your benzene at once
       bpsSteal: 0.5,               // [CHOSEN] then divert 50% of bps until destroyed
       returnFast: 1.25, fastSec: 15,   // [DOC %] / [CHOSEN timing]

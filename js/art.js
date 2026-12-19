@@ -13,6 +13,10 @@
     minecraft: '<path d="M5 20 15.5 9.5"/><path d="M8.5 4.5c4-1.6 8.6-.6 11 3.6-1.3-.2-2.7.1-3.9.9L12 5.4c-1-.6-2.2-.9-3.5-.9z"/>',
     dirole: '<rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M14.5 6.5c-1.6-.4-2.4.4-2.5 2l-.3 7c-.1 1.7-.9 2.4-2.6 2"/>',
     formula: '<path d="' + HEX + '"/><path d="M12 6.6 17 9.5M17 14.5 12 17.4M7 14.5V9.5"/>',
+    goggles: '<path d="M3 10.5c0-1.4 1.1-2.5 2.5-2.5h13c1.4 0 2.5 1.1 2.5 2.5v2c0 1.9-1.6 3.5-3.5 3.5h-1.7c-1.1 0-2-.6-2.5-1.5l-.3-.6c-.4-.7-1.6-.7-2 0l-.3.6c-.5.9-1.4 1.5-2.5 1.5H6.5C4.6 16 3 14.4 3 12.5z"/><path d="M3 11H1.5M21 11h1.5"/>',
+    condenser: '<rect x="9" y="2.5" width="6" height="19" rx="3"/><path d="M12 5v14M9 8.5 6 7.5M15 15.5l3 1"/><path d="M10.5 9.5c1 .8 2 .8 3 0M10.5 13c1 .8 2 .8 3 0"/>',
+    zeolite: '<path d="M12 3 19.8 7.5v9L12 21l-7.8-4.5v-9z"/><circle cx="12" cy="9" r="1.6"/><circle cx="8.6" cy="14" r="1.6"/><circle cx="15.4" cy="14" r="1.6"/>',
+    pipeline: '<path d="M2.5 9h7a3 3 0 0 1 3 3v0a3 3 0 0 0 3 3h6"/><path d="M2.5 13h7M12.5 15.5V12M21.5 11h-6"/><path d="M5 7.5v7M18.5 9.5v7"/>',
     hood: '<path d="M4 21V4.5c0-.8.7-1.5 1.5-1.5h13c.8 0 1.5.7 1.5 1.5V21"/><path d="M4 11h16M7.5 11l1-4h7l1 4M9 15.5h6"/>',
     column: '<rect x="8.5" y="2.5" width="7" height="19" rx="3.5"/><path d="M8.5 8h7M8.5 12h7M8.5 16h7M15.5 5H19v5"/>',
     cracking: '<path d="M3 21h18M5 21V10l3-2v13M11 21V5h4v16M17 21v-8h2.5v8"/><path d="M13 5c0-1.5 1-2.5 2.6-2.5"/>',
@@ -157,8 +161,27 @@
       for (var ck in g.pos) out.push('<text class="atom-c" x="' + f1(g.pos[ck][0]) + '" y="' + f1(g.pos[ck][1]) + '">C</text>');
       for (var hk2 in g.H) out.push('<text class="atom-h" x="' + f1(g.H[hk2][0]) + '" y="' + f1(g.H[hk2][1]) + '">H</text>');
     }
+    // centre of the carbon skeleton and its in-plane rotation symmetry (the smallest angle that maps it onto itself)
+    var C0 = Object.keys(g.pos).map(function (k) { return g.pos[k]; }), cx = 0, cy = 0;
+    C0.forEach(function (p) { cx += p[0] / C0.length; cy += p[1] / C0.length; });
+    var symStep = 360;
+    for (var kk = 1; kk < 6; kk++) {
+      if (6 % kk) continue;
+      var a = kk * Math.PI / 3, ca = Math.cos(a), sa = Math.sin(a);
+      var fits = C0.every(function (p) {
+        var x = cx + (p[0] - cx) * ca - (p[1] - cy) * sa, y = cy + (p[0] - cx) * sa + (p[1] - cy) * ca;
+        return C0.some(function (q) { return Math.abs(q[0] - x) < R * 0.05 && Math.abs(q[1] - y) < R * 0.05; });
+      });
+      if (fits) { symStep = kk * 60; break; }
+    }
+    if (opts.centered) { // a square box around the centre, big enough for any rotation
+      var rr = 0;
+      pts.forEach(function (p) { rr = Math.max(rr, Math.hypot(p[0] - cx, p[1] - cy)); });
+      rr += pad; x0 = cx - rr; y0 = cy - rr; x1 = cx + rr; y1 = cy + rr;
+    }
     var vb = [f1(x0), f1(y0), f1(x1 - x0), f1(y1 - y0)];
     return {
+      centre: [cx, cy], symStep: symStep,
       svg: '<svg class="mol ' + (opts.cls || '') + '" viewBox="' + vb.join(' ') + '" aria-hidden="true">' + out.join('') + '</svg>',
       inner: out.join(''), dbl: opts.both ? dbl : dbl[0], box: vb, kekuleCount: g.kekule.length
     };
