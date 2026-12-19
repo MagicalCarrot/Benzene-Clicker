@@ -7,7 +7,7 @@ var ctx = { console: console, Math: Math, Date: Date, JSON: JSON,
   atob: function (b) { return Buffer.from(b, 'base64').toString('binary'); },
   unescape: unescape, escape: escape, encodeURIComponent: encodeURIComponent, decodeURIComponent: decodeURIComponent };
 ctx.globalThis = ctx; vm.createContext(ctx);
-['config', 'format', 'achievements', 'story', 'engine'].forEach(function (f) {
+['config', 'format', 'achievements', 'story', 'engine', 'scenes'].forEach(function (f) {
   vm.runInContext(fs.readFileSync(path.join(dir, f + '.js'), 'utf8'), ctx, { filename: f + '.js' });
 });
 var BZ = ctx.BZ, E = BZ.Engine, C = BZ.CONFIG;
@@ -394,5 +394,11 @@ var oldSave = JSON.parse(E.serialize(fresh())); delete oldSave.order; delete old
 var back = E.deserialize(JSON.stringify(oldSave));
 ok(back.order && back.order.kind === '' && back.shards === 0 && back.settings.theme === 'lab', 'old saves load v3 fields');
 
+// building scenes: one drawing per building, nothing for zero copies, capped size
+ok(BZ.Scenes.svg('cursor', 0) === '', 'no scene with zero copies');
+ok(C.items.every(function (it) { return BZ.Scenes.scene(it.id, 30).length > 50; }), 'every building has a scene');
+ok(BZ.Scenes.scene('ipad', 5000) === BZ.Scenes.scene('ipad', BZ.Scenes.MAXDRAW), 'scenes stop growing past the draw cap');
+ok(BZ.Scenes.scene('tshirt', 60).split('<path class="sline"').length > BZ.Scenes.scene('tshirt', 20).split('<path class="sline"').length, 'T-shirt scene adds a rail with stars');
+ok(BZ.STORY.some(function (c) { return c.id === 'ch9'; }) && E.chaptersDone(fresh()) === 0, 'chapters VII to IX exist');
 console.log(pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

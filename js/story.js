@@ -5,6 +5,8 @@
   var BZ = root.BZ || (root.BZ = {});
   function size(s) { return s.fusion && s.fusion.slots ? s.fusion.slots.length : 1; }
   function anyAuto(s) { var p = s.papers || {}; return !!(p.p2 || p.p4 || p.p6 || p.p7 || (s.lattice && (s.lattice.autofuse || s.lattice.heated))); }
+  function maxItem(s) { var m = 0; for (var k in s.items) m = Math.max(m, s.items[k] || 0); return m; }
+  function ownsAll(s) { return BZ.CONFIG.items.every(function (it) { return (s.items[it.id] || 0) > 0; }); }
   function nLattice(s) { var n = 0; for (var k in s.lattice) if (s.lattice[k]) n++; return n; }
 
   BZ.STORY = [
@@ -75,6 +77,30 @@
         text: 'Seven rings. C24H12. Coronene.\n\nIt is perfectly flat and perfectly symmetric and it glows faintly gold. Billy took a photo. The photo also glows.' },
       { id: 'c6p4', when: function (s) { return s.crystalsTotal >= 1; }, title: 'Crystals',
         text: 'Ascended with coronene on the board and it stayed behind as a crystal. Crystals stack like plates.\n\nThe red panda sleeps on them. Of course it does.' }
+    ] },
+    { id: 'ch7', title: 'VII · Running out of room', bonus: true, pages: [
+      { id: 'c7p1', when: function (s) { return maxItem(s) >= 25; }, title: 'A star',
+        text: 'Twenty-five of one thing. Billy drew a star on the shelf in marker and now the shelf makes more benzene.\n\nI asked how. He said "morale."' },
+      { id: 'c7p2', when: function (s) { return ownsAll(s); }, title: 'Ten kinds',
+        text: 'Fume hood, distillation column, cracking plant, refinery. The lab is not a lab any more. It has a loading bay.\n\nDaniel: "we are fifteen." Billy: "and already in heavy industry."' },
+      { id: 'c7p3', when: function (s) { return maxItem(s) >= 200; }, title: 'The corridor',
+        text: 'Two hundred. We ran out of benches, then out of room, then out of corridor.\n\nThe cleaner has stopped asking questions. She just mops around the iPads.' }
+    ] },
+    { id: 'ch8', title: 'VIII · Orders', bonus: true, pages: [
+      { id: 'c8p1', when: function (s) { return s.ordersDone >= 1; }, title: 'First order',
+        text: 'Billy has started taking orders. He shouts a number, I make it, he says "nice" and hands me a shard of something hexagonal.\n\nI do not know who the customers are.' },
+      { id: 'c8p2', when: function (s) { return s.ordersDone >= 3; }, title: 'Shards',
+        text: 'Three shards fit together into a whole ring. The edges match exactly, like they were cut from the same molecule.\n\nDaniel says that is impossible. Daniel is wearing goggles to bed now.' },
+      { id: 'c8p3', when: function (s) { return s.ordersDone >= 25; }, title: 'Who is buying',
+        text: 'Followed Billy after school. The orders come from the machines. They pay in shards and they want benzene by the bucket.\n\nThey are building something.' }
+    ] },
+    { id: 'ch9', title: 'IX · The machines\u2019 side', bonus: true, pages: [
+      { id: 'c9p1', when: function (s) { return s.ascends >= 2; }, title: 'Leftovers',
+        text: 'Ascended again and a tenth of everything was still there in the morning. Cursors, shirts, even the refinery, smaller but standing.\n\nSomebody kept them for me.' },
+      { id: 'c9p2', when: function (s) { return s.takeovers >= 20; }, title: 'Their board',
+        text: 'Opened a machine after smashing it. Inside: a tiny fusion board, seven slots, three rings already placed.\n\nThey are not stealing benzene. They are racing me to coronene.' },
+      { id: 'c9p3', when: function (s) { return s.crystalsTotal >= 3; }, title: 'A truce, properly',
+        text: 'Third crystal. The machines stopped mid-takeover and just watched it form.\n\nThen they went back to their corner and started stacking crates for me. I think I won. I think they wanted me to.' }
     ] },
     { id: 'epi', title: 'Epilogue · Graphene', bonus: false, pages: [
       { id: 'e1', when: function (s) { return nLattice(s) >= 3; }, title: 'Lattice',

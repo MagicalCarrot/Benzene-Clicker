@@ -46,6 +46,16 @@
         <button id="toDestroy" class="btn btn-danger" type="button">Destroy them (<span id="toPct">125%</span> back)</button>
       </div>
 
+      <div id="orderCard" class="order-card" hidden aria-live="polite">
+        <div class="order-time" id="orderTime">0:45</div>
+        <div class="order-main">
+          <div class="order-title" id="orderTitle"></div>
+          <div class="order-text" id="orderText"></div>
+          <div class="order-bar"><i id="orderBar"></i></div>
+        </div>
+        <div class="order-reward" id="orderReward"></div>
+      </div>
+
       <div class="reset-box" id="progressBox" aria-label="Progress">
         <div class="reset-row">
           <div class="reset-info">
@@ -88,8 +98,9 @@
             <button data-amt="1" class="active">×1</button><button data-amt="10">×10</button><button data-amt="100">×100</button><button data-amt="max">Max</button>
           </div>
         </div>
-        <p class="hint">Every 10 copies of an item double its output.</p>
-        <div id="storeList" class="list"></div>
+        <p class="hint">Every 10 copies double a building. Stars at 25, 50, 100, 150 and 200 copies add ×1.2 each and grow its scene.</p>
+        <div class="next-unlock" id="nextUnlock"></div>
+        <div id="storeList" class="list" data-theme="lab"></div>
       </div>
 
       <div class="tab-body" id="tab-daniel" role="tabpanel" aria-labelledby="tabbtn-daniel" hidden>
@@ -148,6 +159,8 @@
           <label class="setting"><span>Scientific notation</span><input type="checkbox" id="setSci"></label>
           <label class="setting"><span>Skeletal formula (hide C and H letters)</span><input type="checkbox" id="setSkeletal"></label>
           <label class="setting"><span>Spin the molecule when you click</span><input type="checkbox" id="setSpin"></label>
+          <label class="setting"><span>Compact store (hide building scenes)</span><input type="checkbox" id="setCompact"></label>
+          <label class="setting"><span>Scene theme</span><select id="setTheme"></select></label>
           <label class="setting"><span>Click particles</span><input type="checkbox" id="setParticles" checked></label>
           <label class="setting"><span>Sound effects</span><input type="checkbox" id="setSound"></label>
           <label class="setting"><span>Reduce motion</span><input type="checkbox" id="setMotion"></label>
@@ -184,6 +197,7 @@
 <script src="js/story.js"></script>
 <script src="js/art.js"></script>
 <script src="js/engine.js"></script>
+<script src="js/scenes.js"></script>
 <script src="js/ui.js"></script>
 </body>
 </html>

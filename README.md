@@ -21,7 +21,7 @@ Saves go to `localStorage` every 10 seconds, with a backup copy and export/impor
 
 ## Files
 - `js/config.js`: every number in the game, in one place.
-- `js/engine.js`: game logic (no DOM). `js/achievements.js`: the 56 achievements and the tree. `js/story.js`: notebook pages. `js/art.js`: drawn icons and molecule drawings.
+- `js/engine.js`: game logic (no DOM). `js/achievements.js`: the 56 achievements and the tree. `js/story.js`: notebook pages. `js/art.js`: drawn icons and molecule drawings. `js/scenes.js`: the building scenes in the Store.
 - `js/ui.js`, `css/style.css`, `index.html`: the interface. `sw.js`: offline cache.
 - `debug.html`, `js/debug.js`, `css/debug.css`: the developer kit (see v2.1 below).
 - `tests/engine.test.js`: run `node tests/engine.test.js` (no dependencies).
@@ -93,3 +93,13 @@ All of these live in `js/config.js`.
 - New: next goal starts with "Buy your first Cursor", then points to 10 Cursors for the ×2 milestone.
 - New: the fusion board marks hexagons that fuse alone (dashed) and ones that need a partner (dotted). After you pick one, its valid partners glow and the side panel names what they make.
 - New: each active bench product shows its real effect at its yield (for example "Aniline 71%: +44% bps, +133% per click"). Reduction warns that it ends your Nitrobenzene boost as soon as it starts.
+
+## Changelog: v3 (player-view plan, all six designs)
+1. **Building scenes.** Every building fills its own scene in the Store as you buy: cursors orbit a ring, T-shirts hang on rails, iPads stack, blocks become a build, integrals fill blackboards, formulas grow a honeycomb, and the four new buildings line up as hoods, columns, plants and tanks. Scenes grow a step at each star. Settings > Compact store hides them.
+2. **Four new buildings** (names are placeholders to rename): Fume Hood, Distillation Column, Cracking Plant, Aromatics Refinery. **Stars** at 25, 50, 100, 150 and 200 copies give that building ×1.2 each, on top of the old ×2 every 10.
+3. **Lab orders.** Every 3 to 4 minutes a 45-second order appears under the benzene (make benzene, buy copies, land resonance hits, catch a golden). Rewards: bps ×3 for 30 s, or a ring shard; 3 shards make a ring.
+4. **Ascend head start.** Ascending keeps ⌊n/10⌋ copies of every building.
+5. **Notebook chapters VII to IX** (Running out of room, Orders, The machines' side), +1% bps each like the others.
+6. **Small things.** A "Next building / Next star" line in the Store, a "While you were away" card that previews what your benzene can grow, and scene themes (Wood bench, Steel lab, Glassware) unlocked by finished award branches.
+
+Balance (bot that clicks 5/s and buys best value, no fusion or pandas): prestige requirement raised from 100 T to 1 Qa and the takeover threshold from 200 T to 2 Qa. New buildings arrive at about 6, 9, 12 and 18 min; first prestige about 33 min (v2.2: 64 min with a 58-min gap of no new unlocks); one ascension about 6.8 h (v2.2: 6.7 h); first prestige after ascending about 26 min (was about 52).

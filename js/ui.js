@@ -16,7 +16,7 @@
     return e;
   }
   var ic = function (n, c) { return BZ.Art.icon(n, c); };
-  var ITEM_IC = { cursor: 'cursor', tshirt: 'tshirt', ipad: 'ipad', minecraft: 'minecraft', dirole: 'dirole', formula: 'formula', cola: 'cola' };
+  var ITEM_IC = { cursor: 'cursor', tshirt: 'tshirt', ipad: 'ipad', minecraft: 'minecraft', dirole: 'dirole', formula: 'formula', hood: 'hood', column: 'column', cracking: 'cracking', refinery: 'refinery', cola: 'cola' };
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function setText(node, v) { if (node && node.textContent !== v) node.textContent = v; }
   function toggleClass(node, c, on) { if (node.classList.contains(c) !== !!on) node.classList.toggle(c, !!on); }
@@ -56,12 +56,27 @@
       if (r.gain > 0) {
         modal('Welcome back!', '<p>You were away for <b>' + BZ.fmtTime(away) + '</b>' +
           (away > r.sec ? ' (earnings capped at ' + C.offlineCapHours + 'h)' : '') +
-          '.</p><p>Your lab made <b>' + fmt(r.gain) + '</b> benzene while you were gone.</p>' +
+          '.</p><p>Your lab made <b>' + fmt(r.gain) + '</b> benzene while you were gone.</p>' + awayShopping() +
           (S.takeover.active ? '<p>' + ic('warn') + ' Your machines are still stealing. Destroy them!</p>' : ''),
           [{ label: 'Nice', cls: 'btn-primary' }]);
       }
     }
     S.lastSeen = Date.now();
+  }
+
+  // "While you were away": the buildings your new benzene can buy right now, with a preview of each scene
+  function awayShopping() {
+    var me = E.derive(S).mostExpensive, rows = [];
+    C.items.forEach(function (def) {
+      var n = S.items[def.id] || 0, q = E.maxAffordable(S, def.id, me);
+      if (n > 0 && q > 0) rows.push({ def: def, n: n, q: q, v: E.itemCost(S, def.id, q, me) });
+    });
+    rows.sort(function (a, b) { return b.v - a.v; });
+    if (!rows.length) return '';
+    return '<p>It is enough to grow these:</p><div class="away-list">' + rows.slice(0, 3).map(function (r) {
+      return '<div class="away-row"><div class="away-name">' + esc(r.def.name) + ' <span>+' + r.q + '</span></div>' +
+        '<div class="row-scene away-scene">' + BZ.Scenes.svg(r.def.id, r.n + r.q) + '</div></div>';
+    }).join('') + '</div>';
   }
 
   /* ---------------- toasts & modal ---------------- */
@@ -124,12 +139,16 @@
         : '+' + fmt(def.bps) + ' bps each');
       var quote = el('div', 'row-quote', '“' + esc(def.quote) + '”');
       var meta = el('div', 'row-meta');
+      var starsEl = el('span', 'row-stars');
+      if (def.id !== 'cola') title.appendChild(starsEl);
       main.appendChild(title); main.appendChild(desc); main.appendChild(quote); main.appendChild(meta);
       var buy = el('button', 'row-buy'); buy.type = 'button';
       buy.addEventListener('click', function () { buyStore(def.id); });
       row.appendChild(icon); row.appendChild(main); row.appendChild(buy);
+      var scene = el('div', 'row-scene'); scene.hidden = true;
+      if (def.id !== 'cola') row.appendChild(scene);
       list.appendChild(row);
-      storeRows[def.id] = { row: row, name: name, owned: owned, desc: desc, quote: quote, meta: meta, buy: buy, icon: icon, def: def };
+      storeRows[def.id] = { row: row, name: name, owned: owned, desc: desc, quote: quote, meta: meta, buy: buy, icon: icon, def: def, scene: scene, stars: starsEl };
     });
   }
 
@@ -244,9 +263,13 @@
       var r = storeRows[id], n = id === 'cola' ? 0 : (S.items[id] || 0);
       bump(r.buy); flash(r.row);
       var rect = r.buy.getBoundingClientRect();
-      if (id !== 'cola' && Math.floor(n / C.milestoneEvery) > Math.floor(before / C.milestoneEvery)) {
+      if (id !== 'cola' && E.starsOf(n) > E.starsOf(before)) {
+        floatText(r.def.name + ' ★ ' + E.starsOf(n) + '!', rect.left + rect.width / 2, rect.top - 18, 'gold');
+        toast(r.def.name + ': star ' + E.starsOf(n), 'Its scene grows a step and the building makes ×' + C.starMult + ' more.', 'gold');
+      } else if (id !== 'cola' && Math.floor(n / C.milestoneEvery) > Math.floor(before / C.milestoneEvery)) {
         floatText(r.def.name + ' ×2!', rect.left + rect.width / 2, rect.top, 'gold');
       }
+      if (r.scene && !S.settings.reduceMotion) { r.scene.classList.remove('grow'); void r.scene.offsetWidth; r.scene.classList.add('grow'); }
       sfx('buy');
       afterPurchase();
     }
@@ -367,6 +390,8 @@
     modal('How to play', '<ul class="help-list">' +
       '<li><b>Click the benzene</b> to make benzene, then buy items in the <b>Store</b> that make it for you. Every 10 copies of an item double its output. Clicking right on a double bond is a <b>resonance hit</b> for +10%.</li>' +
       '<li><b>Golden benzene</b> sometimes appears. Grab it (or press G) for a click frenzy or a +200% surge.</li>' +
+      '<li>Each building fills its own <b>scene</b> as you buy. At 25, 50, 100, 150 and 200 copies it earns a <b>star</b> and the scene grows a step.</li>' +
+      '<li><b>Lab orders</b> pop up under the benzene now and then. Finish one in time for a rush or a ring shard (three shards make a ring).</li>' +
       '<li><b>Prestige</b> once you have made ' + fmt(C.prestigeBase) + ' benzene in a run. You restart, but earn ' + ic('eye') + ' <b>eyes</b> for the <b>Daniel store</b> and one ' + ic('ring') + ' <b>ring</b> for the <b>Lab</b>.</li>' +
       '<li>In the <b>Lab</b>, fuse rings onto your molecule. Bigger molecules multiply bps by ' + '(C/6)²' + ' and each one on your route adds a perk. Six fusions make <b>coronene</b>.</li>' +
       '<li><b>Ascend</b> after 25 prestiges for ' + ic('bamboo') + ' <b>bamboo</b>. Ascend with coronene to also get ' + ic('crystal') + ' <b>crystals</b> for the Lattice.</li>' +
@@ -425,12 +450,17 @@
       setIcon(r.icon, revealed ? ITEM_IC[def.id] : null);
       r.quote.hidden = !revealed;
       setText(r.owned, n ? '×' + n : '');
+      var st = E.starsOf(n), starTxt = n ? new Array(st + 1).join('★') + new Array(C.stars.length - st + 1).join('☆') : '';
+      setText(r.stars, starTxt); r.stars.title = st + ' of ' + C.stars.length + ' stars';
+      var showScene = n > 0 && revealed && !S.settings.compact, sk = showScene ? n + '|' + st : '';
+      if (r.scene._k !== sk) { r.scene._k = sk; r.scene.hidden = !showScene; r.scene.innerHTML = showScene ? BZ.Scenes.svg(def.id, n) : ''; }
       var each = n ? D.itemBps[def.id] / n : def.bps;
       var nextM = (Math.floor(n / C.milestoneEvery) + 1) * C.milestoneEvery;
       var share = D.baseBps > 0 ? D.itemBps[def.id] / D.baseBps : 0;
       setText(r.desc, '+' + fmt(each, { small: 1 }) + ' base bps each' + (n ? ' · ' + fmt(D.itemBps[def.id]) + ' total (' + Math.round(share * 100) + '%)' : ''));
       var pct = ((n % C.milestoneEvery) / C.milestoneEvery) * 100;
-      var html = '×2 at ' + nextM + '<span class="mbar"><i style="width:' + pct + '%"></i></span>' + (def.id === me && (S.daniel.coat || 0) >= 1 ? ' · T-shirt discount' : '');
+      var ns = E.nextStar(n);
+      var html = '×2 at ' + nextM + '<span class="mbar"><i style="width:' + pct + '%"></i></span>' + (ns ? ' · ★ at ' + ns : ' · all stars') + (def.id === me && (S.daniel.coat || 0) >= 1 ? ' · T-shirt discount' : '');
       if (r.meta._h !== html) { r.meta.innerHTML = html; r.meta._h = html; }
       var sub = 'buy ' + (amt === 'max' ? (can ? q : 'max') : q);
       if (!can) sub = waitText(cost - S.benzene) || sub;
@@ -439,6 +469,7 @@
       r.buy.disabled = !can;
       r.buy.setAttribute('aria-label', 'Buy ' + q + ' ' + def.name + ' for ' + fmt(cost) + ' benzene');
     });
+    renderNextUnlock(me);
     var cr = storeRows.cola, cc = E.colaCost(S), owned = S.cola >= 1;
     var crev = owned || S.prestigeTotal > 0 || S.runEarned >= C.cola.cost * 0.4;
     toggleClass(cr.row, 'can', !owned && cc <= S.benzene);
@@ -461,6 +492,72 @@
     if (!(rate > 0)) return '';
     var sec = missing / rate;
     return sec < 86400 * 3 ? 'in ' + BZ.fmtTime(Math.ceil(sec)) : '';
+  }
+
+  // one line that always says what you are saving for: the next building, else the nearest star
+  function renderNextUnlock(me) {
+    var txt = '';
+    for (var i = 0; i < C.items.length; i++) {
+      var def = C.items[i];
+      if ((S.items[def.id] || 0) === 0) {
+        var c = E.itemCost(S, def.id, 1, me), w = c > S.benzene ? waitText(c - S.benzene) : 'ready now';
+        txt = 'Next building: <b>' + (S.runEarned >= def.cost * 0.4 || S.prestigeTotal > 0 ? esc(def.name) : '???') + '</b> for ' + fmt(c) + (w ? ' · ' + w : '');
+        break;
+      }
+    }
+    if (!txt) {
+      var best = null;
+      C.items.forEach(function (def) {
+        var n = S.items[def.id] || 0, ns = E.nextStar(n);
+        if (ns && (!best || ns - n < best.left)) best = { def: def, ns: ns, left: ns - n };
+      });
+      txt = best ? 'Next star: <b>' + esc(best.def.name) + '</b> at ' + best.ns + ' (' + best.left + ' to go)' : 'Every building has all its stars.';
+    }
+    setHTML($('nextUnlock'), ic('spark') + ' ' + txt);
+  }
+
+  /* ---------------- lab orders [v3] ---------------- */
+  var ORDER_TITLE = { make: 'needs stock', buy: 'wants more', hits: 'wants clean technique', golden: 'spotted something gold' };
+  function orderText(o) {
+    if (o.kind === 'make') return 'Make ' + fmt(o.target) + ' benzene before the timer ends';
+    if (o.kind === 'buy') { var d = E.itemDef(o.item); return 'Buy ' + o.target + ' more ' + esc(d ? d.name : o.item); }
+    if (o.kind === 'hits') return 'Land ' + o.target + ' resonance hits (click right on a double bond)';
+    return 'Catch the next golden benzene';
+  }
+  function renderOrder() {
+    var o = S.order, card = $('orderCard');
+    card.hidden = !o.kind;
+    if (!o.kind) return;
+    var left = Math.max(0, Math.ceil(o.until - S.time));
+    setText($('orderTime'), '0:' + (left < 10 ? '0' : '') + left);
+    setText($('orderTitle'), o.from + ' ' + ORDER_TITLE[o.kind]);
+    setHTML($('orderText'), orderText(o));
+    $('orderBar').style.width = Math.round(E.orderProgress(S) * 100) + '%';
+    toggleClass(card, 'rush', o.reward === 'rush');
+    setHTML($('orderReward'), o.reward === 'rush'
+      ? 'Reward<b>bps ×' + C.orders.rushMult + ', ' + C.orders.rushSec + 's</b>'
+      : 'Reward<b>' + ic('ring') + ' ring shard</b><small>' + S.shards + ' / ' + C.orders.shardsPerRing + '</small>');
+  }
+  function orderEvent(ev) {
+    if (ev.done) {
+      if (ev.order.reward === 'rush') toast('Order done: rush!', 'bps ×' + C.orders.rushMult + ' for ' + C.orders.rushSec + 's.', 'gold');
+      else if (ev.ring) toast('Order done: a whole ring!', 'Three shards fit together. +1 ring for the Lab.', 'gold');
+      else toast('Order done: ring shard', S.shards + ' of ' + C.orders.shardsPerRing + ' toward your next ring.', 'gold');
+      sfx('buy');
+    } else if (ev.started) sfx('click');
+  }
+
+  /* ---------------- scene themes [v3] ---------------- */
+  function themeOpen(t) { return E.branchesDone(S) >= t.branches; }
+  function buildThemes() {
+    var sel = $('setTheme'), h = '';
+    C.themes.forEach(function (t) {
+      h += '<option value="' + t.id + '"' + (themeOpen(t) ? '' : ' disabled') + '>' + esc(t.name) + (themeOpen(t) ? '' : ' (finish ' + t.branches + ' award branch' + (t.branches > 1 ? 'es' : '') + ')') + '</option>';
+    });
+    if (sel._h !== h) { sel.innerHTML = h; sel._h = h; }
+    var cur = C.themes.filter(function (t) { return t.id === S.settings.theme && themeOpen(t); })[0] || C.themes[0];
+    sel.value = cur.id;
+    $('storeList').setAttribute('data-theme', cur.id);
   }
 
   function renderDaniel() {
@@ -567,6 +664,7 @@
     var t = S.time, out = [];
     if (D.gold1) out.push('<span class="buff buff-gold">' + ic('bolt') + ' Click frenzy +' + fmt(S.buffs.gold1Share * 100) + '% bps/click <b>' + Math.ceil(S.buffs.gold1 - t) + 's</b></span>');
     if (D.gold2) out.push('<span class="buff buff-gold">' + ic('spark') + ' Surge +200% bps <b>' + Math.ceil(S.buffs.gold2 - t) + 's</b></span>');
+    if (D.orderRush) out.push('<span class="buff buff-gold">' + ic('spark') + ' Order rush ×' + C.orders.rushMult + ' bps <b>' + Math.ceil(S.buffs.order - t) + 's</b></span>');
     if (D.sugar) out.push('<span class="buff buff-sugar">' + ic('cola') + ' Sugar Rush +' + (E.hasPerk(S, 'perylene') ? 10 : 1) + '% <b>' + Math.ceil(S.buffs.sugar - t) + 's</b></span>');
     C.bench.reactions.forEach(function (rx) {
       var a = S.bench.active[rx.product];
@@ -643,7 +741,7 @@
     $('tabbtn-lab').hidden = !labOn; $('tabbtn-exams').hidden = !exOn;
     if ((activeTab === 'lab' && !labOn) || (activeTab === 'exams' && !exOn)) { switchTab('store'); return; }
     drawClicker(); renderCaption(); renderRail(); renderBanner();
-    renderBuffs(); renderReset();
+    renderBuffs(); renderReset(); renderOrder();
     if (activeTab === 'store') renderStore();
     else if (activeTab === 'lab') renderLab();
     else if (activeTab === 'exams') renderExams();
@@ -1153,6 +1251,7 @@
     if (ev.prestiged) { toast('Auto-prestige', '+' + ev.prestiged + ' eyes, +1 ring.', 'eye'); save(); }
     if (ev.fused) { sel = []; toast('Auto-fuse: ' + ev.fused.name, ev.fused.perk || '', 'gold'); }
     if (ev.paper) { clearGoldens(); paperResult(ev.paper); save(); }
+    if (ev.order) orderEvent(ev.order);
     if (ev.autoGolden) goldens.slice().forEach(function (g) { if (now - g.born > C.autoGoldenDelay * 1000) g.node.click(); });
     if (Math.random() < E.goldenChance(S, dt * sp, D)) { spawnGolden(); if (Math.random() < E.goldenPair(S)) spawnGolden(); }
     if (now - lastAch > 500) { lastAch = now; checkAch(); }
@@ -1169,6 +1268,7 @@
 
   /* ---------------- wiring ---------------- */
   function switchTab(name) {
+    if (name === 'settings') buildThemes();
     if (activeTab === 'notes' && name !== 'notes') { newPages = {}; $('notebook')._k = ''; }
     if (name === 'notes') setDot('notes', false);
     activeTab = name;
@@ -1190,6 +1290,8 @@
     $('setConfirm').checked = S.settings.confirmReset;
     $('setSkeletal').checked = !!S.settings.skeletal;
     $('setSpin').checked = !!S.settings.spin;
+    $('setCompact').checked = !!S.settings.compact;
+    buildThemes();
     if (!S.settings.spin || S.settings.reduceMotion) stopSpin();
     clk.key = '';
     toggleClass(document.body, 'reduce-motion', S.settings.reduceMotion);
@@ -1262,6 +1364,8 @@
     $('setMotion').addEventListener('change', function (e) { S.settings.reduceMotion = e.target.checked; applySettings(); });
     $('setConfirm').addEventListener('change', function (e) { S.settings.confirmReset = e.target.checked; });
     $('setSpin').addEventListener('change', function (e) { S.settings.spin = e.target.checked; applySettings(); });
+    $('setCompact').addEventListener('change', function (e) { S.settings.compact = e.target.checked; applySettings(); renderStore(); });
+    $('setTheme').addEventListener('change', function (e) { S.settings.theme = e.target.value; applySettings(); });
     $('setSkeletal').addEventListener('change', function (e) { S.settings.skeletal = e.target.checked; clk.key = ''; render(true); });
     $('tab-lab').addEventListener('click', labAction);
     $('tab-exams').addEventListener('click', examAction);
