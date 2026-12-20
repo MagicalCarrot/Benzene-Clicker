@@ -433,5 +433,83 @@ var kept = E.keptOnAscend(s); ok(kept.total === 6 && kept.items.cursor === 2 && 
 var shc = BZ.Scenes.shownFor;
 ok(shc('cursor', 60) === 60 && shc('cursor', 1e9) === BZ.Scenes.CURSOR_CAP && shc('cursor', 200) > BZ.Scenes.shown(200), 'cursors get their own, bigger picture cap');
 ok(BZ.Scenes.orbitSec(1) < BZ.Scenes.orbitSec(200), 'orbits slow down as cursors pile up');
+
+// ---------------- v4 ----------------
+// building upgrades
+s = fresh(); s.benzene = 1e6;
+ok(E.availableUpgrades(s).length === 0, 'no upgrades before owning a building');
+s.items.cursor = 1;
+var ups = E.availableUpgrades(s);
+ok(ups.length === 1 && ups[0].id === 'cursor' && ups[0].tier === 0 && ups[0].name === 'Ergonomic mouse', 'first cursor upgrade unlocks at 1 copy');
+near(E.upgCost(s, 'cursor'), C.items[0].cost * C.upgrades.costMult[0], 'upgrade cost = base cost x costMult');
+var b0 = E.derive(s).itemBps.cursor;
+ok(E.buyUpgrade(s, 'cursor') && s.upg.cursor === 1, 'buy upgrade');
+near(E.derive(s).itemBps.cursor, b0 * C.upgrades.mult, 'upgrade multiplies its building');
+ok(!E.buyUpgrade(s, 'cursor'), 'tier 2 needs 5 copies');
+s.items.cursor = 5; ok(E.upgUnlocked(s, 'cursor'), 'tier 2 unlocks at 5');
+s.runEarned = E.prestigeReq(s); E.prestige(s);
+ok(!s.upg.cursor, 'upgrades reset on prestige');
+s = fresh(); s.benzene = 0; s.upg = { cursor: 5 }; ok(E.upgCost(s, 'cursor') === Infinity && !E.upgUnlocked(s, 'cursor'), 'no tier past the last');
+// payback and smart buy
+s = fresh(); s.items.cursor = 3; var d4 = E.derive(s);
+near(E.payback(s, d4, 'cursor', false), E.itemCost(s, 'cursor', 1) / E.itemGain(s, d4, 'cursor'), 'payback = cost / gain');
+s.items.cursor = 4; var gA = E.derive(s).bps; s.items.cursor = 3; near(E.itemGain(s, E.derive(s), 'cursor'), gA - E.derive(s).bps, 'item gain matches the real bps change', 1e-9);
+s = fresh(); s.benzene = 1e7; var nb = E.smartBuy(s);
+ok(nb > 10 && s.benzene < E.bestBuy(s, E.derive(s), false).cost && s.smartBuys === 1, 'smart buy spends until the best buy is out of reach');
+var tot = 0; for (var kk in s.items) tot += s.items[kk]; ok(tot + E.upgCount(s) === nb, 'smart buy count matches purchases');
+s = fresh(); ok(E.smartBuy(s) === 0 && s.smartBuys === 0, 'smart buy with no benzene buys nothing');
+// overflow eyes and the per-prestige bonus
+s = fresh(); var R4 = E.prestigeReq(s); s.runEarned = R4;
+ok(E.overflowEyes(s) === 0 && E.eyesOnPrestige(s) === 5, 'no overflow eyes exactly at the goal');
+s.runEarned = R4 * C.prestigeGrowth; ok(E.overflowEyes(s) === 1, 'one overflow eye at goal x1.8');
+s.runEarned = R4 * Math.pow(C.prestigeGrowth, 3) * 1.01; ok(E.eyesOnPrestige(s) === 8, 'three overflow eyes at goal x1.8^3');
+near(E.nextEyeAt(s), R4 * Math.pow(C.prestigeGrowth, 4), 'next eye at the next x1.8');
+s = fresh(); s.items.cursor = 10; var r0b = E.derive(s).bps; s.prestigeAsc = 5;
+near(E.derive(s).bps, r0b * (1 + 5 * C.prestigeAscBps), '+2% bps per prestige this ascension');
+s.prestigeAsc = 25; s.ascends = 0; E.ascend(s); ok(E.derive(s).ringMult === 1, 'the bonus resets on ascend');
+// rare golden benzene
+s = fresh(); s.items.ipad = 20; var gb = E.derive(s).bps;
+var g3 = E.clickGolden(s, function () { return 0.85; });
+ok(g3.type === 3 && g3.item === 'ipad' && D_ok(E.derive(s).bps, gb * (1 + 0.1 * 20)), 'Sextet: one building x(1 + 0.1 n)');
+function D_ok(a, b) { return Math.abs(a - b) <= 1e-9 * b; }
+near(E.derive(s).permBps, gb, 'Sextet does not count as permanent (offline) bps');
+s.time += C.goldenRare.sextetSec + 1; near(E.derive(s).bps, gb, 'Sextet ends');
+var g4 = E.clickGolden(s, function () { return 0.92; }); ok(g4.type === 4 && s.buffs.flip === 1, 'Kekulé flip');
+s.order = E.newOrder(s, E.derive(s), function () { return 0.4; }); s.order.kind = 'make'; s.order.reward = 'shard'; s.order.target = 1; s.order.base = 0; s.runEarned = 5;
+var sh0 = s.shards; ev = E.tickOrder(s, E.derive(s), function () { return 0.5; });
+ok(ev.done && s.shards === sh0 + 2 && !s.buffs.flip, 'flip doubles the next shard');
+var g5 = E.clickGolden(s, function () { return 0.97; }); ok(g5.type === 5 && g5.rings === C.goldenRare.stormRings, 'Ring storm');
+var be = s.benzene; near(E.stormHit(s) , E.derive(s).permBps * C.goldenRare.stormBpsSec, 'storm ring pays 3 s of bps'); ok(s.benzene > be || E.derive(s).permBps === 0, 'storm ring adds benzene');
+s = fresh(); ok(E.clickGolden(s, function () { return 0.85; }).type !== 3, 'no Sextet without buildings');
+// new lab order kinds
+s = fresh(); s.items.cursor = 5; s.time = 500; addB(s, 100);
+var seq4 = [0.1, 0.0], r4 = function () { return seq4.length ? seq4.shift() : 0.5; };
+s.order = E.newOrder(s, E.derive(s), r4);
+ok(s.order.kind === 'nobuy' && s.order.extra === 5, 'no-shopping order');
+E.buyItem(s, 'cursor', 1); ev = E.tickOrder(s, E.derive(s), function () { return 0.5; });
+ok(ev && ev.missed, 'buying fails the no-shopping order');
+seq4 = [0.1, 0.6]; s.order = E.newOrder(s, E.derive(s), r4);
+ok(s.order.kind === 'upgrade', 'upgrade order');
+s.benzene = 1e9; E.buyUpgrade(s, 'cursor'); ev = E.tickOrder(s, E.derive(s), function () { return 0.5; }); ok(ev && ev.done, 'buying an upgrade finishes it');
+// number tier on old saves, and saves from every released version
+var SAVES = ['v1', 'v2.2', 'v3.0', 'v3.4'];
+SAVES.forEach(function (v) {
+  var raw = fs.readFileSync(path.join(__dirname, 'saves', v + '.json'), 'utf8'), o = JSON.parse(raw), ls;
+  try { ls = E.deserialize(raw); } catch (e) { ok(false, v + ' save loads (' + e.message + ')'); return; }
+  ok(ls.benzene === o.benzene && ls.prestigeTotal === o.prestigeTotal, v + ' save keeps benzene and prestiges');
+  ok(Object.keys(o.items).every(function (k) { return ls.items[k] === o.items[k]; }), v + ' save keeps buildings');
+  var dl = E.derive(ls);
+  ok(isFinite(dl.bps) && dl.bps > 0 && isFinite(E.prestigeReq(ls)), v + ' save gives finite bps and goal');
+  ok(JSON.stringify(ls.upg) === '{}' && ls.numTier === (ls.benzene >= 1e6 ? Math.floor(Math.log10(ls.benzene) / 3 + 1e-9) : 0), v + ' save gets v4 fields');
+  for (var q = 0; q < 120; q++) { E.tick(ls, 1); E.smartBuy(ls, 20); }
+  ok(isFinite(ls.benzene) && ls.benzene >= 0 && isFinite(E.derive(ls).bps), v + ' save plays two minutes without NaN');
+  var rt = E.deserialize(E.serialize(ls)); ok(rt.benzene === ls.benzene && JSON.stringify(rt.upg) === JSON.stringify(ls.upg), v + ' save round-trips');
+});
+// the balance simulator runs and ascends
+vm.runInContext(fs.readFileSync(path.join(dir, 'sim.js'), 'utf8'), ctx, { filename: 'sim.js' });
+var simR = BZ.Sim.run({ cps: 5, maxSec: 6 * 3600 });
+ok(simR.ascendedAt > 0 && simR.runs.length === C.ascendPrestiges, 'bot ascends within 6 h (' + Math.round(simR.ascendedAt / 60) + ' min)');
+ok(simR.runs[0] > 20 * 60 && simR.runs[0] < 60 * 60, 'bot first run between 20 and 60 min (' + Math.round(simR.runs[0] / 60) + ' min)');
+ok(simR.firstBuy.refinery < simR.runs[0], 'the 10th building is reached in the first run');
 console.log(pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

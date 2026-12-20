@@ -995,7 +995,9 @@
   function deserialize(str) {
     var obj = JSON.parse(str);
     if (!obj || typeof obj !== 'object' || typeof obj.benzene === 'undefined') throw new Error('Not a Benzene Clicker save');
-    return fixup(merge(newState(), obj));
+    var s = fixup(merge(newState(), obj));
+    if (!('numTier' in obj) && s.benzene >= 1e6) s.numTier = Math.floor(Math.log10(s.benzene) / 3 + 1e-9); // pre-v4 save: no number waves for names already passed
+    return s;
   }
   function toB64(str) { return root.btoa(unescape(encodeURIComponent(str))); }
   function fromB64(b) { return decodeURIComponent(escape(root.atob(b.trim()))); }

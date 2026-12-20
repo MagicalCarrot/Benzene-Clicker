@@ -61,10 +61,29 @@
     if (!(r.gain > 0)) return r;
     modal('Welcome back!', '<p>You were away for <b>' + BZ.fmtTime(away) + '</b>' +
       (away > r.sec ? ' (earnings capped at ' + C.offlineCapHours + 'h)' : '') +
-      '.</p><p>Your lab made <b>' + fmt(r.gain) + '</b> benzene while you were gone.</p>' + awayShopping() +
+      '.</p><p>Your lab made <b>' + fmt(r.gain) + '</b> benzene while you were gone.</p>' + labReport(away) + awayShopping() +
       (S.takeover.active ? '<p>' + ic('warn') + ' Your machines are still stealing. Destroy them!</p>' : ''),
-      [{ label: 'Nice', cls: 'btn-primary' }]);
+      E.autoUnlocked(S, 'items')
+        ? [{ label: 'Later' }, { label: 'Smart buy now', cls: 'btn-primary', fn: function () { var n = E.smartBuy(S); if (n) toast('Smart buy', 'Bought ' + n + ' thing' + (n === 1 ? '' : 's') + ' with your offline benzene.', ''); afterPurchase(); } }]
+        : [{ label: 'Nice', cls: 'btn-primary' }]);
     return r;
+  }
+  // [v4] two short lines of story about what the lab did while you were away
+  var REPORT = [
+    function () { var n = S.items.ipad || 0; return n ? 'Daniel reorganised ' + n + ' iPads by battery level.' : ''; },
+    function () { var n = S.items.cursor || 0; return n ? n + ' cursors kept clicking. Nobody told them to stop.' : ''; },
+    function () { return (S.items.minecraft || 0) ? 'The Minecraft server added a new wing to the lab.' : ''; },
+    function () { return (S.items.dirole || 0) ? 'Someone solved an integral on the whiteboard and left it there.' : ''; },
+    function () { return (S.items.hood || 0) ? 'The fume hoods ran all night. The air is very clean.' : ''; },
+    function () { return (S.items.refinery || 0) ? 'Two tankers came and went.' : ''; },
+    function () { return S.ascends ? 'The red pandas ate most of the bamboo snacks.' : ''; },
+    function () { return 'Billy fell asleep on the bench and woke up with a hexagon print on his face.'; }
+  ];
+  function labReport(away) {
+    var lines = REPORT.map(function (f) { return f(); }).filter(Boolean);
+    if (away < 600 || !lines.length) return '';
+    var a = lines[Math.floor(Math.random() * lines.length)], b = lines[Math.floor(Math.random() * lines.length)];
+    return '<p class="muted">' + esc(a) + (b !== a ? ' ' + esc(b) : '') + '</p>';
   }
   // "While you were away": the buildings your new benzene can buy right now, with a preview of each scene
   function awayShopping() {
@@ -363,7 +382,18 @@
       D = E.derive(S);
       var rect = g.getBoundingClientRect();
       var cx = e.clientX || rect.left + rect.width / 2, cy = e.clientY || rect.top + rect.height / 2;
-      if (r.type === 1) {
+      if (r.type === 3) {
+        var sd = E.itemDef(r.item);
+        toast('Sextet: ' + sd.name + '!', sd.name + ' gives ×' + fmt(r.mult, { small: 1 }) + ' for ' + r.sec + 's (+10% per copy you own)', 'gold');
+        floatText('Sextet!', cx, cy, 'gold');
+      } else if (r.type === 4) {
+        toast('Kekulé flip!', 'Your next lab order that gives a shard gives two.', 'gold');
+        floatText('Kekulé flip!', cx, cy, 'gold');
+      } else if (r.type === 5) {
+        toast('Ring storm!', 'Tap the small golden rings. Each one gives ' + C.goldenRare.stormBpsSec + 's of bps.', 'gold');
+        floatText('Ring storm!', cx, cy, 'gold');
+        ringStorm(r.rings, r.sec);
+      } else if (r.type === 1) {
         toast('Click frenzy!', '+' + fmt(r.share * 100) + '% of bps added to every click for ' + r.sec + 's', 'gold');
         floatText('Click frenzy!', cx, cy, 'gold');
       } else {
@@ -377,8 +407,31 @@
     });
     fx.appendChild(g);
     goldens.push(rec);
+    alertTitle('Golden benzene!');
     announce('A golden benzene appeared. Press G to grab it.');
     rec.timer = setTimeout(function () { removeGolden(rec, false); }, E.goldenLife(S) * 1000);
+  }
+  // [v4] Ring storm: small golden rings pop up one after another for a few seconds
+  var STORM_SVG = '<svg viewBox="0 0 100 100" aria-hidden="true"><polygon points="50,10 85,30 85,70 50,90 15,70 15,30" fill="none" stroke="#ffd966" stroke-width="10" stroke-linejoin="round"/></svg>';
+  function ringStorm(count, sec) {
+    var fx = $('fx'), hits = 0, total = 0, made = 0, left = count;
+    var every = sec * 1000 / count;
+    var timer = setInterval(function () {
+      if (made >= count) { clearInterval(timer); return; }
+      made++;
+      var b = el('button', 'storm-ring', STORM_SVG); b.type = 'button'; b.setAttribute('aria-label', 'Golden ring');
+      b.style.left = (20 + Math.random() * Math.max(10, window.innerWidth - 80)) + 'px';
+      b.style.top = (90 + Math.random() * Math.max(10, window.innerHeight - 200)) + 'px';
+      var gone = function () { if (b.parentNode) b.remove(); if (--left === 0) { if (hits > S.stormBest) S.stormBest = hits; toast('Ring storm over', hits + ' of ' + count + ' rings: +' + fmt(total) + ' benzene.', 'gold'); } };
+      b.addEventListener('pointerdown', function (e) {
+        e.preventDefault(); if (b._hit) return; b._hit = true;
+        var g = E.stormHit(S, D); hits++; total += g;
+        floatText('+' + fmt(g), e.clientX, e.clientY, 'gold'); sfx('gold'); gone();
+      });
+      b.addEventListener('click', function (e) { if (e.detail === 0 && !b._hit) { b._hit = true; var g = E.stormHit(S, D); hits++; total += g; gone(); } });
+      fx.appendChild(b);
+      setTimeout(function () { if (!b._hit) { b._hit = true; gone(); } }, 1600);
+    }, every);
   }
   function announce(msg) { var n = $('srLive'); n.textContent = ''; setTimeout(function () { n.textContent = msg; }, 30); }
   function removeGolden(rec, instant) {
@@ -392,13 +445,15 @@
     modal('How to play', '<ul class="help-list">' +
       '<li><b>Click the benzene</b> to make benzene, then buy items in the <b>Store</b> that make it for you. Every 10 copies of an item multiply its output by ' + C.milestoneMult + '. Clicking right on a double bond is a <b>resonance hit</b> for +10%.</li>' +
       '<li><b>Golden benzene</b> sometimes appears. Grab it (or press G) for a click frenzy or a +200% surge.</li>' +
+      '<li><b>Building upgrades</b> appear above the Store at 1, 5, 25, 50 and 100 copies (×' + C.upgrades.mult + ' each, reset on prestige). Each row shows how fast the next copy <b>pays back</b> its price; <b>Smart buy</b> (or B) keeps buying the fastest payback.</li>' +
       '<li>Each building fills its own <b>scene</b> as you buy. At 25, 50, 100, 150 and 200 copies it earns a <b>star</b> and the scene grows a step.</li>' +
       '<li><b>Lab orders</b> pop up under the benzene now and then. Finish one in time for a rush or a ring shard (three shards make a ring).</li>' +
-      '<li><b>Prestige</b> once you have made ' + fmt(C.prestigeBase) + ' benzene in a run. You restart, but earn ' + ic('eye') + ' <b>eyes</b> for the <b>Daniel store</b> and one ' + ic('ring') + ' <b>ring</b> for the <b>Lab</b>.</li>' +
+      '<li><b>Prestige</b> once you have made ' + fmt(C.prestigeBase) + ' benzene in a run. You restart, but earn ' + ic('eye') + ' <b>eyes</b> for the <b>Daniel store</b> and one ' + ic('ring') + ' <b>ring</b> for the <b>Lab</b>. Going past the goal pays an extra eye for every ×' + C.prestigeGrowth + ', and each prestige adds +' + Math.round(C.prestigeAscBps * 100) + '% bps until you ascend.</li>' +
       '<li>In the <b>Lab</b>, fuse rings onto your molecule. Bigger molecules multiply bps by ' + '(C/6)²' + ' and each one on your route adds a perk. Six fusions make <b>coronene</b>.</li>' +
       '<li><b>Ascend</b> after 25 prestiges for ' + ic('bamboo') + ' <b>bamboo</b>. Ascend with coronene to also get ' + ic('crystal') + ' <b>crystals</b> for the Lattice.</li>' +
       '<li>After your first ascend, <b>Exams</b> open: runs with one rule changed that unlock robots and permanent rewards.</li>' +
       '<li>Own a <b>torch</b> and your machines may rebel at ' + fmt(C.takeover.threshold) + ' benzene. Destroy them fast to get back up to 125%.</li>' +
+      '<li><b>Keys:</b> 1 to 9 and 0 buy buildings (Shift buys 10), B is Smart buy, G grabs golden benzene, [ and ] switch tabs.</li>' +
       '<li>Your game saves itself in this browser every ' + C.autosaveSeconds + ' seconds, and keeps earning for up to ' + C.offlineCapHours + ' hours while you are away.</li>' +
       '</ul>', [{ label: 'Let’s go', cls: 'btn-primary' }]);
   }
@@ -410,10 +465,16 @@
       if (gain) { toast('Prestiged!', '+' + gain + ' eyes. Spend them in the Daniel store.', 'eye'); afterPurchase(); save(); }
     };
     if (!S.settings.confirmReset) return go();
-    modal('Prestige?', '<p>You will gain <b>' + E.eyesOnPrestige(S) + ' eyes</b> ' + ic('eye') + ' and <b>1 ring</b> ' + ic('ring') + ' for the Lab.</p>' +
+    modal('Prestige?', '<p>You will gain <b>' + E.eyesOnPrestige(S) + ' eyes</b> ' + ic('eye') + ' and <b>1 ring</b> ' + ic('ring') + ' for the Lab.</p>' + overflowLine() +
       '<p>Your benzene and normal-store items reset. Daniel upgrades, eyes and achievements stay.</p>' +
       '<p class="muted">Next requirement: ' + fmt(E.prestigeReq(S) * E.nextPrestigeGrowth(S)) + ' benzene.</p>',
       [{ label: 'Cancel' }, { label: 'Prestige', cls: 'btn-eye', fn: go }]);
+  }
+  // [v4] overflow eyes: how far to the next one
+  function overflowLine() {
+    var at = E.nextEyeAt(S), w = waitText(at - S.runEarned), ov = E.overflowEyes(S);
+    return '<p class="muted">' + (ov ? 'That includes <b>' + ov + ' overflow eye' + (ov === 1 ? '' : 's') + '</b> for going past the goal. ' : '') +
+      'One more eye at ' + fmt(at) + ' this run' + (w ? ' (' + w + ')' : '') + '. Each prestige also adds +' + Math.round(C.prestigeAscBps * 100) + '% bps until you ascend.</p>';
   }
   // [v3.4] the Ascend dialog says which buildings you keep (a tenth of each, rounded down)
   function keptLine() {
@@ -448,7 +509,11 @@
 
   /* ---------------- rendering ---------------- */
   function renderStore() {
-    var amt = S.settings.buyAmt, me = D.mostExpensive;
+    var amt = S.settings.buyAmt, me = D.mostExpensive, best = E.bestBuy(S, D, false);
+    renderUpgrades(best);
+    var list = $('storeList');
+    toggleClass(list, 'fx-gold', D.gold1 || D.gold2 || D.orderRush);
+    toggleClass(list, 'fx-takeover', S.takeover.active);
     C.items.forEach(function (def) {
       var r = storeRows[def.id], n = S.items[def.id] || 0;
       var revealed = n > 0 || S.prestigeTotal > 0 || S.runEarned >= def.cost * 0.4;
@@ -462,6 +527,9 @@
       setText(r.owned, n ? '×' + n : '');
       var st = E.starsOf(n), starTxt = n ? new Array(st + 1).join('★') + new Array(C.stars.length - st + 1).join('☆') : '';
       setText(r.stars, starTxt); r.stars.title = st + ' of ' + C.stars.length + ' stars';
+      if (r._st != null && st > r._st && !S.settings.reduceMotion) { r.row.classList.remove('starpop'); void r.row.offsetWidth; r.row.classList.add('starpop'); }
+      r._st = st;
+      toggleClass(r.row, 'fx-sextet', D.sextetId === def.id);
       var showScene = n > 0 && revealed && !S.settings.compact, sk = showScene ? BZ.Scenes.key(def.id, n) : '';
       if (r.scene._k !== sk) { r.scene._k = sk; r.scene.hidden = !showScene; toggleClass(r.row, 'has-scene', showScene); r.scene.innerHTML = showScene ? BZ.Scenes.svg(def.id, n) : ''; }
       var each = n ? D.itemBps[def.id] / n : def.bps;
@@ -470,7 +538,10 @@
       setText(r.desc, '+' + fmt(each, { small: 1 }) + ' base bps each' + (n ? ' · ' + fmt(D.itemBps[def.id]) + ' total (' + Math.round(share * 100) + '%)' : ''));
       var pct = ((n % C.milestoneEvery) / C.milestoneEvery) * 100;
       var ns = E.nextStar(n);
-      var html = '×' + C.milestoneMult + ' at ' + nextM + '<span class="mbar"><i style="width:' + pct + '%"></i></span>' + (ns ? ' · ★ at ' + ns : ' · all stars') + (def.id === me && (S.daniel.coat || 0) >= 1 ? ' · T-shirt discount' : '');
+      var pb = revealed ? E.payback(S, D, def.id, false) : Infinity;
+      var html = '×' + C.milestoneMult + ' at ' + nextM + '<span class="mbar"><i style="width:' + pct + '%"></i></span>' + (ns ? ' · ★ at ' + ns : ' · all stars') + (def.id === me && (S.daniel.coat || 0) >= 1 ? ' · T-shirt discount' : '') +
+        (isFinite(pb) ? ' · pays back in ' + BZ.fmtTime(Math.max(1, Math.ceil(pb))) : '') + (best && !best.upgrade && best.id === def.id ? ' <span class="best-tag">best buy</span>' : '') +
+        (E.upgTier(S, def.id) ? ' · ' + E.upgTier(S, def.id) + ' upgrade' + (E.upgTier(S, def.id) === 1 ? '' : 's') : '');
       if (r.meta._h !== html) { r.meta.innerHTML = html; r.meta._h = html; }
       var sub = 'buy ' + (amt === 'max' ? (can ? q : 'max') : q);
       if (!can) sub = waitText(cost - S.benzene) || sub;
@@ -494,6 +565,27 @@
     var cl = owned ? 'Owned<small>' + ic('check') + '</small>' : fmt(cc) + '<small>' + (cc > S.benzene ? waitText(cc - S.benzene) || 'buy 1' : 'buy 1') + '</small>';
     if (cr.buy._h !== cl) { cr.buy.innerHTML = cl; cr.buy._h = cl; }
     cr.buy.disabled = owned || cc > S.benzene;
+  }
+
+  // [v4] building upgrades: one tile per building whose next upgrade is unlocked, cheapest first
+  function renderUpgrades(best) {
+    var ups = E.availableUpgrades(S), box = $('upgList');
+    var key = ups.map(function (u) { return u.id + u.tier + (u.cost <= S.benzene ? 1 : 0) + (best && best.upgrade && best.id === u.id ? 'b' : ''); }).join(',');
+    if (box._k === key) return;
+    box._k = key;
+    box.hidden = !ups.length;
+    box.innerHTML = ups.map(function (u) {
+      var d = E.itemDef(u.id), can = u.cost <= S.benzene, pb = E.payback(S, D, u.id, true);
+      return '<button type="button" class="upg' + (can ? ' can' : '') + '" data-id="' + u.id + '" aria-label="Buy ' + esc(u.name) + ': ' + esc(d.name) + ' ×' + C.upgrades.mult + ' for ' + fmt(u.cost) + '">' +
+        '<span class="upg-ic">' + ic(ITEM_IC[u.id]) + '</span><span class="upg-t">' + esc(u.name) +
+        (best && best.upgrade && best.id === u.id ? ' <span class="best-tag">best</span>' : '') + '</span>' +
+        '<small>' + esc(d.name) + ' ×' + C.upgrades.mult + ' · ' + fmt(u.cost) + (isFinite(pb) ? ' · pays back in ' + BZ.fmtTime(Math.max(1, Math.ceil(pb))) : '') + '</small></button>';
+    }).join('');
+  }
+  function doSmartBuy() {
+    var n = E.smartBuy(S);
+    if (n) { toast('Smart buy', 'Bought ' + n + ' thing' + (n === 1 ? '' : 's') + ', cheapest payback first.', ''); sfx('buy'); afterPurchase(); }
+    else toast('Smart buy', 'Nothing you can afford yet.', '');
   }
 
   // "in 42s" style hint for things you cannot afford yet (only when it is a reasonable wait)
@@ -527,12 +619,16 @@
   }
 
   /* ---------------- lab orders [v3] ---------------- */
-  var ORDER_TITLE = { make: 'needs stock', buy: 'wants more', hits: 'wants clean technique', golden: 'spotted something gold' };
+  var ORDER_TITLE = { make: 'needs stock', buy: 'wants more', hits: 'wants clean technique', golden: 'spotted something gold',
+    nobuy: 'says stop shopping', upgrade: 'wants better kit', bench: 'needs a reaction' };
   function orderText(o) {
     if (o.kind === 'make') return 'Make ' + fmt(o.target) + ' benzene before the timer ends';
     if (o.kind === 'buy') { var d = E.itemDef(o.item); return 'Buy ' + o.target + ' more ' + esc(d ? d.name : o.item); }
     if (o.kind === 'hits') return 'Land ' + o.target + ' resonance hits (click right on a double bond)';
-    return 'Catch the next golden benzene';
+    if (o.kind === 'nobuy') return 'Make ' + fmt(o.target) + ' benzene without buying anything';
+    if (o.kind === 'upgrade') return 'Buy a building upgrade';
+    if (o.kind === 'bench') return 'Start a reaction on the bench (Lab tab)';
+    return o.target > 1 ? 'Catch ' + o.target + ' golden benzene' : 'Catch the next golden benzene';
   }
   function renderOrder() {
     var o = S.order, card = $('orderCard');
@@ -552,9 +648,10 @@
     if (ev.done) {
       if (ev.order.reward === 'rush') toast('Order done: rush!', 'bps ×' + C.orders.rushMult + ' for ' + C.orders.rushSec + 's.', 'gold');
       else if (ev.ring) toast('Order done: a whole ring!', 'Three shards fit together. +1 ring for the Lab.', 'gold');
-      else toast('Order done: ring shard', S.shards + ' of ' + C.orders.shardsPerRing + ' toward your next ring.', 'gold');
+      else toast('Order done: ' + (ev.shards > 1 ? ev.shards + ' ring shards' : 'ring shard'), S.shards + ' of ' + C.orders.shardsPerRing + ' toward your next ring.', 'gold');
       sfx('buy');
-    } else if (ev.started) sfx('click');
+    } else if (ev.missed && ev.order.kind === 'nobuy') toast('Order missed', 'You bought something, so the no-shopping order failed.', '');
+    else if (ev.started) { sfx('click'); alertTitle('New lab order'); }
   }
 
   /* ---------------- scene themes [v3] ---------------- */
@@ -674,6 +771,8 @@
     var t = S.time, out = [];
     if (D.gold1) out.push('<span class="buff buff-gold">' + ic('bolt') + ' Click frenzy +' + fmt(S.buffs.gold1Share * 100) + '% bps/click <b>' + Math.ceil(S.buffs.gold1 - t) + 's</b></span>');
     if (D.gold2) out.push('<span class="buff buff-gold">' + ic('spark') + ' Surge +200% bps <b>' + Math.ceil(S.buffs.gold2 - t) + 's</b></span>');
+    if (D.sextet) out.push('<span class="buff buff-gold">' + ic('spark') + ' Sextet: ' + esc(E.itemDef(D.sextetId).name) + ' <b>' + Math.ceil(S.buffs.sextet - t) + 's</b></span>');
+    if (S.buffs.flip) out.push('<span class="buff buff-gold">' + ic('ring') + ' Kekulé flip: next shard ×2</span>');
     if (D.orderRush) out.push('<span class="buff buff-gold">' + ic('spark') + ' Order rush ×' + C.orders.rushMult + ' bps <b>' + Math.ceil(S.buffs.order - t) + 's</b></span>');
     if (D.sugar) out.push('<span class="buff buff-sugar">' + ic('cola') + ' Sugar Rush +' + (E.hasPerk(S, 'perylene') ? 10 : 1) + '% <b>' + Math.ceil(S.buffs.sugar - t) + 's</b></span>');
     C.bench.reactions.forEach(function (rx) {
@@ -691,8 +790,9 @@
     $('prestigeBar').style.width = (prog * 100).toFixed(1) + '%';
     setText($('prestigePct'), Math.floor(prog * 100) + '%');
     setText($('prestigeCount'), S.prestigeAsc ? '(' + S.prestigeAsc + ' this ascension)' : '');
+    var nextEye = E.canPrestige(S) ? waitText(E.nextEyeAt(S) - S.runEarned) : '';
     setText($('prestigeSub'), E.canPrestige(S)
-      ? 'Ready: +' + E.eyesOnPrestige(S) + ' eyes'
+      ? 'Ready: +' + E.eyesOnPrestige(S) + ' eyes' + (nextEye ? ' · +1 more ' + nextEye : '')
       : fmt(S.runEarned) + ' / ' + fmt(req) + ' this run' + (waitText(req - S.runEarned) ? ' · ' + waitText(req - S.runEarned) : ''));
     $('prestigeBtn').disabled = !E.canPrestige(S);
     toggleClass($('prestigeBtn'), 'ready', E.canPrestige(S));
@@ -726,6 +826,31 @@
   }
 
   // Cheap counter refresh, run every animation frame so the numbers roll smoothly.
+  // [v4] news line: a new line every 20 s
+  var newsIdx = -1, newsAt = -1e9;
+  function renderNews() {
+    var now = performance.now();
+    if (now - newsAt < 20000) return;
+    newsAt = now; newsIdx = BZ.newsPick(S, D, newsIdx);
+    var n = $('news'); if (!n) return;
+    n.textContent = newsIdx >= 0 ? BZ.NEWS[newsIdx][1] : '';
+    if (!S.settings.reduceMotion) { n.classList.remove('in'); void n.offsetWidth; n.classList.add('in'); }
+  }
+  // [v4] the first time your bank reaches each new number name, a wave runs across the screen
+  function checkNumWave() {
+    if (!(S.benzene >= 1e6)) return;
+    var k = Math.floor(Math.log10(S.benzene) / 3 + 1e-9);
+    if (k <= S.numTier) return;
+    S.numTier = k;
+    var name = BZ.NUM_NAMES[k] || ('10^' + 3 * k);
+    var w = $('numWave');
+    w.textContent = 'One ' + name + ' benzene!';
+    announce('You reached one ' + name + ' benzene.');
+    if (S.settings.reduceMotion) { toast('One ' + name + ' benzene!', null, 'gold'); return; }
+    w.hidden = false; w.classList.remove('go'); void w.offsetWidth; w.classList.add('go');
+    clearTimeout(checkNumWave.t); checkNumWave.t = setTimeout(function () { w.hidden = true; }, 2600);
+  }
+
   function renderCounters() {
     // interpolate between 20 Hz logic ticks so the counter rolls instead of stepping
     var since = Math.min(0.1, (performance.now() - lastLogic) / 1000);
@@ -751,7 +876,7 @@
     $('tabbtn-lab').hidden = !labOn; $('tabbtn-exams').hidden = !exOn;
     if ((activeTab === 'lab' && !labOn) || (activeTab === 'exams' && !exOn)) { switchTab('store'); return; }
     drawClicker(); renderCaption(); renderRail(); renderBanner();
-    renderBuffs(); renderReset(); renderOrder();
+    renderBuffs(); renderReset(); renderOrder(); renderNews(); checkNumWave();
     if (activeTab === 'store') renderStore();
     else if (activeTab === 'lab') renderLab();
     else if (activeTab === 'exams') renderExams();
@@ -1259,7 +1384,7 @@
     D = E.derive(S);
     if (ev.takeover) {
       toast('Machinery takeover!', 'Your machines are stealing benzene. Destroy them fast for 125% back!', 'danger');
-      sfx('bad');
+      sfx('bad'); alertTitle('Machinery takeover!');
     }
     if (ev.bench) ev.bench.forEach(function (b) { toast(b.rx.pname + ' ready', 'Yield ' + Math.round(b.y * 100) + '%: ' + b.rx.desc + ' for ' + (C.bench.dur / 60) + ' min.', ''); });
     if (ev.destroyed) toast('Robot smashed the machines', 'Recovered ' + fmt(ev.destroyed.back) + ' benzene (' + Math.round(ev.destroyed.pct * 100) + '%).', 'gold');
@@ -1271,8 +1396,13 @@
     if (Math.random() < E.goldenChance(S, dt * sp, D)) { spawnGolden(); if (Math.random() < E.goldenPair(S)) spawnGolden(); }
     if (now - lastAch > 500) { lastAch = now; checkAch(); }
     if (now - lastSave > C.autosaveSeconds * 1000) save();
-    if (now - lastTitle > 1000) { lastTitle = now; document.title = fmt(Math.floor(S.benzene)) + ' benzene · Benzene Clicker'; }
+    if (now - lastTitle > 1000) { lastTitle = now; document.title = (titleAlert && document.hidden && Math.floor(now / 1000) % 2 ? '★ ' + titleAlert + ' · ' : '') + fmt(Math.floor(S.benzene)) + ' benzene · Benzene Clicker'; }
   }
+
+  // [v4] when the tab is in the background, the title flashes for golden benzene, orders and takeovers
+  var titleAlert = '';
+  function alertTitle(msg) { if (document.hidden) titleAlert = msg; }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) titleAlert = ''; });
 
   function frame() {
     var now = performance.now();
@@ -1365,6 +1495,34 @@
     });
     document.querySelectorAll('#buyAmt button').forEach(function (b) {
       b.addEventListener('click', function () { S.settings.buyAmt = b.dataset.amt === 'max' ? 'max' : +b.dataset.amt; applySettings(); render(true); });
+    });
+    $('smartBuy').addEventListener('click', doSmartBuy);
+    $('upgList').addEventListener('click', function (e) {
+      var b = e.target.closest('.upg'); if (!b) return;
+      var id = b.dataset.id, name = E.upgName(id, E.upgTier(S, id));
+      if (E.buyUpgrade(S, id)) { toast('Upgrade: ' + name, E.itemDef(id).name + ' ×' + C.upgrades.mult + ' for the rest of this run.', ''); sfx('buy'); afterPurchase(); }
+    });
+    $('storeList').addEventListener('click', function (e) { // tap a scene to hear from that building
+      var sc = e.target.closest('.row-scene'); if (!sc) return;
+      for (var id in storeRows) if (storeRows[id].scene === sc) { floatText('“' + storeRows[id].def.quote + '”', e.clientX, e.clientY, 'quote'); break; }
+    });
+    document.addEventListener('keydown', function (e) { // [v4] hotkeys
+      if (e.ctrlKey || e.metaKey || e.altKey || !$('modal').hidden || /INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName)) return;
+      var digit = /^Digit[0-9]$/.test(e.code) ? +e.code.slice(5) : -1;
+      if (digit >= 0) {
+        var def = C.items[digit === 0 ? 9 : digit - 1], n = S.items[def.id] || 0;
+        if (!(n > 0 || S.prestigeTotal > 0 || S.runEarned >= def.cost * 0.4)) return;
+        var q = e.shiftKey ? 10 : S.settings.buyAmt === 'max' ? 'max' : +S.settings.buyAmt;
+        if (E.buyItem(S, def.id, q) > 0) { sfx('buy'); if (storeRows[def.id]) flash(storeRows[def.id].row); afterPurchase(); }
+        e.preventDefault(); return;
+      }
+      if (e.key === 'b' || e.key === 'B') { doSmartBuy(); e.preventDefault(); return; }
+      if (e.key === '[' || e.key === ']') {
+        var tabs = Array.prototype.filter.call(document.querySelectorAll('.tab'), function (x) { return !x.hidden; });
+        var i = tabs.findIndex(function (x) { return x.dataset.tab === activeTab; });
+        var j = (i + (e.key === ']' ? 1 : tabs.length - 1)) % tabs.length;
+        switchTab(tabs[j].dataset.tab); e.preventDefault();
+      }
     });
     $('prestigeBtn').addEventListener('click', confirmPrestige);
     $('helpBtn').addEventListener('click', showHelp);

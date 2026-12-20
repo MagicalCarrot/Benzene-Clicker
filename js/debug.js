@@ -28,6 +28,8 @@
     return srcs.reduce(function (p, src) { return p.then(function () { return loadScript(src); }); }, Promise.resolve());
   }).then(function () {
     if (!window.BZ || !window.BZ.debug || !window.BZ.debug.refresh) throw new Error('The game did not start.');
+    return loadScript('js/sim.js'); // [v4] the balance simulator is only needed here
+  }).then(function () {
     buildKit();
   }).catch(function (e) {
     fail('<b>Debug mode could not start.</b><br>' + String(e.message || e).replace(/</g, '&lt;') +
@@ -139,6 +141,13 @@
       story: function () { var s = S(); (BZ.STORY || []).forEach(function (ch) { ch.pages.forEach(function (p) { s.story[p.id] = true; }); }); done('All notebook pages unlocked.'); },
       golden: function () { G.spawnGolden(); },
       calm: function () { var s = S(); s.takeover.active = false; s.takeover.stolen = 0; done('Machinery takeover cleared.'); },
+      // [v4]
+      upgAll: function () { var s = S(); C.items.forEach(function (d) { s.items[d.id] = Math.max(s.items[d.id] || 0, C.upgrades.need[C.upgrades.need.length - 1]); }); s.runBought = true; done('Every building at 100: all upgrades unlocked.'); },
+      upgMax: function () { var s = S(); C.items.forEach(function (d) { s.upg[d.id] = C.upgrades.need.length; }); done('Every upgrade bought.'); },
+      gSextet: function () { forceGolden(0.85); }, gFlip: function () { forceGolden(0.92); }, gStorm: function () { forceGolden(0.97); },
+      overflow: function () { var s = S(), R = E.prestigeReq(s); var add = R * Math.pow(C.prestigeGrowth, 3) - s.runEarned; if (add > 0) E.addBenzene(s, add); done('Run earnings at goal ×' + C.prestigeGrowth + '³: 3 overflow eyes.'); },
+      wave: function () { var s = S(); s.numTier = 0; done('Number waves reset: the next refresh shows one.'); },
+      sim: function () { runSim(); },
       backup: function () {
         try { localStorage.setItem(BACKUP, E.serialize(S())); G.toast('Debug', 'Backup saved in this browser.', ''); } catch (e) { G.toast('Debug', 'Could not save the backup.', 'danger'); }
         readout();
@@ -160,6 +169,42 @@
         readout();
       }
     };
+
+    // [v4] spawn a golden benzene and click it with a fixed roll, to test the rare kinds
+    function forceGolden(roll) {
+      G.spawnGolden();
+      var g = document.querySelectorAll('.golden'); g = g[g.length - 1]; if (!g) return;
+      var old = Math.random; Math.random = function () { return roll; };
+      try { g.click(); } finally { Math.random = old; }
+    }
+    // [v4] Balance lab: a bot plays one ascension from a fresh save (your save is not touched)
+    var simBusy = false;
+    function runSim() {
+      if (simBusy || !BZ.Sim) return;
+      simBusy = true;
+      var out = document.getElementById('dbgSim'), sim = new BZ.Sim({ cps: +document.getElementById('dbgCps').value || 5, maxSec: 12 * 3600 });
+      var tick = function () {
+        var fin = sim.step(300);
+        out.innerHTML = '<p class="dbg-note">Simulating… ' + BZ.fmtTime(Math.floor(sim.s.time)) + ' of play, ' + sim.runs.length + ' prestiges</p>';
+        if (!fin) { setTimeout(tick, 0); return; }
+        simBusy = false; showSim(sim.result());
+      };
+      tick();
+    }
+    function showSim(r) {
+      var max = Math.max.apply(null, r.runs.concat([1])), e = function (x) { return String(x).replace(/[&<>]/g, ''); };
+      var h = '<p class="dbg-note">' + (r.ascendedAt ? 'Ascended after <b>' + BZ.fmtTime(Math.round(r.ascendedAt)) + '</b>' : 'No ascension within ' + BZ.fmtTime(Math.round(r.elapsed))) +
+        ' · first run ' + (r.runs[0] ? BZ.fmtTime(Math.round(r.runs[0])) : '—') + '</p>';
+      h += '<div class="dbg-runs">' + r.runs.map(function (x, i) { return '<i style="height:' + Math.max(4, x / max * 100).toFixed(0) + '%" title="Run ' + (i + 1) + ': ' + BZ.fmtTime(Math.round(x)) + '"></i>'; }).join('') + '</div>';
+      h += '<p class="dbg-note">First copy bought: ' + C.items.map(function (it) { return r.firstBuy[it.id] != null ? e(it.name) + ' ' + BZ.fmtTime(Math.round(r.firstBuy[it.id])) : null; }).filter(Boolean).join(', ') + '</p>';
+      r.snaps.forEach(function (sn) {
+        h += '<p class="dbg-note"><b>' + e(sn.label) + '</b> (' + BZ.fmtTime(Math.round(sn.t)) + '): ' +
+          sn.parts.slice(0, 4).map(function (p) { return e(p.name) + ' ' + Math.round(p.share * 100) + '%'; }).join(', ') +
+          (sn.items[0] ? ' · top building ' + e(sn.items[0].name) + ' ' + Math.round(sn.items[0].share * 100) + '%' : '') + '</p>';
+      });
+      h += r.flags.length ? '<p class="dbg-note dbg-flag">Over 50%: ' + r.flags.map(e).join('; ') + '</p>' : '<p class="dbg-note">No single source over 50%.</p>';
+      document.getElementById('dbgSim').innerHTML = h;
+    }
 
     var panel = document.createElement('aside');
     panel.className = 'dbg';
@@ -192,6 +237,14 @@
       '<button type="button" data-act="orderMiss">Let order run out</button><button type="button" data-act="shard">+1 ring shard</button>' +
       '<button type="button" data-act="away1h">Away card (1 h)</button><button type="button" data-act="away8h">Away card (8 h)</button></div>' +
       '<p class="dbg-note">Scene themes unlock with finished award branches: "All achievements" opens all of them. Ascend keeps a tenth of each building.</p></section>' +
+      '<section><h4>v4: upgrades, golden, prestige</h4><div class="dbg-grid">' +
+      '<button type="button" data-act="upgAll">Unlock all upgrades</button><button type="button" data-act="upgMax">Buy all upgrades</button>' +
+      '<button type="button" data-act="gSextet">Golden: Sextet</button><button type="button" data-act="gFlip">Golden: Kekulé flip</button>' +
+      '<button type="button" data-act="gStorm">Golden: Ring storm</button><button type="button" data-act="overflow">3 overflow eyes</button>' +
+      '<button type="button" data-act="wave">Reset number waves</button></div></section>' +
+      '<section><h4>Balance lab</h4><p class="dbg-note">A bot plays one ascension from a fresh save: clicks, smart-buys, prestiges at once, fuses rings. Your save is not touched.</p>' +
+      '<div class="dbg-line"><span>Clicks per second</span><input id="dbgCps" value="5" inputmode="numeric" style="max-width:60px"><button type="button" data-act="sim">Run</button></div>' +
+      '<div id="dbgSim"></div></section>' +
       '<section><h4>Save</h4><div class="dbg-grid">' +
       '<button type="button" data-act="backup">Back up</button><button type="button" data-act="restore">Restore backup</button>' +
       '<button type="button" data-act="json">Edit state JSON</button></div>' +
@@ -217,7 +270,9 @@
         '<span>shards <b>' + s.shards + '</b> / ' + C.orders.shardsPerRing + '</span>' +
         '<span>order <b>' + (s.order.kind ? s.order.kind + ' ' + Math.round(E.orderProgress(s) * 100) + '%' : 'next in ' + BZ.fmtTime(Math.max(0, Math.ceil(s.orderNext - s.time)))) + '</b></span>' +
         '<span>takeover at <b>' + fmt(C.takeover.threshold) + '</b></span>' +
-        '<span>ascend keeps <b>' + E.keptOnAscend(s).total + '</b> buildings</span>';
+        '<span>ascend keeps <b>' + E.keptOnAscend(s).total + '</b> buildings</span>' +
+        '<span>upgrades <b>' + E.upgCount(s) + '</b> / ' + C.items.length * C.upgrades.need.length + '</span>' +
+        '<span>overflow eyes <b>' + E.overflowEyes(s) + '</b></span>';
     }
 
     panel.addEventListener('click', function (e) {

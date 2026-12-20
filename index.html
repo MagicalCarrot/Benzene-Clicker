@@ -7,6 +7,9 @@
 <meta name="description" content="Benzene Clicker: an incremental game about making far too much benzene.">
 <title>Benzene Clicker</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpolygon points='50,6 88,28 88,72 50,94 12,72 12,28' fill='none' stroke='%233ee6c8' stroke-width='8'/%3E%3Ccircle cx='50' cy='50' r='20' fill='none' stroke='%233ee6c8' stroke-width='7'/%3E%3C/svg%3E">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@500;600;700&family=Caveat:wght@500&display=swap">
@@ -33,6 +36,7 @@
         <div class="bank-label">benzene</div>
         <div class="rate"><span id="bps">0</span>/s · <span id="bpc">1</span> per click</div>
       </div>
+      <div class="news" id="news" aria-live="off"></div>
       <div class="buffs" id="buffs" aria-label="Active boosts"></div>
       <div class="molecule-wrap">
         <button id="bigBenzene" class="big-benzene" type="button" aria-label="Click the benzene"></button>
@@ -97,8 +101,10 @@
           <div class="seg" id="buyAmt" role="group" aria-label="Buy amount">
             <button data-amt="1" class="active">×1</button><button data-amt="10">×10</button><button data-amt="100">×100</button><button data-amt="max">Max</button>
           </div>
+          <button id="smartBuy" class="btn btn-smart" type="button" title="Keep buying whatever pays for itself fastest (B)">Smart buy</button>
         </div>
-        <p class="hint">Every 10 copies multiply a building by 1.6. Stars at 25, 50, 100, 150 and 200 copies add ×1.2 each and grow its scene.</p>
+        <p class="hint">Every 10 copies multiply a building by 1.6. Stars at 25, 50, 100, 150 and 200 copies add ×1.2 each and grow its scene. “Pays back” is how long the next copy takes to earn its price.</p>
+        <div class="upg-list" id="upgList" aria-label="Building upgrades"></div>
         <div class="next-unlock" id="nextUnlock"></div>
         <div id="storeList" class="list" data-theme="lab"></div>
       </div>
@@ -199,6 +205,8 @@
 <script src="js/art.js"></script>
 <script src="js/engine.js"></script>
 <script src="js/scenes.js"></script>
+<script src="js/news.js"></script>
 <script src="js/ui.js"></script>
+<div id="numWave" class="num-wave" hidden aria-hidden="true"></div>
 </body>
 </html>

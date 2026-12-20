@@ -1,0 +1,32 @@
+name: Browser check
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Engine tests
+        run: node tests/engine.test.js
+      - name: Install Chrome for Playwright
+        run: |
+          npm i --no-save playwright@1.49.1 http-server@14.1.1
+          npx playwright install --with-deps chromium
+      - name: Open the game at phone and desktop sizes
+        run: |
+          npx http-server -p 8080 -s . &
+          sleep 2
+          node tests/browser.js
+      - name: Save screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: shots/
+          retention-days: 14

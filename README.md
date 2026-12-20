@@ -5,8 +5,9 @@ Play it on https://magicalcarrot.github.io/Benzene-Clicker/.
 
 ## How it plays
 - **Click the benzene** and buy items in the **Store** (Cursor → Benzene Formula, plus Cola). Every 10 copies of an item double its output.
-- **Golden benzene** appears now and then: a click frenzy (+50% of bps per click for 10s) or a surge (+200% bps for 20s). Press **G** to grab one.
-- **Prestige** at 100T benzene earned in a run (×1.6 each time) for eyes → **Daniel store** (kept through prestige, lost on ascend).
+- **Golden benzene** appears now and then: a click frenzy (+50% of bps per click for 10s) or a surge (+200% bps for 20s), and rarely a Sextet (one building ×(1 + 0.1n) for 15s), a Kekulé flip (next lab order shard ×2) or a Ring storm (20 small rings, 3s of bps each). Press **G** to grab one.
+- **Building upgrades** (v4): one-time buys at 1, 5, 25, 50 and 100 copies of each building, ×1.25 each, reset on prestige. Each Store row shows how long the next copy takes to pay back its price, and **Smart buy** (or B) keeps buying the fastest payback.
+- **Prestige** at 400T benzene earned in a run (×1.8 each time, ×6 per ascension) for eyes → **Daniel store** (kept through prestige, lost on ascend). Going past the goal gives one extra eye per ×1.8, and each prestige adds +2% bps until you ascend.
 - **Ascend** after 25 prestiges for bamboo (4, +1 per 5 prestiges above 25, counted up to 65) → **Red Panda store** (kept forever).
 - **Machinery takeover**: with a torch, reaching 200T benzene makes your machines rebel. Destroy them quickly to get 125% / 120% / 105% back.
 - **Lab (v2):** every prestige gives a ring. Fuse rings onto your molecule on a 7-hexagon board. Only real molecules (ones with a Kekulé structure) are allowed, and the k-th fusion costs k rings, so benzene to coronene costs $1+2+\dots+6=21$ rings. The fusion bonus is bps $\times (N_C/6)^2$, and every molecule on your route adds a perk.
@@ -22,9 +23,11 @@ Saves go to `localStorage` every 10 seconds, with a backup copy and export/impor
 ## Files
 - `js/config.js`: every number in the game, in one place.
 - `js/engine.js`: game logic (no DOM). `js/achievements.js`: the 56 achievements and the tree. `js/story.js`: notebook pages. `js/art.js`: drawn icons and molecule drawings. `js/scenes.js`: the building scenes in the Store.
-- `js/ui.js`, `css/style.css`, `index.html`: the interface. `sw.js`: offline cache.
+- `js/ui.js`, `css/style.css`, `index.html`: the interface. `js/news.js`: the news line and number names. `sw.js`: offline cache, `manifest.webmanifest` + `icons/`: install to home screen.
+- `js/sim.js`: the balance bot (used by debug.html's Balance lab and the tests).
 - `debug.html`, `js/debug.js`, `css/debug.css`: the developer kit (see v2.1 below).
-- `tests/engine.test.js`: run `node tests/engine.test.js` (no dependencies).
+- `tests/engine.test.js`: run `node tests/engine.test.js` (no dependencies). `tests/saves/`: saves made by v1, v2.2, v3.0 and v3.4, loaded by the tests.
+- `tests/browser.js` + `.github/workflows/browser.yml`: opens the game in headless Chrome at phone and desktop sizes on every push and saves screenshots.
 
 ## Values the design doc left open
 All of these live in `js/config.js`.
@@ -132,3 +135,18 @@ Balance (bot that clicks 5/s and buys best value, no fusion or pandas): prestige
   - The Ascend dialog lists the buildings you keep (a tenth of each, rounded down), with a note that buying more first keeps more.
   - The away card rows are alternatives (each is worked out from your whole balance), so the card now says "Choose one of these".
   - The first lab order of a save gets 45 s extra, and resonance-hit orders get 60 s instead of 45 s.
+
+## Changelog: v4 (Batch 1 of the v4 plan)
+- **Building upgrades:** 50 one-time upgrades (5 per building) above the Store, ×1.25 each, reset on prestige.
+- **Payback time** on every Store row and upgrade, a **best buy** tag, and a **Smart buy** button (B).
+- **Aromatics Refinery** costs 60B instead of 200B, so the first run reaches it.
+- **Overflow eyes** and a prestige preview; **+2% bps per prestige** this ascension.
+- **Rebalance:** first prestige goal 400T (was 10T) and takeover at 800T, so the bot's first run (~36 min) and first ascension (~115 min) match v3.4 with upgrades in.
+- **Rare golden benzene:** Sextet, Kekulé flip and Ring storm.
+- **Lab orders:** no-shopping, buy an upgrade, start a reaction, catch two golden benzene.
+- **News line** under the counter (50 lines), a short **lab report** on the away card, and **Smart buy now** there once auto-buy is unlocked.
+- **Scenes react** to golden boosts, takeovers and new stars; tap a scene for its quote. A **number wave** the first time you reach each new number name.
+- **Tab title alerts** in the background, **hotkeys** (1–0 buy, Shift buys 10, B, G, [ and ]).
+- **Install as an app:** web manifest and icons.
+- **Developer kit:** Balance lab (bot plays one ascension, flags any source over 50%) and v4 test buttons.
+- **Tests:** saves from four older versions, upgrade/payback/smart buy/overflow/golden/order tests, a bot run; plus the real-browser check.
