@@ -153,6 +153,18 @@
     calor: { alkene: 120, benzene: 208, bps: 0.01 },
     // Lattice tier 2 opens once you own 5 first-row nodes; Annealing can be bought again and again
     latticeTier2At: 5, annealBps: 0.05, seedRings: 3,
+    // [v5 batch 3] circumcircumcoronene and the graphene sheet (third reset layer)
+    circum2: { crystals: 3 },
+    // [v5 batch 3] seasonal skins: lunar festival days (checked with lunardate in tests/chem_check.py), then whole months
+    seasons: [
+      { id: 'lny', name: 'Lunar New Year', days: ['2027-02-06', '2028-01-26', '2029-02-13'], before: 2, after: 14 },
+      { id: 'moon', name: 'Mid-Autumn', days: ['2027-09-15', '2028-10-03', '2029-09-22'], before: 3, after: 3 },
+      { id: 'kekule', name: 'Kekulé\'s dream (December)', month: 12 },
+      { id: 'dse', name: 'DSE season (April)', month: 4 }
+    ],
+    tile: { need: 37, mult: 2, crystals: 3, minAsc: 5, goalBack: 2,
+      // where each tile goes (in tile steps); chosen so every sheet along the way has a Kekulé structure (an even, closed-shell sheet), checked in tests/chem_check.py
+      order: [[0,0],[1,0],[-1,1],[0,1],[0,-1],[-1,0],[1,-1],[2,0],[1,1],[-2,2],[-1,2],[0,2],[-2,1],[0,-2],[-1,-1],[-2,0],[1,-2],[2,-1],[2,-2],[3,0],[2,1],[1,2],[-3,3],[-2,3],[-1,3],[0,3],[-3,2],[-3,1],[0,-3],[-1,-2],[-2,-1],[-3,0],[1,-3],[2,-3],[3,-1],[3,-2],[3,-3]] },   // needs 5 ascensions since the last tile; resets the Lattice, crystals and pandas; bps x2 per tile; goals keep their level minus 2 ascensions
     /* ================= v4 Batch 3 ================= */
     // circumcoronene: outer ring of the board, 1 ring per hexagon; past coronene the bonus grows linearly: 16 x (C / 24)
     circum: { ringCost: 1, crystals: 2 },
@@ -308,19 +320,20 @@
       { id: 'nucleation', name: 'Nucleation',     cost: 1,  desc: 'Start every ascension with naphthalene already fused.' },
       { id: 'memory',     name: 'Memory ring',    cost: 2,  desc: 'Keep 1 spare ring through ascend.' },
       { id: 'bench',      name: 'Second bench',   cost: 2,  desc: '+1 reaction slot.' },
-      { id: 'stacking',   name: 'π-stacking',     cost: 3,  desc: 'bps ×1.1 for every crystal you have ever earned.' },
+      { id: 'stacking',   name: 'π-stacking',     cost: 3,  desc: 'bps ×1.1 for every crystal you have ever earned (past 60, it counts 2√ of the extra).' },
       { id: 'heated',     name: 'Heated lattice', cost: 3,  desc: 'The Heated Cursor also buys Daniel upgrades (toggle in Automation).' },
       { id: 'autofuse',   name: 'Auto-fuse',      cost: 4,  desc: 'Fuses rings for you, following your last route.' },
       { id: 'den',        name: 'Panda den',      cost: 4,  desc: '+1 bamboo every ascend.' },
       { id: 'circum',     name: 'Circumcoronene', cost: 6,  desc: 'Opens the outer ring of the board: after coronene, fuse up to 12 more rings (1 ring each) toward circumcoronene, C54H18.' },
       // [v5] tier 2
+      { id: 'circum2',    name: 'Circumcircumcoronene', cost: 12, tier: 2, desc: 'After circumcoronene, fuse up to 18 more rings (1 each) toward C96H24, the flake you lay down as a graphene tile. Every ascension also starts with circumcoronene already fused (coronene along your last route, then the outer ring).' },
       { id: 'pressure',   name: 'High pressure',  cost: 4, tier: 2, desc: 'Reagent plants work 50% faster.' },
       { id: 'doping',     name: 'Nitrogen doping', cost: 4, tier: 2, desc: 'Each N on your molecule gives +12% bps instead of +8%.' },
       { id: 'seed',       name: 'Seed crystal',   cost: 5, tier: 2, desc: 'Start every ascension with 3 spare rings.' },
       { id: 'twin',       name: 'Twinning',       cost: 6, tier: 2, desc: '+1 crystal on every ascend that gives crystals.' },
       { id: 'anneal',     name: 'Annealing',      cost: 2, tier: 2, repeat: true, desc: '+5% bps per level, forever. Each level costs one crystal more.' }
     ],
-    stackingMult: 1.1,
+    stackingMult: 1.1, stackingSoftAt: 60,
 
     /* ---------- Notebook ---------- */
     chapterBps: 0.01,              // +1% bps per finished chapter (I–VI)

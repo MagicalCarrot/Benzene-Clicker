@@ -126,6 +126,31 @@
       { id: 'c12p3', when: function (s) { return s.choice === 'shut'; }, title: 'Lights out',
         text: 'I pulled the plug. The hum stopped, the crates stopped moving, and the lab was quiet for the first time since Practical 3.\n\nIn the morning there was one small benzene ring on my desk that I did not put there.' }
     ] },
+    // [v5 batch 3] the third ring and the graphene sheet (no chapter bonus)
+    { id: 'ch13', title: 'XIII · The third ring', bonus: false, pages: [
+      { id: 'c13p1', when: function (s) { return !!(s.lattice && s.lattice.circum2); }, title: 'Eighteen more',
+        text: 'Twelve crystals for another ring of hexagons. Eighteen of them this time, all the way round circumcoronene.\n\nThe machines brought a bigger whiteboard. C96H24.' },
+      { id: 'c13p2', when: function (s) { return size(s) >= 28; }, title: 'Edges',
+        text: 'The middle of the flake hardly changes any more. All the action is at the edge, where the hydrogens are.\n\nNine new rings and the hydrogen count only went up a little. The carbon count keeps climbing.' },
+      { id: 'c13p3', when: function (s) { return size(s) >= 37; }, title: 'Circumcircumcoronene',
+        text: 'Thirty-seven rings. Ninety-six carbons, twenty-four hydrogens.\n\nBenzene was one hydrogen per carbon. Coronene was one per two. This is one per four. Daniel wrote it on the board as H/C = 1/n and underlined the n.' }
+    ] },
+    { id: 'ch14', title: 'XIV · The sheet', bonus: false, pages: [
+      { id: 'c14p1', when: function (s) { return s.tiles >= 1; }, title: 'First tile',
+        text: 'Laid the flake down on the bench like a floor tile. It fits the grid exactly: the hexagons on its edge line up with the hexagons of the next spot over.\n\nThe machines immediately started on another one.' },
+      { id: 'c14p2', when: function (s) { return s.tiles >= 2; }, title: 'Joined',
+        text: 'Two tiles, edge to edge. Where they meet, the hydrogens on both sides drop off and the carbons bond to each other instead.\n\nOne sheet now, not two flakes. The H/C ratio went down again.' },
+      { id: 'c14p3', when: function (s) { return (s.bulkPrestiges || 0) >= 1; }, title: 'All at once',
+        text: 'The run went past three goals before I even looked up, so I took all three in one go.\n\nBilly says this is what being rich feels like. Daniel says it is what being careless feels like. Both of them are counting the eyes.' }
+    ] },
+    { id: 'ch15', title: 'XV · Graphene', bonus: false, pages: [
+      { id: 'c15p1', when: function (s) { return s.tiles >= 3; }, title: 'Sticky tape',
+        text: 'Read that the first real graphene was peeled off a lump of graphite with sticky tape, in 2004. Peel, fold, peel again, until one layer is left.\n\nWe did it the long way: one ring at a time.' },
+      { id: 'c15p2', when: function (s) { return s.tiles >= 5; }, title: 'Almost no hydrogen',
+        text: 'Five tiles. The hydrogens are only on the outside edge now, and the edge grows much slower than the area.\n\nKeep going and the ratio goes to zero. Pure carbon, one atom thick.' },
+      { id: 'c15p3', when: function (s) { return s.tiles >= 7; }, title: 'A sheet that never ends',
+        text: 'Seven tiles, a big hexagon of hexagons. The machines turned off their lights one by one and sat around it.\n\nThey asked for a sheet that never ends. This one ends. But it is a lot closer than one benzene ring.' }
+    ] },
     // [v5 batch 2] side notes from the bench (no chapter bonus)
     { id: 'bench5', title: 'Bench notes', bonus: false, pages: [
       { id: 'b5p1', when: function (s) { return !!s.calorim; }, title: '152',

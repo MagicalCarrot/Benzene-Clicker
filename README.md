@@ -203,3 +203,13 @@ From the v5 plan. A bot played 14 ascensions on v4.3 and found long ascensions f
 - **Lattice second row** (opens with 5 first-row nodes): High pressure, Nitrogen doping, Seed crystal, Twinning, and Annealing (+5% bps per level, cost $2 + \ell$).
 - **Molecule gallery** on the Awards tab, **Download file / Open file** for saves, and three bench pages in the notebook.
 - `tests/chem_check.py` checks every formula, aromaticity, balanced equation and the aza name table against RDKit, and runs in CI. Bot (no rule cards, 14 ascensions): 22.6 h on main, 20.3 h here, with crystals spent instead of piling up.
+
+## Changelog: v5 Batch 3 (graphene and the world)
+- **Circumcircumcoronene:** the Lattice node Circumcircumcoronene (12 crystals) opens a third ring of 18 hexagons, to C₉₆H₂₄ (37 hexagons, +3 crystals on ascend), and starts every ascension with circumcoronene already fused. The series $\mathrm{C}_{6n^2}\mathrm{H}_{6n}$ has $3n^2-3n+1$ hexagons and $\mathrm{H}/\mathrm{C} = 1/n$.
+- **Graphene tiles (third reset layer):** with C₉₆H₂₄ fused and 5 ascensions since your last tile, lay it down as a tile: bps $\times 2$ per tile forever and +3 crystals. It resets everything an ascend does plus bamboo, red pandas and the ascension count; goals drop back by 2 ascensions; the Lattice and crystals stay. Tiles join edge to edge into one sheet (C₁₈₄H₃₈, C₂₇₂H₅₂, …, C₅₈₂H₆₆ at 7 tiles) whose $\mathrm{H}/\mathrm{C}$ falls toward 0. The tile order is chosen so every sheet along the way has a Kekulé structure.
+- **Bulk prestige** (only after your first tile): Take all takes every prestige goal the run already passes, up to the ascension point.
+- **π-stacking** now counts every crystal up to 60, then $60 + 2\sqrt{c-60}$, because the bigger board hands out crystals much faster.
+- **Chapters XIII to XV** (no bonus): the third ring, the sheet, graphene.
+- **Seasonal skins** (Settings > Seasonal skin, Auto/Off/pick): Lunar New Year, Mid-Autumn, December (the cursors' inner orbit becomes Kekulé's snake biting its tail) and April (DSE season).
+- **Language:** Japanese and Traditional Chinese for the screen's fixed text, settings, Lab sub-tabs and the main dialogs. The notebook, news, help and most messages are still English.
+- `tests/chem_check.py` now also checks the series for $n = 1$ to $4$ and the 1 to 3 tile sheets with RDKit, every sheet up to 37 tiles for overlaps and a Kekulé structure, and the festival days with `lunardate`. Bot (no rule cards): first tile at 35.8 h, then 41.2, 47.1, 56.7, 75 and 112.2 h; the 19 ascensions before the first tile take 25 to 237 min each.

@@ -69,7 +69,8 @@
             <div class="progress" aria-hidden="true"><div id="prestigeBar" class="progress-fill"></div></div>
             <div class="reset-sub" id="prestigeSub">Earn benzene this run</div>
           </div>
-          <button id="prestigeBtn" class="btn btn-eye" type="button" disabled>Prestige</button>
+          <div class="reset-btns"><button id="prestigeBtn" class="btn btn-eye" type="button" disabled>Prestige</button>
+          <button id="bulkBtn" class="btn btn-eye" type="button" hidden>Take all</button></div>
         </div>
         <div class="rail-row" id="ringsRow" hidden><span>Rings</span><span class="hexes" id="ringHexes"></span><span id="ringSpare"></span></div>
         <div class="reset-row" id="ascendRow" hidden>
@@ -79,6 +80,13 @@
             <div class="reset-sub" id="ascendSub">Reach 25 prestiges</div>
           </div>
           <button id="ascendBtn" class="btn btn-bamboo" type="button" disabled>Ascend</button>
+        </div>
+        <div class="reset-row" id="tileRow" hidden>
+          <div class="reset-info">
+            <div class="reset-label">Graphene tile <span class="muted" id="tileCount"></span></div>
+            <div class="reset-sub" id="tileSub"></div>
+          </div>
+          <button id="tileBtn" class="btn btn-tile" type="button" disabled>Lay tile</button>
         </div>
         <div class="goal" id="nextGoal"></div>
       </div>
@@ -176,12 +184,14 @@
       <div class="tab-body" id="tab-settings" role="tabpanel" aria-labelledby="tabbtn-settings" hidden>
         <div class="panel-head"><h2>Settings</h2></div>
         <div class="settings">
+          <label class="setting"><span>Language</span><select id="setLang"></select></label>
           <label class="setting"><span>Number style</span><select id="setNotation"><option value="short">Short names (1.5 M)</option><option value="sci">Scientific (1.50e6)</option><option value="eng">Engineering (1.50e6, 15.0e6)</option><option value="cjk">萬 / 億 (150萬)</option></select></label>
           <label class="setting"><span>Skeletal formula (hide C and H letters)</span><input type="checkbox" id="setSkeletal"></label>
           <label class="setting"><span>Spin the molecule when you click</span><input type="checkbox" id="setSpin"></label>
           <label class="setting"><span>Compact store (hide building scenes)</span><input type="checkbox" id="setCompact"></label>
           <label class="setting"><span>Cursors orbit the ring (motion)</span><input type="checkbox" id="setOrbit"></label>
           <label class="setting"><span>Scene theme</span><select id="setTheme"></select></label>
+          <label class="setting"><span>Seasonal skin</span><select id="setSeason"></select></label>
           <label class="setting" id="setDyeRow" hidden><span>Scene colour (from your dyes)</span><select id="setDye"></select></label>
           <label class="setting"><span>Click particles</span><input type="checkbox" id="setParticles" checked></label>
           <label class="setting"><span>Sound effects</span><input type="checkbox" id="setSound"></label>
@@ -229,6 +239,7 @@
 <script src="js/engine.js"></script>
 <script src="js/scenes.js"></script>
 <script src="js/news.js"></script>
+<script src="js/i18n.js"></script>
 <script src="js/ui.js"></script>
 <div id="numWave" class="num-wave" hidden aria-hidden="true"></div>
 <div id="undoPill" class="undo-pill" hidden><span id="undoText"></span><button id="undoBtn" type="button">Undo</button></div>

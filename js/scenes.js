@@ -54,6 +54,11 @@
   var L = {
     cursor: function (n) { // flat shells around a small ring; outer shells hold smaller cursors, so more fit
       var cx = W / 2, cy = H / 2, o = [hex(cx, cy, 10, 'sring'), '<circle class="sline" cx="' + cx + '" cy="' + cy + '" r="5.5" fill="none"/>'];
+      if (BZ.season === 'kekule') { // [v5] December: the inner orbit is Kekulé's snake biting its own tail
+        var r0 = SHELLS[0][0], hx = cx + r0, hy = cy;
+        o.push('<g class="orb orb0 snake"><circle cx="' + cx + '" cy="' + cy + '" r="' + r0 + '" fill="none" class="snake-body" stroke-dasharray="' + (2 * Math.PI * r0 - 9).toFixed(1) + ' 9" transform="rotate(4 ' + cx + ' ' + cy + ')"/>' +
+          '<ellipse class="snake-head" cx="' + hx + '" cy="' + (hy - 3) + '" rx="3.6" ry="4.6"/><circle class="snake-eye" cx="' + (hx + 1.2) + '" cy="' + (hy - 4.5) + '" r=".9"/></g>');
+      }
       var placed = 0;
       for (var j = 0; j < SHELLS.length && placed < n; j++) {
         var sh = SHELLS[j], k = Math.min(shellCap(j), n - placed), g = [];
@@ -154,6 +159,6 @@
     return inner ? '<svg class="scene-svg tier-' + stars(Math.floor(n || 0)) + '"' + (id === 'cursor' ? ' style="--orb:' + orbitSec(n) + 's"' : '') + ' viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid meet" aria-hidden="true">' + inner + '</svg>' : '';
   }
     // what a scene depends on: redraw only when this changes
-  function key(id, n) { return shownFor(id, n) + '|' + stars(n) + (id === 'cursor' ? '|' + orbitSec(n) : ''); }
+  function key(id, n) { return shownFor(id, n) + '|' + stars(n) + (id === 'cursor' ? '|' + orbitSec(n) + '|' + (BZ.season || '') : ''); }
   BZ.Scenes = { scene: scene, svg: svg, shown: shown, shownFor: shownFor, orbitSec: orbitSec, key: key, W: W, H: H, CAP: CAP, CURSOR_CAP: CURSOR_CAP };
 })(typeof window !== 'undefined' ? window : globalThis);

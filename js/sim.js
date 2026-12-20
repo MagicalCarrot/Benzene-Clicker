@@ -30,10 +30,10 @@
       if (!E.fuse(s, step)) return;
     }
     // [v5] outer ring: one hexagon at a time, or a pair when a single one would leave a radical
-    for (var g = 0; g < 20 && E.outerOpen(s); g++) {
-      var did = false, q, a, b;
-      for (q = 7; q <= 18 && !did; q++) if (s.fusion.slots.indexOf(q) < 0 && E.fuse(s, [q])) did = true;
-      for (a = 7; a <= 18 && !did; a++) for (b = a + 1; b <= 18 && !did; b++)
+    for (var g = 0; g < 40 && E.outerOpen(s); g++) {
+      var did = false, q, a, b, top = E.outer2Open(s) ? 36 : 18;
+      for (q = 7; q <= top && !did; q++) if (s.fusion.slots.indexOf(q) < 0 && E.fuse(s, [q])) did = true;
+      for (a = 7; a <= top && !did; a++) for (b = a + 1; b <= top && !did; b++)
         if (s.fusion.slots.indexOf(a) < 0 && s.fusion.slots.indexOf(b) < 0 && E.fuse(s, [a, b])) did = true;
       if (!did) break;
     }
@@ -89,6 +89,7 @@
       if (s.takeover.active && s.time - s.takeover.start > 10) E.destroyMachines(s);
       E.smartBuy(s, 200);
       C.items.forEach(function (it) { if (s.items[it.id] && !(it.id in me.firstBuy)) me.firstBuy[it.id] = s.time - me.t0; });
+      if (E.bulkCount(s) >= 2) { this.runs.push(s.time - this.runStart); E.bulkPrestige(s); this.runStart = s.time; spendEyes(s); fuseRoute(s); }
       if (E.canPrestige(s)) {
         if (!this.ascs.length) {
           if (s.prestigeAsc === 0) this.snap('Prestige 1');
@@ -98,14 +99,17 @@
         this.runs.push(s.time - this.runStart);
         E.prestige(s); this.runStart = s.time;
         spendEyes(s); fuseRoute(s);
-        if (E.canAscend(s)) {
-          if (!this.ascendedAt) this.ascendedAt = s.time - this.t0;
-          this.ascs.push({ sec: s.time - this.t0 - this.ascStart, crystals: s.crystals, rings: s.rings, slots: s.fusion.slots.length, runs: this.runs.length });
-          if (this.ascs.length >= this.ascensions) this.done = true;
-          else {
-            E.ascend(s, ''); this.ascStart = s.time - this.t0;
-            spendCrystals(s); spendBamboo(s); fuseRoute(s); this.runStart = s.time;
-          }
+      }
+      if (E.canTile(s)) { // [v5] lay a graphene tile as soon as the 37-hexagon flake is done
+        this.tilesAt = (this.tilesAt || []).concat([s.time - this.t0]); E.layTile(s); spendEyes(s); fuseRoute(s); this.runStart = s.time;
+      }
+      if (E.canAscend(s)) {
+        if (!this.ascendedAt) this.ascendedAt = s.time - this.t0;
+        this.ascs.push({ sec: s.time - this.t0 - this.ascStart, crystals: s.crystals, rings: s.rings, slots: s.fusion.slots.length, runs: this.runs.length });
+        if (this.ascs.length >= this.ascensions) this.done = true;
+        else {
+          E.ascend(s, ''); this.ascStart = s.time - this.t0;
+          spendCrystals(s); spendBamboo(s); fuseRoute(s); this.runStart = s.time;
         }
       }
       if (s.time - this.t0 >= this.maxSec) this.done = true;
@@ -118,7 +122,7 @@
       sn.parts.forEach(function (p) { if (p.share > 0.5 && p.name !== 'Boosts') flags.push(sn.label + ': ' + p.name + ' is ' + Math.round(p.share * 100) + '% of the multiplier'); });
       if (sn.items[0] && sn.items[0].share > 0.5) flags.push(sn.label + ': ' + sn.items[0].name + ' makes ' + Math.round(sn.items[0].share * 100) + '% of base bps');
     });
-    return { runs: this.runs, firstBuy: this.firstBuy, snaps: this.snaps, ascendedAt: this.ascendedAt, ascs: this.ascs, flags: flags, elapsed: this.s.time - this.t0 };
+    return { runs: this.runs, firstBuy: this.firstBuy, snaps: this.snaps, ascendedAt: this.ascendedAt, ascs: this.ascs, tilesAt: this.tilesAt || [], flags: flags, elapsed: this.s.time - this.t0 };
   };
   Sim.run = function (opts) { var sim = new Sim(opts); while (!sim.step(500)); return sim.result(); };
 

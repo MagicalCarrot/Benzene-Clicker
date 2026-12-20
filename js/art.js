@@ -75,6 +75,11 @@
     var d0 = DIRS[di], d1 = DIRS[(di + 1) % 6];
     OUTER.push([2 * d0[0], 2 * d0[1]], [d0[0] + d1[0], d0[1] + d1[1]]);
   }
+  // [v5] slots 19..36: the third ring (circumcircumcoronene, 37 hexagons): for each direction the corner, then the two edge cells
+  for (var dj = 0; dj < 6; dj++) {
+    var e0 = DIRS[dj], e1 = DIRS[(dj + 1) % 6];
+    OUTER.push([3 * e0[0], 3 * e0[1]], [2 * e0[0] + e1[0], 2 * e0[1] + e1[1]], [e0[0] + 2 * e1[0], e0[1] + 2 * e1[1]]);
+  }
   function slotHex(i) { return i === 0 ? [0, 0] : i <= 6 ? DIRS[i - 1] : OUTER[i - 7]; }
   function center(h, R) { return [R * S3 * (h[0] + h[1] / 2), R * 1.5 * h[1]]; }
   function hexVerts(h, R) {

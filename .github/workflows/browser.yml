@@ -16,7 +16,7 @@ jobs:
         run: node tests/engine.test.js
       - name: Chemistry check (RDKit)
         run: |
-          pip install --quiet rdkit
+          pip install --quiet rdkit lunardate
           python3 tests/chem_check.py
       - name: Install Chrome for Playwright
         run: |
