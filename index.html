@@ -106,6 +106,7 @@
           <button id="smartBuy" class="btn btn-smart" type="button" title="Keep buying whatever pays for itself fastest (B)">Smart buy</button>
         </div>
         <p class="hint">Every 10 copies multiply a building by 1.6. Stars at 25, 50, 100, 150 and 200 copies add ×1.2 each and grow its scene. “Pays back” is how long the next copy takes to earn its price.</p>
+        <div class="lab-wall" id="labWall" aria-label="Your lab wall" hidden></div>
         <div class="upg-list" id="upgList" aria-label="Building upgrades"></div>
         <div class="next-unlock" id="nextUnlock"></div>
         <div id="storeList" class="list" data-theme="lab"></div>
@@ -138,6 +139,7 @@
         <section id="disubBox" class="sub" hidden></section>
         <section id="huckelBox" class="sub" hidden></section>
         <section id="synthBox" class="sub" hidden></section>
+        <section id="nmrBox" class="sub" hidden></section>
       </div>
 
       <div class="tab-body" id="tab-exams" role="tabpanel" aria-labelledby="tabbtn-exams" hidden>
@@ -150,6 +152,7 @@
       <div class="tab-body" id="tab-notes" role="tabpanel" aria-labelledby="tabbtn-notes" hidden>
         <div class="panel-head"><h2>Lab notebook</h2><div class="pill" id="notesCount">0</div></div>
         <p class="hint" id="notesHint">New pages appear as you play. Finishing chapters I to VI gives +1% bps each.</p>
+        <div id="choiceBox" class="choice-box" hidden></div>
         <div id="notebook" class="notebook"></div>
       </div>
 
@@ -180,6 +183,8 @@
           <label class="setting"><span>Reduce motion</span><input type="checkbox" id="setMotion"></label>
           <label class="setting"><span>Ask before prestige / ascend</span><input type="checkbox" id="setConfirm" checked></label>
           <label class="setting"><span>Simplify scenes if the game slows down</span><input type="checkbox" id="setAutoLite" checked></label>
+          <label class="setting"><span>Vibrate on golden benzene and stars (Android)</span><input type="checkbox" id="setHaptics"></label>
+          <label class="setting"><span>Colour-safe palette (no red vs green)</span><input type="checkbox" id="setColorSafe"></label>
           <div class="setting-buttons">
             <button class="btn" id="saveBtn" type="button">Save now</button>
             <button class="btn" id="exportBtn" type="button">Export save</button>

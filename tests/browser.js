@@ -88,6 +88,54 @@ const SIZES = [
     const fps = await page.evaluate(() => new Promise(res => { let n = 0; const t0 = performance.now(); (function f() { n++; if (performance.now() - t0 < 2000) requestAnimationFrame(f); else res(n / 2); })(); }));
     console.log(size.name + ' fps with every building at 200: ' + fps.toFixed(0));
     await shot(page, size.name + '-4-full-store');
+    // [v4 batch 3] endgame screens
+    await page.evaluate(() => { const s = BZ.debug.state(), E = BZ.Engine; s.items = {}; s.lattice.circum = true; s.fusion.slots = [0, 1, 2, 3, 4, 5, 6]; s.rings = 40; s.benzene = 1e9; s.ascends = 2; s.crystalsTotal = 1; s.benchRuns = 12; s.mod = 'thin';
+      for (let k = 7; k <= 18; k++) { if (s.fusion.slots.length >= 11) break; if (E.molOf(s.fusion.slots.concat([k]))) E.fuse(s, [k]); }
+      BZ.debug.refresh(); document.querySelector('.tab[data-tab="lab"]').click(); });
+    await page.waitForTimeout(200);
+    const b3 = await page.evaluate(() => ({ cells: document.querySelectorAll('#board polygon.cell').length, slots: BZ.debug.state().fusion.slots.length,
+      rule: !!document.querySelector('.buff-rule'), wall: document.querySelectorAll('#labWall .wall-item').length, nmr: !document.getElementById('nmrBox').hidden }));
+    console.log(size.name + ' batch 3: ' + JSON.stringify(b3));
+    if (b3.cells !== 19 || b3.slots < 8) problems.push(size.name + ': outer ring board not shown (' + JSON.stringify(b3) + ')');
+    if (!b3.rule || !b3.nmr) problems.push(size.name + ': rule chip or spectrum box missing');
+    const bb = await page.$('#board'); await bb.scrollIntoViewIfNeeded();
+    { const box = await bb.boundingBox(); const jpg = await page.screenshot({ type: 'jpeg', quality: 50, clip: box }); console.log('SHOT-BEGIN ' + size.name + '-6-outer-board\n' + jpg.toString('base64') + '\nSHOT-END'); }
+    await page.click('[data-nmr="new"]');
+    const nb = await page.$('#nmrBox'); await nb.scrollIntoViewIfNeeded();
+    { const box = await nb.boundingBox(); const jpg = await page.screenshot({ type: 'jpeg', quality: 50, clip: box }); console.log('SHOT-BEGIN ' + size.name + '-7-spectrum\n' + jpg.toString('base64') + '\nSHOT-END'); }
+    await page.evaluate(() => { const s = BZ.debug.state(); document.querySelector('[data-nmr="' + s.nmr.ans + '"]').click(); });
+    if (await page.evaluate(() => BZ.debug.state().nmrSolved) !== 1) problems.push(size.name + ': spectrum answer did not count');
+    // heat a reaction: hold for a while, then let it finish
+    const runs0 = await page.evaluate(() => BZ.debug.state().benchRuns);
+    const rxBtn = await page.$('button.row-buy[data-rx]:not([disabled])');
+    if (!rxBtn) problems.push(size.name + ': no reaction to heat');
+    else {
+      await rxBtn.scrollIntoViewIfNeeded(); await rxBtn.click();
+      await page.waitForSelector('#heatBtn');
+      const hb = await (await page.$('#heatBtn')).boundingBox();
+      await page.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2); await page.mouse.down();
+      await page.waitForTimeout(1300); await shot(page, size.name + '-8-heat');
+      await page.mouse.up(); await page.waitForTimeout(400); await page.mouse.down(); await page.waitForTimeout(500); await page.mouse.up();
+      await page.waitForFunction(r => BZ.debug.state().benchRuns > r, runs0, { timeout: 10000 }).catch(() => problems.push(size.name + ': heated reaction did not start'));
+    }
+    // ascend: three rule cards
+    await page.evaluate(() => { const s = BZ.debug.state(); s.prestigeAsc = BZ.CONFIG.ascendPrestiges; s.settings.confirmReset = true; BZ.debug.refresh(); });
+    await page.evaluate(() => { const b = document.getElementById('ascendBtn'); b.hidden = false; b.disabled = false; b.click(); });
+    await page.waitForSelector('#modal:not([hidden]) .mods');
+    const nm = await page.$$eval('.mod', x => x.length); if (nm !== 4) problems.push(size.name + `: ascend shows ${nm} rule rows, want 4`);
+    await shot(page, size.name + '-9-ascend-rules');
+    await page.evaluate(() => document.querySelector('#modalActions button').click());
+    // phone: tabs sit on the bottom edge
+    if (size.name === 'phone') {
+      const tb = await page.evaluate(() => { const r = document.querySelector('.side-panel .tabs').getBoundingClientRect(); return { top: r.top, bottom: r.bottom, vh: innerHeight, pos: getComputedStyle(document.querySelector('.side-panel .tabs')).position }; });
+      console.log('phone tabs: ' + JSON.stringify(tb));
+      if (tb.pos !== 'fixed' || Math.abs(tb.bottom - tb.vh) > 1) problems.push('phone: tabs are not on the bottom edge ' + JSON.stringify(tb));
+      await page.evaluate(() => { window.scrollTo(0, 0); document.getElementById('setColorSafe').click(); });
+      await page.evaluate(() => document.querySelector('.tab[data-tab="settings"]').click());
+      await page.waitForTimeout(700);
+      await shot(page, 'phone-10-bottom-tabs');
+      if (!(await page.evaluate(() => document.body.classList.contains('color-safe')))) problems.push('phone: colour-safe did not apply');
+    }
     // debug.html: the dev kit and the balance lab
     await page.goto(BASE + 'debug.html');
     await page.waitForSelector('.dbg');

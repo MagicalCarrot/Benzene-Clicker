@@ -388,6 +388,9 @@
     if (before >= 5 && st === 0) floatText('Streak lost', window.innerWidth / 2, 160, '');
   }
 
+  // [v4] short vibration (Android browsers; others ignore it)
+  function buzz(ms) { if (S.settings.haptics && navigator.vibrate) { try { navigator.vibrate(ms); } catch (e) {} } }
+
   /* tiny synth sounds (off by default) */
   var actx = null;
   function sfx(kind) {
@@ -479,7 +482,7 @@
     });
     fx.appendChild(g);
     goldens.push(rec);
-    alertTitle('Golden benzene!');
+    alertTitle('Golden benzene!'); buzz(30);
     announce('A golden benzene appeared. Press G to grab it.');
     rec.timer = setTimeout(function () { removeGolden(rec, false); }, E.goldenLife(S) * 1000);
   }
@@ -526,6 +529,7 @@
       '<li>After your first ascend, <b>Exams</b> open: runs with one rule changed that unlock robots and permanent rewards.</li>' +
       '<li>Own a <b>torch</b> and your machines may rebel at ' + fmt(C.takeover.threshold) + ' benzene. Destroy them fast to get back up to 125%.</li>' +
       '<li><b>Chemistry (v4):</b> your molecule\'s <b>Clar sextets</b> add bps; the <b>Hückel bench</b>, <b>second substitution</b> and <b>long syntheses</b> are in the Lab; <b>chemist cards</b> are on the Awards tab. Resonance hits on a steady 0.5 s beat build a <b>streak</b> that boosts clicks.</li>' +
+      '<li><b>Endgame (v4):</b> pick a <b>rule</b> when you ascend for extra bamboo, solve <b>spectrum puzzles</b> in the Lab for shards, <b>heat</b> reactions yourself for better yields, and the Lattice node Circumcoronene opens <b>12 more hexagons</b> on the board.</li>' +
       '<li><b>Keys:</b> 1 to 9 and 0 buy buildings (Shift buys 10), B is Smart buy, G grabs golden benzene, [ and ] switch tabs.</li>' +
       '<li>Your game saves itself in this browser every ' + C.autosaveSeconds + ' seconds, and keeps earning for up to ' + C.offlineCapHours + ' hours while you are away.</li>' +
       '</ul>', [{ label: 'Let’s go', cls: 'btn-primary' }]);
@@ -556,19 +560,26 @@
     if (!k.total) return '<p>You keep <b>no buildings</b>: you keep a tenth of each, rounded down, so buy at least 10 of a building first to keep any.</p>';
     return '<p>You keep <b>' + k.total + ' building' + (k.total === 1 ? '' : 's') + '</b> (a tenth of each, rounded down): ' + parts.join(', ') + '. Buying more before you ascend keeps more.</p>';
   }
+  // [v4] pick a rule for the next ascension, for extra bamboo at its end
+  function modPicker() {
+    if (S.ascends < 1) return '';
+    return '<div class="mods"><b>Rule for the next ascension</b> <span class="muted">(optional, pays extra bamboo when you next ascend)</span>' +
+      '<label class="mod"><input type="radio" name="ascMod" value="" checked><span><b>No rule</b></span></label>' +
+      E.modChoices(S).map(function (id) { var m = E.modDef(id); return '<label class="mod"><input type="radio" name="ascMod" value="' + id + '"><span><b>' + esc(m.name) + '</b> +' + m.bamboo + ' ' + ic('bamboo') + '<small>' + esc(m.rule) + '</small></span></label>'; }).join('') + '</div>';
+  }
   function confirmAscend() {
     if (!E.canAscend(S)) return;
     var go = function () {
-      var c0 = S.crystalsTotal;
-      var gain = E.ascend(S);
+      var c0 = S.crystalsTotal, pickEl = document.querySelector('input[name="ascMod"]:checked');
+      var gain = E.ascend(S, pickEl ? pickEl.value : '');
       if (gain) { sel = []; toast('Ascended!', '+' + gain + ' bamboo' + (S.crystalsTotal > c0 ? ', +' + (S.crystalsTotal - c0) + ' crystals' : '') + '.', 'bamboo'); afterPurchase(); save(); }
     };
-    if (!S.settings.confirmReset) return go();
+    if (!S.settings.confirmReset && S.ascends < 1) return go();
     var cr = E.crystalsOnAscend(S);
     modal('Ascend?', '<p>You will gain <b>' + E.bambooOnAscend(S) + ' bamboo</b> ' + ic('bamboo') + (cr ? ' and <b>' + cr + ' coronene crystal' + (cr === 1 ? '' : 's') + '</b> ' + ic('crystal') : '') + '.</p>' +
       keptLine() +
       '<p>Prestiges, eyes, Daniel upgrades, rings and your fused molecule reset along with your run. Red Panda items, crystals, the Lattice and achievements stay.</p>' +
-      (cr ? '' : '<p class="muted">Fuse all the way to coronene before ascending to earn crystals.</p>'),
+      (cr ? '' : '<p class="muted">Fuse all the way to coronene before ascending to earn crystals.</p>') + modPicker(),
       [{ label: 'Cancel' }, { label: 'Ascend', cls: 'btn-bamboo', fn: go }]);
   }
 
@@ -584,7 +595,7 @@
   /* ---------------- rendering ---------------- */
   function renderStore() {
     var amt = S.settings.buyAmt, me = D.mostExpensive, best = E.bestBuy(S, D, false);
-    renderUpgrades(best);
+    renderUpgrades(best); renderWall();
     var list = $('storeList');
     toggleClass(list, 'fx-gold', D.gold1 || D.gold2 || D.orderRush);
     toggleClass(list, 'fx-takeover', S.takeover.active);
@@ -601,7 +612,7 @@
       setText(r.owned, n ? '×' + n : '');
       var st = E.starsOf(n), starTxt = n ? new Array(st + 1).join('★') + new Array(C.stars.length - st + 1).join('☆') : '';
       setText(r.stars, starTxt); r.stars.title = st + ' of ' + C.stars.length + ' stars';
-      if (r._st != null && st > r._st && !S.settings.reduceMotion) { r.row.classList.remove('starpop'); void r.row.offsetWidth; r.row.classList.add('starpop'); }
+      if (r._st != null && st > r._st) { buzz([20, 40, 20]); if (!S.settings.reduceMotion) { r.row.classList.remove('starpop'); void r.row.offsetWidth; r.row.classList.add('starpop'); } }
       r._st = st;
       toggleClass(r.row, 'fx-sextet', D.sextetId === def.id);
       var showScene = n > 0 && revealed && !S.settings.compact, sk = showScene ? BZ.Scenes.key(def.id, n) : '';
@@ -654,6 +665,27 @@
     });
   }
 
+  // [v4] lab wall: glassware, posters and plants that appear as long-term goals are finished
+  var WALL = [
+    { t: 'Erlenmeyer flask', w: function () { return D.branches >= 1; }, svg: '<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/><path d="M7.5 15h9"/>' },
+    { t: 'Beaker', w: function () { return D.branches >= 2; }, svg: '<path d="M5 4h13M6 4v15a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1V4"/><path d="M6 12h11"/>' },
+    { t: 'Test tube rack', w: function () { return D.branches >= 3; }, svg: '<path d="M3 13h18M5 13v6M19 13v6"/><path d="M8 4v8a1.5 1.5 0 0 0 3 0V4M13 4v8a1.5 1.5 0 0 0 3 0V4"/>' },
+    { t: 'Round-bottom flask', w: function () { return D.branches >= 4; }, svg: '<path d="M10 3h4M10.5 3v5a6 6 0 1 0 3 0V3"/>' },
+    { t: 'Periodic table poster', w: function () { return D.chapters >= 3; }, svg: '<rect x="3" y="5" width="18" height="13" rx="1"/><path d="M6 8h2M6 11h2M16 8h2M16 11h2M9 14h9"/>' },
+    { t: 'Kekulé poster', w: function () { return D.chapters >= 6; }, svg: '<rect x="3" y="3" width="18" height="18" rx="1"/><path d="M12 6l5 3v6l-5 3-5-3V9z"/>' },
+    { t: 'Potted fern', w: function () { return S.ascends >= 1; }, svg: '<path d="M8 15h8l-1 6H9z"/><path d="M12 15V8M12 10c-2-3-5-3-6-2M12 9c2-3 5-3 6-2M12 12c-2-1-4 0-5 1M12 12c2-1 4 0 5 1"/>' },
+    { t: 'Bunsen burner', w: function () { return S.benchRuns >= 10; }, svg: '<path d="M10 21h4M9 21l1-9h4l1 9"/><path d="M12 9c-2-2 0-4 0-6 1 2 3 3 1 6"/>' },
+    { t: 'Chemist portraits', w: function () { return Object.keys(S.cards).length >= 4; }, svg: '<rect x="3" y="5" width="8" height="10" rx="1"/><rect x="13" y="5" width="8" height="10" rx="1"/><circle cx="7" cy="9" r="1.6"/><circle cx="17" cy="9" r="1.6"/>' },
+    { t: 'Crystal display', w: function () { return S.crystalsTotal >= 1; }, svg: '<path d="M12 3l5 6-5 12-5-12z"/><path d="M7 9h10"/>' },
+    { t: 'NMR magnet', w: function () { return S.nmrSolved >= 5; }, svg: '<rect x="5" y="6" width="14" height="14" rx="7"/><path d="M12 3v4M9 13h6"/>' },
+    { t: 'Graphene model', w: function () { return S.fusion.slots.length >= 19 || !!S.choice; }, svg: '<path d="M6 7l3-2 3 2v3l-3 2-3-2zM12 7l3-2 3 2v3l-3 2-3-2zM9 12l3-2 3 2v3l-3 2-3-2z"/>' }
+  ];
+  function renderWall() {
+    var on = WALL.filter(function (w) { try { return w.w(); } catch (e) { return false; } }), box = $('labWall');
+    box.hidden = !on.length;
+    setHTML(box, on.map(function (w) { return '<span class="wall-item" title="' + esc(w.t) + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + w.svg + '</svg></span>'; }).join('') +
+      (on.length < WALL.length ? '<span class="wall-more">' + on.length + ' / ' + WALL.length + '</span>' : ''));
+  }
   // [v4] "+3% from Minecraft" for each partner building that boosts this one
   function synergyText(id) {
     var out = [];
@@ -898,6 +930,7 @@
     C.snacks.forEach(function (sn) { if (D.snackOn && D.snackOn[sn.id]) out.push('<span class="buff buff-sugar">' + ic(ITEM_IC[sn.id]) + ' ' + esc(sn.name) + ' <b>' + Math.ceil(S.buffs[sn.id] - t) + 's</b></span>'); });
     if (D.diOn) out.push('<span class="buff buff-rx">' + ic('flask') + ' ' + esc(S.di.name) + ' +' + Math.round(S.di.v * 100) + '% <b>' + BZ.fmtTime(Math.ceil(S.di.until - t)) + '</b></span>');
     if (D.antiOn) out.push('<span class="buff buff-bad">' + ic('warn') + ' Antiaromatic fumes −' + Math.round(C.huckel.antiCut * 100) + '% bps <b>' + Math.ceil(S.buffs.anti - t) + 's</b></span>');
+    if (S.mod) { var md = E.modDef(S.mod); out.push('<span class="buff buff-rule">' + ic('exam') + ' Rule: ' + esc(md.name) + ' <b>+' + md.bamboo + ' bamboo</b></span>'); }
     if (S.buffs.flip) out.push('<span class="buff buff-gold">' + ic('ring') + ' Kekulé flip: next shard ×2</span>');
     if (D.orderRush) out.push('<span class="buff buff-gold">' + ic('spark') + ' Order rush ×' + C.orders.rushMult + ' bps <b>' + Math.ceil(S.buffs.order - t) + 's</b></span>');
     if (D.sugar) out.push('<span class="buff buff-sugar">' + ic('cola') + ' Sugar Rush +' + (E.hasPerk(S, 'perylene') ? 10 : 1) + '% <b>' + Math.ceil(S.buffs.sugar - t) + 's</b></span>');
@@ -1184,27 +1217,28 @@
 
   /* ---- Lab: fusion board, route, Lattice, reaction bench ---- */
   var sel = [], BR = 46;
+  function maxSlot() { return E.outerOpen(S) ? 18 : 6; }
   function canAdd(x) {
     var sl = S.fusion.slots;
     if (sl.indexOf(x) >= 0) return false;
     if (E.molOf(sl.concat([x]))) return true;
-    for (var y = 1; y <= 6; y++) if (y !== x && sl.indexOf(y) < 0 && E.molOf(sl.concat([x, y]))) return true;
+    for (var y = 1; y <= maxSlot(); y++) if (y !== x && sl.indexOf(y) < 0 && E.molOf(sl.concat([x, y]))) return true;
     return false;
   }
   function soloOK(x) { var sl = S.fusion.slots; return sl.indexOf(x) < 0 && !!E.molOf(sl.concat([x])); }
   function partnersOf(x) { // empty slots y that make a real molecule together with x
     var sl = S.fusion.slots, out = [];
-    for (var y = 1; y <= 6; y++) if (y !== x && sl.indexOf(y) < 0 && E.molOf(sl.concat([x, y]))) out.push(y);
+    for (var y = 1; y <= maxSlot(); y++) if (y !== x && sl.indexOf(y) < 0 && E.molOf(sl.concat([x, y]))) out.push(y);
     return out;
   }
   function renderBoard() {
-    var sl = S.fusion.slots, full = sl.length === 7;
-    var key = sl.join(',') + '|' + sel.join(',') + '|' + E.inPaper(S, 'p5');
+    var sl = S.fusion.slots, full = sl.length >= 7, outer = E.outerOpen(S), BRx = outer ? BR * 0.6 : BR;
+    var key = sl.join(',') + '|' + sel.join(',') + '|' + E.inPaper(S, 'p5') + '|' + outer;
     var board = $('board');
     if (board._k === key) return;
     board._k = key;
     var out = [];
-    BZ.Art.boardCells(BR).forEach(function (c) {
+    BZ.Art.boardCells(BRx, outer ? 19 : 7).forEach(function (c) {
       var filled = sl.indexOf(c.slot) >= 0, s = sel.indexOf(c.slot) >= 0;
       var cls = 'cell' + (filled ? ' filled' : s ? ' sel' :
         sel.length === 1 ? (partnersOf(sel[0]).indexOf(c.slot) >= 0 ? ' partner' : '') :
@@ -1213,9 +1247,9 @@
         '<title>' + (filled ? 'Fused' : soloOK(c.slot) ? 'Can fuse on its own' : canAdd(c.slot) ? 'Needs a partner hexagon' : 'Empty slot ' + c.slot) + '</title></polygon>');
       if (!filled) out.push('<text class="slotno" x="' + c.c[0].toFixed(1) + '" y="' + c.c[1].toFixed(1) + '">' + (s ? '+' : '') + '</text>');
     });
-    out.push('<g class="mol">' + BZ.Art.molecule(sl, { R: BR }).inner + '</g>');
+    out.push('<g class="mol">' + BZ.Art.molecule(sl, { R: BRx }).inner + '</g>');
     if (!E.inPaper(S, 'p5')) BZ.Art.clar(sl).slots.forEach(function (k) { // [v4] Clar sextets drawn as circles
-      var c = BZ.Art.center(BZ.Art.slotHex(k), BR); out.push('<circle class="clar" cx="' + c[0].toFixed(1) + '" cy="' + c[1].toFixed(1) + '" r="' + (BR * 0.5).toFixed(1) + '"/>');
+      var c = BZ.Art.center(BZ.Art.slotHex(k), BRx); out.push('<circle class="clar" cx="' + c[0].toFixed(1) + '" cy="' + c[1].toFixed(1) + '" r="' + (BRx * 0.5).toFixed(1) + '"/>');
     });
     board.innerHTML = out.join('');
     toggleClass(board, 'coronene', full);
@@ -1231,7 +1265,9 @@
       'Each one past the first gives +' + Math.round(C.clarBps * 100) + '% bps' + (D.clar > 1 ? ': <b>+' + Math.round(C.clarBps * (D.clar - 1) * 100) + '%</b> now' : '') + '.</div>';
     h += '<div class="muted">You have <b>' + S.rings + '</b> spare ring' + (S.rings === 1 ? '' : 's') + '.' + (sl.length < 7 ? ' The next fusion costs ' + next + '.' : '') + '</div>';
     if (E.inPaper(S, 'p5')) h += '<div class="preview bad">Fusion is switched off during Paper 5.</div>';
-    else if (sl.length === 7) h += '<div class="preview ok">Coronene is complete. Your next ascend gives ' + E.crystalsOnAscend(S) + ' crystal' + (E.crystalsOnAscend(S) === 1 ? '' : 's') + '.</div>';
+    else if (sl.length === 19) h += '<div class="preview ok">Circumcoronene, C<sub>54</sub>H<sub>18</sub>, is complete. Your next ascend gives ' + E.crystalsOnAscend(S) + ' crystals.</div>';
+    else if (sl.length >= 7 && E.outerOpen(S) && !sel.length) h += '<div class="preview ok">' + (sl.length === 7 ? 'Coronene is complete. ' : '') + 'The outer ring is open: each outer hexagon costs ' + C.circum.ringCost + ' ring, and some spots need a partner so no carbon is left without a double bond. Your next ascend gives ' + E.crystalsOnAscend(S) + ' crystal' + (E.crystalsOnAscend(S) === 1 ? '' : 's') + '.</div>';
+    else if (sl.length === 7) h += '<div class="preview ok">Coronene is complete. Your next ascend gives ' + E.crystalsOnAscend(S) + ' crystal' + (E.crystalsOnAscend(S) === 1 ? '' : 's') + '.' + (S.lattice.circum ? '' : ' The Lattice node Circumcoronene opens 12 more hexagons around it.') + '</div>';
     else if (!sel.length) h += '<div class="preview">Tap an empty hexagon. <span class="key can"></span>Dashed ones fuse on their own; <span class="key pair"></span>dotted ones need a partner (a double fusion).</div>';
     else if (sel.length === 1 && !soloOK(sel[0])) {
       var ps = partnersOf(sel[0]), names = [];
@@ -1416,8 +1452,67 @@
     });
     box.innerHTML = h + '</div>';
   }
+  /* ---- [v4] NMR puzzles ---- */
+  function nmrSvg(iso, fam) {
+    var W = 300, Hh = 96, base = 76, sig = [];
+    iso.ar.forEach(function (n, i) { sig.push({ x: 40 + i * 26, n: n }); });
+    iso.me.forEach(function (n, i) { sig.push({ x: 220 + i * 22, n: n }); });
+    var mx = Math.max.apply(null, sig.map(function (q) { return q.n; }));
+    var out = ['<svg viewBox="0 0 ' + W + ' ' + Hh + '" class="nmr-svg" role="img" aria-label="Simplified spectrum"><line x1="8" y1="' + base + '" x2="292" y2="' + base + '" class="nmr-ax"/>'];
+    sig.forEach(function (q) { var h = 12 + 50 * q.n / mx; out.push('<line x1="' + q.x + '" y1="' + base + '" x2="' + q.x + '" y2="' + (base - h) + '" class="nmr-pk"/><text x="' + q.x + '" y="' + (base - h - 4) + '" class="nmr-t">' + q.n + 'H</text>'); });
+    out.push('<text x="80" y="92" class="nmr-t">ring H (left side)</text>');
+    if (iso.me.length) out.push('<text x="235" y="92" class="nmr-t">' + (fam.group === 'CH₃' ? 'CH₃ H' : '') + '</text>');
+    return out.join('') + '</svg>';
+  }
+  function renderNmr() {
+    var box = $('nmrBox'), on = E.nmrUnlocked(S);
+    box.hidden = !on; if (!on) return;
+    var wait = Math.max(0, Math.ceil(S.nmrNext - S.time));
+    var key = [S.nmr.fam, S.nmr.ans, wait > 0, Math.ceil(wait / 10), S.nmrSolved].join('|');
+    if (box._k === key) return; box._k = key;
+    var h = '<h3>' + ic('stats') + ' Spectrum puzzle</h3><p class="muted">A simplified ¹H NMR spectrum: one line for each kind of hydrogen, labelled with how many H it stands for. Hydrogens that symmetry swaps give the same line. Name the isomer for a ring shard. Solved: <b>' + S.nmrSolved + '</b>.</p>';
+    if (wait) h += '<div class="preview">The machine is cooling down: next sample in ' + BZ.fmtTime(wait) + '.</div>';
+    else if (!S.nmr.fam) h += '<button type="button" class="btn btn-primary" data-nmr="new">Run a sample</button>';
+    else {
+      var f = E.nmrFamily(S.nmr.fam), iso = f.isomers[S.nmr.ans];
+      h += '<p>This sample is ' + esc(f.name) + '. Which one?</p>' + nmrSvg(iso, f) + '<div class="nmr-opts">' +
+        f.isomers.map(function (x, i) { return '<button type="button" class="btn" data-nmr="' + i + '">' + esc(x.name) + '</button>'; }).join('') + '</div>';
+    }
+    box.innerHTML = h;
+  }
+  /* ---- [v4] heated reactions: hold to heat, keep the needle in the green window ---- */
+  function heatGame(id) {
+    var rx = E.rxDef(id), win = E.heatWindow(S), dur = C.heat.sec;
+    modal('Heat the ' + rx.name.toLowerCase(), '<p>Hold the button to heat, let go to cool. Keep the needle in the green band for ' + dur + ' seconds: the longer it stays there, the better your yield. Or just run it for a random yield.</p>' +
+      '<div class="heat"><div class="heat-band" style="left:' + (win[0] * 100) + '%;width:' + ((win[1] - win[0]) * 100) + '%"></div><div class="heat-needle" id="heatNeedle"></div></div>' +
+      '<div class="heat-info" id="heatInfo">Press and hold to start</div><button type="button" class="btn btn-primary heat-btn" id="heatBtn">Hold to heat</button>',
+      [{ label: 'Just run it', fn: function () { if (E.startReaction(S, id)) { sfx('buy'); afterPurchase(); } } }]);
+    var T = 0.2, v = 0, inWin = 0, total = 0, hold = false, started = false, last = 0, done = false, btn = $('heatBtn');
+    var down = function (e) { if (e) e.preventDefault(); hold = true; if (!started) { started = true; last = performance.now(); requestAnimationFrame(step); } };
+    var up = function () { hold = false; };
+    btn.addEventListener('pointerdown', down); btn.addEventListener('pointerup', up); btn.addEventListener('pointerleave', up); btn.addEventListener('pointercancel', up);
+    btn.addEventListener('keydown', function (e) { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) down(e); });
+    btn.addEventListener('keyup', function (e) { if (e.key === ' ' || e.key === 'Enter') up(); });
+    function step(now) {
+      if (done || $('modal').hidden || !$('heatNeedle')) return;
+      var dt = Math.min(0.05, (now - last) / 1000); last = now; total += dt;
+      v += (hold ? 1.6 : -1.3) * dt; v = Math.max(-0.9, Math.min(0.9, v)); T = Math.max(0, Math.min(1, T + v * dt));
+      if (T <= 0 || T >= 1) v = 0;
+      if (T >= win[0] && T <= win[1]) inWin += dt;
+      $('heatNeedle').style.left = (T * 100) + '%';
+      setText($('heatInfo'), 'In the band ' + Math.round(inWin / Math.max(total, 1e-9) * 100) + '% · ' + Math.max(0, Math.ceil(dur - total)) + 's left');
+      if (total >= dur) {
+        done = true;
+        var frac = inWin / dur, y = E.heatYield(S, frac);
+        closeModal();
+        if (E.startReaction(S, id, null, frac)) { toast(rx.name + ' heated', Math.round(frac * 100) + '% of the time in the band: yield ' + Math.round(y * 100) + '%.', frac > 0.7 ? 'gold' : ''); sfx('buy'); afterPurchase(); }
+        return;
+      }
+      requestAnimationFrame(step);
+    }
+  }
   function b2Lab(e) {
-    var t = e.target.closest('[data-dibase],[data-dirx],[data-dipos],[data-digo],[data-hkn],[data-hkq],[data-hkgo],[data-synth]');
+    var t = e.target.closest('[data-dibase],[data-dirx],[data-dipos],[data-digo],[data-hkn],[data-hkq],[data-hkgo],[data-synth],[data-nmr]');
     if (!t) return;
     var ds = t.dataset;
     if (ds.dibase) DI.base = ds.dibase; else if (ds.dirx) DI.rx = ds.dirx; else if (ds.dipos) DI.pos = ds.dipos;
@@ -1428,12 +1523,19 @@
     else if (ds.hkgo) {
       var h = E.tryRing(S, HK.n, HK.q);
       if (h && !h.wait) { hkLast = h; if (h.kind === 'aromatic' && h.isNew) { toast('Aromatic: ' + h.name, '+' + Math.round(C.huckel.foundBps * 100) + '% bps forever.', 'gold'); sfx('gold'); } else if (h.kind === 'anti') { toast('Antiaromatic!', h.name + ' falls apart. −' + Math.round(C.huckel.antiCut * 100) + '% bps for ' + C.huckel.antiSec + 's.', 'danger'); sfx('bad'); } afterPurchase(); }
+    } else if (ds.nmr) {
+      if (ds.nmr === 'new') E.nmrNew(S);
+      else {
+        var res = E.nmrAnswer(S, +ds.nmr);
+        if (res) { if (res.right) { toast('Right: ' + res.answer, res.ring ? 'Three shards: +1 ring!' : '+' + res.shards + ' ring shard' + (res.shards > 1 ? 's' : '') + '.', 'gold'); sfx('gold'); } else { toast('Not quite', 'It was ' + res.answer + '. Count the lines: each one is a set of H that symmetry swaps.', ''); } afterPurchase(); }
+      }
+      $('nmrBox')._k = '';
     } else if (ds.synth) {
       if (E.startSynth(S, ds.synth, Date.now())) { toast('Synthesis started: ' + E.synthDef(ds.synth).name, 'Ready in ' + E.synthDef(ds.synth).hours + ' h, even if you close the game.', ''); afterPurchase(); save(); }
     }
     $('disubBox')._k = $('huckelBox')._k = ''; renderLab();
   }
-  function renderLab() { renderBoard(); renderFusionSide(); renderRoute(); renderLattice(); renderBench(); renderDisub(); renderHuckel(); renderSynth(); setText($('rings2'), fmt(S.rings)); }
+  function renderLab() { renderBoard(); renderFusionSide(); renderRoute(); renderLattice(); renderBench(); renderDisub(); renderHuckel(); renderSynth(); renderNmr(); setText($('rings2'), fmt(S.rings)); }
   function labAction(e) {
     var t = e.target.closest('[data-slot],[data-act],[data-node],[data-rx]');
     if (!t) return;
@@ -1457,7 +1559,7 @@
     } else if (t.dataset.node) {
       if (E.buyNode(S, t.dataset.node)) { sfx('buy'); toast('Lattice: ' + E.nodeDef(t.dataset.node).name, E.nodeDef(t.dataset.node).desc, 'gold'); afterPurchase(); }
     } else if (t.dataset.rx) {
-      if (E.startReaction(S, t.dataset.rx)) { sfx('buy'); flash(rxRows[t.dataset.rx].row); afterPurchase(); }
+      if (E.canReact(S, t.dataset.rx)) heatGame(t.dataset.rx); // [v4] heat it yourself, or just run it
     }
   }
 
@@ -1519,7 +1621,15 @@
 
   /* ---- Notebook ---- */
   var newPages = {};
+  // [v4] chapter XII asks for a choice
+  function renderChoice() {
+    var box = $('choiceBox'), show = !!S.story.c12p1 && !S.choice;
+    box.hidden = !show; if (!show) return;
+    setHTML(box, '<b>The machines are waiting for your answer.</b><p class="muted">Help them build a sheet that never ends, or shut them down? This picks the last page of chapter XII. It changes nothing else.</p>' +
+      '<div class="choice-btns"><button type="button" class="btn btn-primary" data-choice="help">Help them</button><button type="button" class="btn" data-choice="shut">Shut them down</button></div>');
+  }
   function renderNotes() {
+    renderChoice();
     var got = 0, total = 0;
     BZ.STORY.forEach(function (ch) { ch.pages.forEach(function (p) { total++; if (S.story[p.id]) got++; }); });
     var key = got + '|' + Object.keys(newPages).join(',');
@@ -1678,12 +1788,20 @@
     });
     document.querySelectorAll('.tab-body').forEach(function (b) { b.hidden = b.id !== 'tab-' + name; });
     render(true);
+    // [v4] phone: tabs sit at the bottom, so bring the panel up if it is off screen
+    if (window.matchMedia && window.matchMedia('(max-width: 820px)').matches) {
+      var sp = document.querySelector('.side-panel'), r = sp.getBoundingClientRect(), topH = 56;
+      if (r.top > window.innerHeight * 0.6 || r.top < topH - 4) window.scrollTo({ top: window.scrollY + r.top - topH, behavior: S.settings.reduceMotion ? 'auto' : 'smooth' });
+    }
   }
 
   function applySettings() {
     BZ.fmt.notation = S.settings.notation;
     $('setNotation').value = S.settings.notation;
     $('setAutoLite').checked = S.settings.autoLite !== false;
+    $('setHaptics').checked = !!S.settings.haptics;
+    $('setColorSafe').checked = !!S.settings.colorSafe;
+    toggleClass(document.body, 'color-safe', !!S.settings.colorSafe);
     $('setParticles').checked = S.settings.particles;
     $('setSound').checked = S.settings.sound;
     $('setMotion').checked = S.settings.reduceMotion;
@@ -1791,6 +1909,14 @@
     $('setNotation').addEventListener('change', function (e) { S.settings.notation = e.target.value; applySettings(); render(true); });
     $('setAutoLite').addEventListener('change', function (e) { S.settings.autoLite = e.target.checked; if (!e.target.checked) setLite(false); });
     $('loadoutBar').addEventListener('click', loadoutAction);
+    $('choiceBox').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-choice]'); if (!b) return;
+      var c = b.dataset.choice;
+      modal(c === 'help' ? 'Help the machines?' : 'Shut the machines down?', '<p>This choice is final and picks the last page of chapter XII.</p>',
+        [{ label: 'Cancel' }, { label: c === 'help' ? 'Help them' : 'Shut them down', cls: 'btn-primary', fn: function () { if (E.makeChoice(S, c)) { checkAch(); render(true); save(); } } }]);
+    });
+    $('setHaptics').addEventListener('change', function (e) { S.settings.haptics = e.target.checked; buzz(20); });
+    $('setColorSafe').addEventListener('change', function (e) { S.settings.colorSafe = e.target.checked; applySettings(); });
     $('undoBtn').addEventListener('click', doUndo);
     $('saveHistory').addEventListener('click', function (e) { var b = e.target.closest('[data-hist]'); if (b) restoreHistory(+b.dataset.hist); });
     $('setParticles').addEventListener('change', function (e) { S.settings.particles = e.target.checked; });

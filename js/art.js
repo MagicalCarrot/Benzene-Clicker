@@ -68,7 +68,13 @@
   /* ---------------- molecule geometry ---------------- */
   var S3 = Math.sqrt(3);
   var DIRS = [[1, 0], [1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1]]; // board slots 1..6
-  function slotHex(i) { return i === 0 ? [0, 0] : DIRS[i - 1]; }
+  // [v4] slots 7..18: the outer ring of the 19-hexagon board (circumcoronene), corner and edge positions in turn
+  var OUTER = [];
+  for (var di = 0; di < 6; di++) {
+    var d0 = DIRS[di], d1 = DIRS[(di + 1) % 6];
+    OUTER.push([2 * d0[0], 2 * d0[1]], [d0[0] + d1[0], d0[1] + d1[1]]);
+  }
+  function slotHex(i) { return i === 0 ? [0, 0] : i <= 6 ? DIRS[i - 1] : OUTER[i - 7]; }
   function center(h, R) { return [R * S3 * (h[0] + h[1] / 2), R * 1.5 * h[1]]; }
   function hexVerts(h, R) {
     var c = center(h, R), out = [];
@@ -92,20 +98,24 @@
         V[a][b] = V[b][a] = true;
       }
     });
-    // perfect matchings by backtracking (at most 24 atoms)
+    // Kekulé structures: one perfect matching (augmenting paths, fast for any size), and a second one made by
+    // flipping a ring whose three double bonds alternate (the other resonance structure)
     var verts = Object.keys(V).sort(), res = [];
-    (function rec(un, cur) {
-      if (res.length >= 2) return;
-      var v = null; for (var i = 0; i < verts.length; i++) if (un[verts[i]]) { v = verts[i]; break; }
-      if (v === null) { res.push(cur.slice()); return; }
-      var nb = Object.keys(V[v]).sort();
-      for (var j = 0; j < nb.length && res.length < 2; j++) {
-        var w = nb[j]; if (!un[w]) continue;
-        un[v] = un[w] = false; cur.push(v < w ? v + '|' + w : w + '|' + v);
-        rec(un, cur);
-        cur.pop(); un[v] = un[w] = true;
+    var mt = perfectMatching(V, verts);
+    if (mt) {
+      var m1 = {}; verts.forEach(function (v) { var w = mt[v]; if (v < w) m1[v + '|' + w] = true; });
+      res.push(Object.keys(m1).sort());
+      var ringsK = hexes.map(function (h) { return hexVerts(h, R).map(key); });
+      for (var ri = 0; ri < ringsK.length; ri++) {
+        var rk = ringsK[ri], e = []; for (var q = 0; q < 6; q++) { var a1 = rk[q], b1 = rk[(q + 1) % 6]; e.push(a1 < b1 ? a1 + '|' + b1 : b1 + '|' + a1); }
+        var par = [0, 1].filter(function (o) { return m1[e[o]] && m1[e[o + 2]] && m1[e[o + 4]]; });
+        if (par.length) {
+          var m2 = Object.assign({}, m1), o2 = par[0];
+          [0, 2, 4].forEach(function (z) { delete m2[e[o2 + z]]; m2[e[(o2 + z + 1) % 6]] = true; });
+          res.push(Object.keys(m2).sort()); break;
+        }
       }
-    })(verts.reduce(function (o, v) { o[v] = true; return o; }, {}), []);
+    }
     var H = {};
     verts.forEach(function (v) {
       var nb = Object.keys(V[v]);
@@ -117,38 +127,49 @@
     return (cache[ck] = { V: V, pos: pos, E: E, H: H, kekule: res, R: R });
   }
 
+  // perfect matching of a benzenoid graph (always bipartite): Kuhn's augmenting paths. Returns partner map or null.
+  function perfectMatching(V, verts, skip) {
+    var col = {}, left = [];
+    verts.forEach(function (s0) {
+      if (skip && skip[s0] || s0 in col) return;
+      col[s0] = 0; var st = [s0];
+      while (st.length) { var v = st.pop(); for (var w in V[v]) if (!(skip && skip[w]) && !(w in col)) { col[w] = 1 - col[v]; st.push(w); } }
+    });
+    var free = verts.filter(function (v) { return !(skip && skip[v]); });
+    if (free.length % 2) return null;
+    free.forEach(function (v) { if (col[v] === 0) left.push(v); });
+    if (left.length * 2 !== free.length) return null;
+    var mate = {};
+    function aug(v, seen) {
+      for (var w in V[v]) {
+        if (skip && skip[w] || seen[w]) continue;
+        seen[w] = true;
+        if (!(w in mate) || aug(mate[w], seen)) { mate[w] = v; mate[v] = w; return true; }
+      }
+      return false;
+    }
+    for (var i = 0; i < left.length; i++) if (!aug(left[i], {})) return null;
+    return mate;
+  }
   // [v4] Clar sextets: the most rings you can circle (no two sharing a carbon) so that the carbons left over
   // still pair up into double bonds (a perfect matching). Returns { count, slots } for the best choice.
   var clarCache = {};
   function clar(slots) {
     var ck = slots.slice().sort().join();
     if (clarCache[ck]) return clarCache[ck];
-    var g = geometry(slots, 30), verts = Object.keys(g.V);
+    var g = geometry(slots, 30), verts = Object.keys(g.V), n = slots.length;
     var ringV = slots.map(function (sl) { return hexVerts(slotHex(sl), 30).map(key); });
-    function matchable(free) {
-      var v = null; for (var i = 0; i < verts.length; i++) if (free[verts[i]]) { v = verts[i]; break; }
-      if (v === null) return true;
-      var nb = Object.keys(g.V[v]);
-      for (var j = 0; j < nb.length; j++) {
-        var w = nb[j]; if (!free[w]) continue;
-        free[v] = free[w] = false;
-        var ok = matchable(free);
-        free[v] = free[w] = true;
-        if (ok) return true;
+    var best = { count: 0, slots: [] }, used = {}, pick = [];
+    (function rec(i) {
+      if (pick.length + (n - i) <= best.count) return;            // cannot beat the best any more
+      if (i === n) { if (pick.length > best.count && perfectMatching(g.V, verts, used)) best = { count: pick.length, slots: pick.slice() }; return; }
+      if (ringV[i].every(function (v) { return !used[v]; })) {    // circle ring i
+        ringV[i].forEach(function (v) { used[v] = true; }); pick.push(slots[i]);
+        if (perfectMatching(g.V, verts, used)) rec(i + 1);          // only if the rest can still pair up
+        pick.pop(); ringV[i].forEach(function (v) { delete used[v]; });
       }
-      return false;
-    }
-    var best = { count: 0, slots: [] }, n = slots.length;
-    for (var m = 1; m < (1 << n); m++) {
-      var pick = [], used = {}, clash = false;
-      for (var i = 0; i < n && !clash; i++) if (m & (1 << i)) {
-        pick.push(slots[i]);
-        ringV[i].forEach(function (v) { if (used[v]) clash = true; used[v] = true; });
-      }
-      if (clash || pick.length <= best.count) continue;
-      var free = {}; verts.forEach(function (v) { if (!used[v]) free[v] = true; });
-      if (matchable(free)) best = { count: pick.length, slots: pick };
-    }
+      rec(i + 1);
+    })(0);
     return (clarCache[ck] = best);
   }
 
@@ -251,9 +272,9 @@
   }
 
   // The fusion board: seven hexagon slots, filled ones drawn as the molecule.
-  function boardCells(R) {
+  function boardCells(R, n) {
     var out = [];
-    for (var i = 0; i <= 6; i++) out.push({ slot: i, c: center(slotHex(i), R), pts: hexVerts(slotHex(i), R) });
+    for (var i = 0; i < (n || 7); i++) out.push({ slot: i, c: center(slotHex(i), R), pts: hexVerts(slotHex(i), R) });
     return out;
   }
 

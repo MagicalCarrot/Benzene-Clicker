@@ -155,6 +155,14 @@
       streak20: function () { var s = S(); s.streak = 20; if (s.streakBest < 20) s.streakBest = 20; done('Streak set to 20 (clicks x2 until you miss).'); },
       takeover: function () { var s = S(); s.takeover = { active: true, stolen: s.benzene * 0.1, start: s.time, last: s.time, cut: 0 }; s.benzene *= 0.9; done('Takeover started: sparks appear every 2.5 s.'); },
       products: function () { var s = S(); ['toluene', 'nitro', 'chloro', 'sulfonic'].forEach(function (p) { s.bench.active[p] = { until: s.time + 600, y: 0.8 }; }); if (!s.prestigeTotal) s.prestigeTotal = 1; done('Four bench products active for 10 min.'); },
+      // [v4 batch 3]
+      circum: function () { var s = S(); s.lattice.circum = true; s.fusion.slots = [0, 1, 2, 3, 4, 5, 6]; s.rings += 12; s.ringsTotal += 12; done('Coronene built, Circumcoronene node on, +12 rings: fill the outer ring on the Lab board.'); },
+      circumFull: function () { var s = S(); s.lattice.circum = true; s.fusion.slots = []; for (var i = 0; i < 19; i++) s.fusion.slots.push(i); done('Circumcoronene built (19 rings).'); },
+      modNext: function () { var s = S(); var ch = E.modChoices(s); s.mod = ch[(ch.indexOf(s.mod) + 1) % ch.length]; done('Ascension rule: ' + E.modDef(s.mod).name + '.'); },
+      modOff: function () { S().mod = ''; done('No ascension rule.'); },
+      nmrNow: function () { var s = S(); s.nmrNext = s.time; s.nmr = { fam: '', ans: -1 }; if (!s.prestigeTotal) s.prestigeTotal = 1; done('Spectrum machine ready.'); },
+      nmr10: function () { S().nmrSolved += 10; done('+10 spectra solved.'); },
+      choiceReset: function () { var s = S(); s.choice = ''; delete s.story.c12p2; delete s.story.c12p3; s.story.c12p1 = true; done('Chapter XII choice is open again (Notes tab).'); },
       backup: function () {
         try { localStorage.setItem(BACKUP, E.serialize(S())); G.toast('Debug', 'Backup saved in this browser.', ''); } catch (e) { G.toast('Debug', 'Could not save the backup.', 'danger'); }
         readout();
@@ -253,6 +261,11 @@
       '<button type="button" data-act="products">Bench products now</button><button type="button" data-act="synthNow">Finish synthesis</button>' +
       '<button type="button" data-act="cardsAll">All chemist cards</button><button type="button" data-act="aroAll">All aromatic rings</button>' +
       '<button type="button" data-act="streak20">Streak 20</button><button type="button" data-act="takeover">Start takeover</button></div></section>' +
+      '<section><h4>v4 batch 3: endgame</h4><div class="dbg-grid">' +
+      '<button type="button" data-act="circum">Open the outer ring</button><button type="button" data-act="circumFull">Build circumcoronene</button>' +
+      '<button type="button" data-act="modNext">Cycle ascension rule</button><button type="button" data-act="modOff">Clear rule</button>' +
+      '<button type="button" data-act="nmrNow">Spectrum ready now</button><button type="button" data-act="nmr10">+10 spectra solved</button>' +
+      '<button type="button" data-act="choiceReset">Reopen chapter XII choice</button></div></section>' +
       '<section><h4>Balance lab</h4><p class="dbg-note">A bot plays one ascension from a fresh save: clicks, smart-buys, prestiges at once, fuses rings. Your save is not touched.</p>' +
       '<div class="dbg-line"><span>Clicks per second</span><input id="dbgCps" value="5" inputmode="numeric" style="max-width:60px"><button type="button" data-act="sim">Run</button></div>' +
       '<div id="dbgSim"></div></section>' +

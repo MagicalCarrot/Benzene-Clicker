@@ -102,6 +102,30 @@
       { id: 'c9p3', when: function (s) { return s.crystalsTotal >= 3; }, title: 'A truce, properly',
         text: 'Third crystal. The machines stopped mid-takeover and just watched it form.\n\nThen they went back to their corner and started stacking crates for me. I think I won. I think they wanted me to.' }
     ] },
+    { id: 'ch10', title: 'X · Beyond coronene', bonus: true, pages: [
+      { id: 'c10p1', when: function (s) { return !!(s.lattice && s.lattice.circum); }, title: 'More board',
+        text: 'Spent ten crystals and the fusion board grew. Twelve new hexagons around the seven I already had.\n\nThe machines leaned in. One of them drew a bigger ring on the whiteboard: C54H18.' },
+      { id: 'c10p2', when: function (s) { return size(s) >= 13; }, title: 'Halfway round',
+        text: 'Six rings past coronene. Some spots only take two rings at once, or the molecule ends up with a lonely electron and falls apart.\n\nDaniel calls it Kekulé bookkeeping. I call it a puzzle.' },
+      { id: 'c10p3', when: function (s) { return size(s) >= 19; }, title: 'Circumcoronene',
+        text: 'Nineteen rings. Fifty-four carbons, eighteen hydrogens, one flat sheet.\n\nThe machines are completely silent. They are not watching the molecule. They are watching me.' }
+    ] },
+    { id: 'ch11', title: 'XI · Spectra', bonus: true, pages: [
+      { id: 'c11p1', when: function (s) { return s.nmrSolved >= 1; }, title: 'Lines on a screen',
+        text: 'The NMR machine gives one line for each kind of hydrogen. Para-xylene: one line for the ring, one for the methyls. Everything else is symmetry.\n\nBilly says it is just a barcode. He is not wrong.' },
+      { id: 'c11p2', when: function (s) { return s.nmrSolved >= 5; }, title: 'Reading isomers',
+        text: 'Five spectra right. I can tell ortho from meta from para by counting lines now.\n\nThe machines left a printout on my desk with a question mark on it. Their own sample.' },
+      { id: 'c11p3', when: function (s) { return s.nmrSolved >= 15; }, title: 'Their sample',
+        text: 'Ran the machines\u2019 sample. One single line. Perfectly symmetric.\n\nIt is a ring so big that every hydrogen looks the same. They are building something.' }
+    ] },
+    { id: 'ch12', title: 'XII · The choice', bonus: false, pages: [
+      { id: 'c12p1', when: function (s) { return s.ascends >= 1 && (size(s) >= 19 || s.nmrSolved >= 10); }, title: 'The request',
+        text: 'The machines asked me, in crates spelling out letters on the floor, for one thing: help us build a sheet that never ends.\n\nDaniel says shut them down while we still can. Billy says it is a business opportunity.\n\nI have to decide.' },
+      { id: 'c12p2', when: function (s) { return s.choice === 'help'; }, title: 'Graphene, together',
+        text: 'I said yes. We worked through the night, ring after ring, and by morning the bench was covered in a grey sheet one atom thick.\n\nThe machines stopped stealing. They just make benzene now, and leave the best bottles on my desk.' },
+      { id: 'c12p3', when: function (s) { return s.choice === 'shut'; }, title: 'Lights out',
+        text: 'I pulled the plug. The hum stopped, the crates stopped moving, and the lab was quiet for the first time since Practical 3.\n\nIn the morning there was one small benzene ring on my desk that I did not put there.' }
+    ] },
     { id: 'epi', title: 'Epilogue · Graphene', bonus: false, pages: [
       { id: 'e1', when: function (s) { return nLattice(s) >= 3; }, title: 'Lattice',
         text: 'Crystals grow into a lattice if you let them. Each node remembers something from the last ascension.' },

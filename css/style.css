@@ -649,3 +649,48 @@ body.reduce-motion *, body.reduce-motion *::before { animation-duration: .001s !
 .reduce-motion .beat-ring.on, .reduce-motion .spark { animation: none; }
 @media (prefers-reduced-motion: reduce) { .beat-ring.on, .spark { animation: none; } }
 @media (max-width: 420px) { .di-pick { grid-template-columns: 1fr; } .di-ring { justify-self: center; } }
+
+/* ---------- [v4] Batch 3 ---------- */
+.mods { margin-top: 12px; display: grid; gap: 6px; }
+.mods > b { font-size: 14px; }
+.mod { display: flex; gap: 10px; align-items: flex-start; padding: 9px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel2); cursor: pointer; }
+.mod:has(input:checked) { border-color: #7bd88f88; box-shadow: 0 0 0 1px #7bd88f55 inset; }
+.mod input { margin-top: 3px; accent-color: var(--bamboo); }
+.mod small { display: block; color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+.mod .ic { width: 15px; height: 15px; color: var(--bamboo); vertical-align: -2px; }
+.buff-rule { border-color: #7bd88f66 !important; }
+.nmr-svg { width: 100%; max-width: 360px; display: block; margin: 6px 0 8px; background: var(--bg2); border-radius: 10px; }
+.nmr-ax { stroke: var(--muted); stroke-width: 1.2; }
+.nmr-pk { stroke: var(--accent); stroke-width: 3; stroke-linecap: round; }
+.nmr-t { fill: var(--muted); font-size: 10.5px; text-anchor: middle; font-family: var(--font-num); }
+.nmr-opts { display: flex; flex-wrap: wrap; gap: 6px; }
+.heat { position: relative; height: 26px; margin: 14px 0 6px; border-radius: 99px; background: linear-gradient(90deg, #2a6fd6, #c9b35a 55%, #e0485a); overflow: hidden; }
+.heat-band { position: absolute; top: 0; bottom: 0; background: #7bd88f66; border-left: 2px solid #b9f5c6; border-right: 2px solid #b9f5c6; }
+.heat-needle { position: absolute; top: -2px; bottom: -2px; width: 4px; margin-left: -2px; background: #fff; box-shadow: 0 0 8px #fff; left: 20%; }
+.heat-info { font-family: var(--font-num); color: var(--muted); margin-bottom: 10px; font-size: 14px; }
+.heat-btn { width: 100%; min-height: 54px; font-size: 16px; touch-action: none; user-select: none; -webkit-user-select: none; }
+.lab-wall { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 10px; margin: 0 0 10px; border-radius: 12px; background: linear-gradient(180deg, #16203b, #121a31); border: 1px solid var(--line); }
+.lab-wall[hidden] { display: none; }
+.wall-item { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 8px; background: #0f1730; color: var(--accent); }
+.wall-item svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.wall-more { margin-left: auto; color: var(--muted); font-size: 12px; font-family: var(--font-num); }
+.choice-box { border: 1px solid #ffcc4d66; background: #2a2412; border-radius: 12px; padding: 12px; margin-bottom: 12px; }
+.choice-box[hidden] { display: none; }
+.choice-box p { margin: 6px 0 10px; }
+.choice-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+/* colour-safe: swap the red/green pairs for blue/orange */
+body.color-safe { --bamboo: #5fb4ff; --danger: #ff9f1c; }
+body.color-safe .btn-bamboo:not(:disabled) { background: linear-gradient(180deg, #3a8fe0, #2869b8); border-color: #8cc4ff88; }
+body.color-safe .btn-danger { background: linear-gradient(180deg, #f08a24, #c76a10); border-color: #ffc27a; }
+body.color-safe .heat { background: linear-gradient(90deg, #2a6fd6, #d9d9d9 55%, #ff9f1c); }
+body.color-safe .heat-band { background: #ffffff55; border-color: #fff; }
+/* phone: tabs move to the bottom edge, in thumb reach */
+@media (max-width: 820px) {
+  body { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+  .side-panel .tabs { position: fixed; top: auto; bottom: 0; left: 0; right: 0; z-index: 40; border-bottom: 0; border-top: 1px solid var(--line);
+    padding: 4px 4px calc(4px + env(safe-area-inset-bottom)); background: rgba(15, 23, 48, .96); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+  .side-panel .tab { min-width: 58px; padding: 6px 4px; }
+  .mini-click { bottom: calc(76px + env(safe-area-inset-bottom)); }
+  .undo-pill { bottom: calc(78px + env(safe-area-inset-bottom)); }
+  .toasts { bottom: calc(160px + env(safe-area-inset-bottom)); }
+}
