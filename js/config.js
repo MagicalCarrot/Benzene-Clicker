@@ -155,7 +155,16 @@
     latticeTier2At: 5, annealBps: 0.05, seedRings: 3,
     // [v5 batch 3] circumcircumcoronene and the graphene sheet (third reset layer)
     circum2: { crystals: 3 },
-    tile: { need: 37, mult: 2, crystals: 3, minAsc: 5, goalBack: 2 },   // needs 5 ascensions since the last tile; resets the Lattice, crystals and pandas; bps x2 per tile; goals keep their level minus 2 ascensions
+    // [v5 batch 3] seasonal skins: lunar festival days (checked with lunardate in tests/chem_check.py), then whole months
+    seasons: [
+      { id: 'lny', name: 'Lunar New Year', days: ['2027-02-06', '2028-01-26', '2029-02-13'], before: 2, after: 14 },
+      { id: 'moon', name: 'Mid-Autumn', days: ['2027-09-15', '2028-10-03', '2029-09-22'], before: 3, after: 3 },
+      { id: 'kekule', name: 'Kekulé\'s dream (December)', month: 12 },
+      { id: 'dse', name: 'DSE season (April)', month: 4 }
+    ],
+    tile: { need: 37, mult: 2, crystals: 3, minAsc: 5, goalBack: 2,
+      // where each tile goes (in tile steps); chosen so every sheet along the way has a Kekulé structure (an even, closed-shell sheet), checked in tests/chem_check.py
+      order: [[0,0],[1,0],[-1,1],[0,1],[0,-1],[-1,0],[1,-1],[2,0],[1,1],[-2,2],[-1,2],[0,2],[-2,1],[0,-2],[-1,-1],[-2,0],[1,-2],[2,-1],[2,-2],[3,0],[2,1],[1,2],[-3,3],[-2,3],[-1,3],[0,3],[-3,2],[-3,1],[0,-3],[-1,-2],[-2,-1],[-3,0],[1,-3],[2,-3],[3,-1],[3,-2],[3,-3]] },   // needs 5 ascensions since the last tile; resets the Lattice, crystals and pandas; bps x2 per tile; goals keep their level minus 2 ascensions
     /* ================= v4 Batch 3 ================= */
     // circumcoronene: outer ring of the board, 1 ring per hexagon; past coronene the bonus grows linearly: 16 x (C / 24)
     circum: { ringCost: 1, crystals: 2 },

@@ -172,6 +172,46 @@ const SIZES = [
     const nm = await page.$$eval('.mod', x => x.length); if (nm !== 4) problems.push(size.name + `: ascend shows ${nm} rule rows, want 4`);
     await shot(page, size.name + '-9-ascend-rules');
     await page.evaluate(() => document.querySelector('#modalActions button').click());
+    // [v5 batch 3] the third ring, a graphene tile, bulk prestige, the December skin and the language switch
+    await page.evaluate(() => { const s = BZ.debug.state(); s.paper = {}; s.lattice.circum = true; s.lattice.circum2 = true; s.fusion.slots = Array.from({ length: 37 }, (_, i) => i); s.fusion.aza = [];
+      s.ascLayer = 5; s.prestigeAsc = 3; s.settings.labSub = 'fusion'; BZ.debug.refresh(); const b = document.querySelector('.tab[data-tab="lab"]'); b.hidden = false; b.click(); });
+    await page.waitForTimeout(400);
+    const b37 = await page.evaluate(() => ({ cells: document.querySelectorAll('#board polygon.cell').length, filled: document.querySelectorAll('#board polygon.cell.filled').length,
+      side: document.getElementById('fusionSide').textContent, tile: !document.getElementById('tileBtn').disabled, row: !document.getElementById('tileRow').hidden }));
+    console.log(size.name + ' third ring: ' + JSON.stringify({ cells: b37.cells, filled: b37.filled, tile: b37.tile, row: b37.row }));
+    if (b37.cells !== 37 || b37.filled !== 37) problems.push(size.name + ': board shows ' + b37.cells + ' cells / ' + b37.filled + ' filled, want 37');
+    if (!/Circumcircumcoronene/.test(b37.side)) problems.push(size.name + ': fusion side does not name circumcircumcoronene');
+    if (!b37.tile || !b37.row) problems.push(size.name + ': Lay tile button is not ready');
+    { const bb2 = await page.$('#board'); await bb2.scrollIntoViewIfNeeded(); const box = await bb2.boundingBox(); const jpg = await page.screenshot({ type: 'jpeg', quality: 50, clip: box }); console.log('SHOT-BEGIN ' + size.name + '-14-third-ring\n' + jpg.toString('base64') + '\nSHOT-END'); }
+    await page.evaluate(() => document.getElementById('tileBtn').click());
+    await page.waitForSelector('#modal:not([hidden])');
+    await shot(page, size.name + '-15-tile-confirm');
+    await page.evaluate(() => { const b = document.querySelectorAll('#modalActions button'); b[b.length - 1].click(); });
+    const tl = await page.evaluate(() => { const s = BZ.debug.state(); return { tiles: s.tiles, slots: s.fusion.slots.length, asc: s.ascLayer }; });
+    if (tl.tiles !== 1 || tl.slots !== 19 || tl.asc !== 0) problems.push(size.name + ': laying a tile gave ' + JSON.stringify(tl));
+    await page.evaluate(() => { const s = BZ.debug.state(), E = BZ.Engine; s.prestigeAsc = 0; s.runEarned = E.prestigeReq(s) * Math.pow(BZ.CONFIG.prestigeGrowth, 3) * 1.01; BZ.debug.refresh(); });
+    await page.waitForTimeout(400);
+    const bulkTxt = await page.evaluate(() => { const b = document.getElementById('bulkBtn'); return b.hidden ? '' : b.textContent.trim(); });
+    if (bulkTxt !== 'Take all 4') problems.push(size.name + ': bulk button reads "' + bulkTxt + '", want "Take all 4"');
+    else { await page.evaluate(() => document.getElementById('bulkBtn').click()); await page.waitForSelector('#modal:not([hidden])');
+      await page.evaluate(() => { const b = document.querySelectorAll('#modalActions button'); b[b.length - 1].click(); });
+      const pa = await page.evaluate(() => BZ.debug.state().prestigeAsc); if (pa !== 4) problems.push(size.name + ': bulk prestige left prestigeAsc at ' + pa); }
+    await page.evaluate(() => { const s = BZ.debug.state(); s.items.cursor = 30; s.settings.compact = false; s.settings.season = 'kekule'; BZ.debug.replace(s); document.querySelector('.tab[data-tab="store"]').click(); });
+    await page.waitForTimeout(600);
+    const sea = await page.evaluate(() => ({ cls: document.body.classList.contains('season-kekule'), snake: !!document.querySelector('.snake') }));
+    if (!sea.cls || !sea.snake) problems.push(size.name + ': December skin missing ' + JSON.stringify(sea));
+    { const row = await page.$('.scene-svg'); if (row) { await row.scrollIntoViewIfNeeded(); const box = await row.boundingBox(); const jpg = await page.screenshot({ type: 'jpeg', quality: 50, clip: box }); console.log('SHOT-BEGIN ' + size.name + '-16-snake\n' + jpg.toString('base64') + '\nSHOT-END'); } }
+    for (const [lang, want] of [['ja', 'プレステージ'], ['zh', '轉生']]) {
+      await page.evaluate(l => { const sel = document.getElementById('setLang'); sel.value = l; sel.dispatchEvent(new Event('change')); }, lang);
+      await page.waitForTimeout(300);
+      const txt = await page.evaluate(() => ({ btn: document.getElementById('prestigeBtn').textContent.trim(), lang: document.documentElement.lang, store: document.querySelector('.tab[data-tab="store"]').textContent.trim() }));
+      console.log(size.name + ' ' + lang + ': ' + JSON.stringify(txt));
+      if (txt.btn !== want) problems.push(size.name + ': ' + lang + ' prestige button reads ' + txt.btn);
+      await shot(page, size.name + '-17-lang-' + lang);
+    }
+    await page.evaluate(() => { const sel = document.getElementById('setLang'); sel.value = 'en'; sel.dispatchEvent(new Event('change')); const s = BZ.debug.state(); s.settings.season = 'auto'; BZ.debug.replace(s); });
+    await page.waitForTimeout(300);
+    if (await page.evaluate(() => document.getElementById('prestigeBtn').textContent.trim()) !== 'Prestige') problems.push(size.name + ': switching back to English failed');
     // phone: tabs sit on the bottom edge
     if (size.name === 'phone') {
       const tb = await page.evaluate(() => { const r = document.querySelector('.side-panel .tabs').getBoundingClientRect(); return { top: r.top, bottom: r.bottom, vh: innerHeight, pos: getComputedStyle(document.querySelector('.side-panel .tabs')).position }; });

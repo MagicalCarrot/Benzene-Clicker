@@ -55,7 +55,7 @@
       ascLayer: 0, ascCarry: 0, tiles: 0, bulkPrestiges: 0,
       settings: { buyAmt: 1, notation: 'short', particles: true, sound: false, skeletal: false, spin: false, compact: false, theme: 'lab', orbit: false,
         reduceMotion: !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches), confirmReset: true, autoLite: true, haptics: false, colorSafe: false,
-        labSub: 'fusion', miniLeft: false, dye: '' }  // [v5] Lab section shown, phone clicker button on the left
+        labSub: 'fusion', miniLeft: false, dye: '', season: 'auto', lang: 'en' }  // [v5] Lab section shown, phone clicker button on the left
     };
   }
 
@@ -1123,20 +1123,20 @@
     resetRun(s); s.items = {};
     return true;
   }
-  // the sheet you have built: t tiles of C96H24 joined edge to edge, counted on the hexagon grid (H/C falls toward 0)
+  // the sheet you have built: t tiles of C96H24 joined edge to edge, counted on the hexagon grid (H/C falls toward 0).
+  // The sheet holds up to 37 tiles; more tiles still multiply bps.
   var SHEET = {};
   function sheetFormula(t) {
     if (!(t > 0)) return { tiles: 0, C: 0, H: 0 };
     if (SHEET[t]) return SHEET[t];
-    var n = 4, a = [n, n - 1], b = [-(n - 1), 2 * n - 1], shifts = [], cells = {}, V = {};
-    for (var r = 0; shifts.length < t; r++) for (var i = -r; i <= r && shifts.length < t; i++) for (var j = -r; j <= r && shifts.length < t; j++)
-      if (Math.max(Math.abs(i), Math.abs(j), Math.abs(i + j)) === r) shifts.push([i * a[0] + j * b[0], i * a[1] + j * b[1]]);
+    var n = 4, a = [n, n - 1], b = [-(n - 1), 2 * n - 1], cells = {}, V = {}, tt = Math.min(t, C.tile.order.length);
+    var shifts = C.tile.order.slice(0, tt).map(function (p) { return [p[0] * a[0] + p[1] * b[0], p[0] * a[1] + p[1] * b[1]]; });
     shifts.forEach(function (sh) { for (var q = -n + 1; q < n; q++) for (var rr = -n + 1; rr < n; rr++) if (Math.abs(q + rr) <= n - 1) cells[(q + sh[0]) + ',' + (rr + sh[1])] = [q + sh[0], rr + sh[1]]; });
     Object.keys(cells).forEach(function (k) { BZ.Art.hexVerts(cells[k], 10).forEach(function (p, ix, arr) {
       var key = Math.round(p[0] * 10) + ',' + Math.round(p[1] * 10); V[key] = V[key] || {};
       [arr[(ix + 1) % 6], arr[(ix + 5) % 6]].forEach(function (q2) { V[key][Math.round(q2[0] * 10) + ',' + Math.round(q2[1] * 10)] = 1; }); }); });
     var Cn = Object.keys(V).length, Hn = Object.keys(V).filter(function (k) { return Object.keys(V[k]).length === 2; }).length;
-    return (SHEET[t] = { tiles: t, C: Cn, H: Hn, cells: Object.keys(cells).length });
+    return (SHEET[t] = { tiles: tt, C: Cn, H: Hn, cells: Object.keys(cells).length });
   }
   // bulk prestige (after the first tile): when this run already passes k goals in a row, take all k at once
   function bulkCount(s) {
@@ -1157,6 +1157,19 @@
     eyes += prestige(s); s.bulkPrestiges++;
     return { k: k, eyes: eyes };
   }
+
+  // [v5] which seasonal skin a date gets ('' for none). Dates are compared as local calendar days.
+  function seasonFor(date) {
+    var d0 = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime(), DAY = 864e5, hit = '';
+    C.seasons.forEach(function (z) {
+      if (hit || !z.days) return;
+      z.days.forEach(function (ds) { var p = ds.split('-'), t0 = new Date(+p[0], +p[1] - 1, +p[2]).getTime();
+        if (d0 >= t0 - z.before * DAY && d0 <= t0 + z.after * DAY) hit = z.id; });
+    });
+    if (!hit) C.seasons.forEach(function (z) { if (!hit && z.month === date.getMonth() + 1) hit = z.id; });
+    return hit;
+  }
+  function seasonOf(s, date) { var v = s.settings.season || 'auto'; return v === 'off' ? '' : v === 'auto' ? seasonFor(date || new Date()) : v; }
 
   /* ---------------- coronene crystals: the Lattice ---------------- */
   function nodeDef(id) { for (var i = 0; i < C.lattice.length; i++) if (C.lattice[i].id === id) return C.lattice[i]; return null; }
@@ -1517,6 +1530,7 @@
     plantDef: plantDef, plantPeriod: plantPeriod, plantCap: plantCap, plantCost: plantCost, buyPlant: buyPlant, processPlants: processPlants, reagentOf: reagentOf, hasReagent: hasReagent,
     siteKey: siteKey, isAzaSite: isAzaSite, azaSites: azaSites, azaInfo: azaInfo, toggleAza: toggleAza, heteroInfo: heteroInfo,
     diazoOn: diazoOn, canDiazo: canDiazo, diazotise: diazotise, dyeDef: dyeDef, couple: couple, canCalor: canCalor, measureCalor: measureCalor, tier2Open: tier2Open, nodeCost: nodeCost,
+    seasonFor: seasonFor, seasonOf: seasonOf,
     canTile: canTile, layTile: layTile, sheetFormula: sheetFormula, bulkCount: bulkCount, bulkPrestige: bulkPrestige, outer2Open: outer2Open,
     fusionBonus: fusionBonus, outerOpen: outerOpen, boardFull: boardFull, ringBankRings: ringBankRings, ascMult: ascMult, modDef: modDef, modChoices: modChoices, nmrFamily: nmrFamily, nmrUnlocked: nmrUnlocked,
     nmrNew: nmrNew, nmrAnswer: nmrAnswer, heatWindow: heatWindow, heatYield: heatYield, makeChoice: makeChoice

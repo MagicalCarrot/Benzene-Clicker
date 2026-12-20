@@ -7,7 +7,7 @@ var ctx = { console: console, Math: Math, Date: Date, JSON: JSON,
   atob: function (b) { return Buffer.from(b, 'base64').toString('binary'); },
   unescape: unescape, escape: escape, encodeURIComponent: encodeURIComponent, decodeURIComponent: decodeURIComponent };
 ctx.globalThis = ctx; vm.createContext(ctx);
-['config', 'format', 'achievements', 'story', 'art', 'engine', 'scenes'].forEach(function (f) {
+['config', 'format', 'achievements', 'story', 'art', 'engine', 'scenes', 'i18n'].forEach(function (f) {
   vm.runInContext(fs.readFileSync(path.join(dir, f + '.js'), 'utf8'), ctx, { filename: f + '.js' });
 });
 var BZ = ctx.BZ, E = BZ.Engine, C = BZ.CONFIG;
@@ -785,6 +785,65 @@ ok(E.molById('naphthalene').perk.indexOf(C.perks.naphLife + ' s instead of ' + C
   var back = E.deserialize(E.serialize(s));
   ok(back.plants.nh3 === 3 && back.reag.cl2 === 5 && back.dyes.hab && back.gallery['aza:Quinoline'] === 5 && back.anneal === 2 && back.fusion.aza[0][1] === 2 && back.calorim && back.settings.dye === 'hab', 'Batch 2 fields save and load');
   var old = E.deserialize(JSON.stringify({ benzene: 5 })); ok(old.plants.nh3 === 1 && old.reag.hno3 === C.plantStart && old.fusion.aza.length === 0, 'old saves get starter plants');
+})();
+
+// ---------- v5 batch 3: circumcircumcoronene, graphene tiles, bulk prestige, seasons, language ----------
+(function () {
+  var all37 = []; for (var i = 0; i < 37; i++) all37.push(i);
+  var m = E.molOf(all37); ok(m && m.id === 'circumcircumcoronene' && m.C === 96 && m.H === 24, 'all 37 hexagons make circumcircumcoronene C96H24');
+  var g = BZ.Art.geometry(all37, 10); ok(Object.keys(g.V).length === 96 && Object.keys(g.H).length === 24 && g.kekule && Object.keys(g.kekule).length, 'drawing has 96 C, 24 H and a Kekule structure');
+  var s = fresh(); s.lattice.circum = true; s.fusion.slots = all37.slice(0, 19); ok(!E.outer2Open(s), 'the third ring needs its Lattice node');
+  s.lattice.circum2 = true; ok(E.outer2Open(s), 'Circumcircumcoronene node opens the third ring once circumcoronene is done');
+  s.fusion.slots = all37.slice(0, 18); ok(!E.outer2Open(s), 'and only after all 19 inner hexagons');
+  // fresh start with circumcoronene
+  s = fresh(); s.lattice.nucleation = true; s.lattice.circum = true; s.lattice.circum2 = true; s.crystals = 0;
+  s.prestigeAsc = C.ascendPrestiges; E.ascend(s, ''); ok(s.fusion.slots.length === 19 && E.molOf(s.fusion.slots).id === 'circumcoronene', 'with circum2 every ascension starts at circumcoronene');
+  // crystals on ascend
+  s = fresh(); s.lattice.circum = true; s.lattice.circum2 = true; s.fusion.slots = all37.slice(); s.prestigeAsc = C.ascendPrestiges;
+  var c37 = E.crystalsOnAscend(s); s.fusion.slots = all37.slice(0, 19); ok(c37 === E.crystalsOnAscend(s) + C.circum2.crystals, 'C96H24 gives +' + C.circum2.crystals + ' crystals on ascend');
+  // tiles
+  s = fresh(); s.lattice.circum = true; s.lattice.circum2 = true; s.lattice.stacking = true; s.fusion.slots = all37.slice(); s.ascLayer = C.tile.minAsc - 1; s.ascends = 9;
+  ok(!E.canTile(s), 'a tile needs ' + C.tile.minAsc + ' ascensions since the last one');
+  s.ascLayer = C.tile.minAsc; s.bamboo = 50; s.panda.redPanda = 3; s.crystals = 4; s.eyes = 7; s.achievements = s.achievements || {};
+  var req0 = E.prestigeReq(s); ok(E.canTile(s) && E.layTile(s), 'lay a tile');
+  ok(s.tiles === 1 && s.ascLayer === 0 && s.ascCarry === C.tile.minAsc - C.tile.goalBack, 'tile resets the ascension count and carries the goal level minus ' + C.tile.goalBack);
+  ok(s.bamboo === 0 && s.panda.redPanda === 0 && s.eyes === 0 && s.lattice.stacking && s.crystals === 4 + C.tile.crystals, 'tile resets bamboo, pandas and eyes, keeps the Lattice, adds crystals');
+  near(E.prestigeReq(s), req0 / Math.pow(C.ascendReqMult, C.tile.goalBack), 'goals drop back by ' + C.tile.goalBack + ' ascensions');
+  ok(s.fusion.slots.length === 19 && s.gallery.circumcircumcoronene, 'the next run starts at circumcoronene; gallery has C96H24');
+  s.items.cursor = 1; near(E.derive(s).tileMult, C.tile.mult, 'one tile: bps x' + C.tile.mult);
+  ok(E.ascMult(s) === Math.pow(C.ascendReqMult, C.tile.minAsc - C.tile.goalBack), 'ascMult counts carried levels');
+  var back = E.deserialize(E.serialize(s)); ok(back.tiles === 1 && back.ascCarry === s.ascCarry && back.ascLayer === 0, 'tiles save and load');
+  var old = E.deserialize(JSON.stringify({ benzene: 1, ascends: 4 })); ok(old.ascLayer === 4 && old.tiles === 0 && old.ascCarry === 0, 'old saves: ascension layer = ascensions so far');
+  // sheet formula: C and H of t tiles joined edge to edge
+  var sf = [1, 2, 3, 7].map(function (t) { var f = E.sheetFormula(t); return f.C + ',' + f.H; });
+  ok(sf.join(' ') === '96,24 184,38 272,52 582,66', 'sheet formulas ' + sf.join(' '));
+  ok(E.sheetFormula(7).cells === 7 * 37 && E.sheetFormula(37).cells === 37 * 37, 'tiles never overlap');
+  ok(E.sheetFormula(37).C % 2 === 0 && [2, 3, 4, 5].every(function (t) { return E.sheetFormula(t).C % 2 === 0; }), 'every sheet has an even carbon count');
+  var r1 = E.sheetFormula(1), r7 = E.sheetFormula(7); ok(r7.H / r7.C < r1.H / r1.C, 'H/C falls as the sheet grows');
+  // bulk prestige
+  s = fresh(); s.runEarned = E.prestigeReq(s) * Math.pow(C.prestigeGrowth, 3) * 1.01; ok(E.bulkCount(s) === 0, 'no bulk prestige before the first tile');
+  s.tiles = 1; var k = E.bulkCount(s); ok(k === 4, 'bulk counts every goal passed in a row (' + k + ')');
+  var r0 = s.rings, br = E.bulkPrestige(s); ok(br.k === 4 && s.prestigeAsc === 4 && s.rings === r0 + 4 * C.ringsPerPrestige && s.bulkPrestiges === 1, 'take 4 prestiges at once');
+  s = fresh(); s.tiles = 1; s.prestigeAsc = C.ascendPrestiges - 2; s.runEarned = 1e300; ok(E.bulkCount(s) === 2, 'bulk stops at the ascension point');
+  // pi-stacking soft cap
+  s = fresh(); s.lattice.stacking = true; s.items.cursor = 1; s.crystalsTotal = 60; var b60 = E.derive(s).bps; s.crystalsTotal = 76;
+  near(E.derive(s).bps / b60, Math.pow(C.stackingMult, 8), 'pi-stacking past 60 crystals counts 2 sqrt of the extra', 1e-6);
+  // seasons
+  var sea = function (y, mo, d) { return E.seasonFor(new Date(y, mo - 1, d)); };
+  ok(sea(2027, 2, 6) === 'lny' && sea(2027, 2, 4) === 'lny' && sea(2027, 2, 20) === 'lny' && sea(2027, 2, 21) === '', 'Lunar New Year 2027: 2 days before to 14 after');
+  ok(sea(2028, 1, 26) === 'lny' && sea(2027, 9, 15) === 'moon' && sea(2028, 10, 3) === 'moon' && sea(2027, 9, 19) === '', 'festival days from the table');
+  ok(sea(2026, 12, 20) === 'kekule' && sea(2027, 4, 10) === 'dse' && sea(2027, 6, 1) === '', 'December and April skins');
+  s = fresh(); s.settings.season = 'off'; ok(E.seasonOf(s, new Date(2026, 11, 20)) === '', 'seasonal skin can be switched off');
+  s.settings.season = 'moon'; ok(E.seasonOf(s, new Date(2027, 5, 1)) === 'moon', 'or picked by hand');
+  // language tables
+  var I = BZ.I18N, kj = Object.keys(I.T.ja), kz = Object.keys(I.T.zh);
+  ok(kj.length === kz.length && kj.every(function (x) { return x in I.T.zh; }), 'Japanese and Chinese tables have the same keys (' + kj.length + ')');
+  ok(kj.every(function (x) { return I.T.ja[x] && I.T.zh[x]; }), 'no empty translations');
+  var html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  ['Prestige', 'Ascend', 'Settings', 'Language', 'Seasonal skin', 'Graphene tile', 'Lay tile'].forEach(function (x) { ok(new RegExp('>' + x + '\\s*<').test(html) && x in I.T.ja, x + ' is on the page and translated'); });
+  // story
+  var ids = {}; BZ.STORY.forEach(function (c) { c.pages.forEach(function (p) { ok(!ids[p.id], 'unique page ' + p.id); ids[p.id] = 1; }); });
+  ok(ids.c13p3 && ids.c14p1 && ids.c15p3, 'chapters XIII to XV exist');
 })();
 console.log(pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

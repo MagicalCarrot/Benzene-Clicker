@@ -773,3 +773,21 @@ body.color-safe .heat { background: linear-gradient(90deg, #2a6fd6, #d9d9d9 55%,
 .gal.lock { opacity: .45; }
 .gal-q { display: grid; place-items: center; height: 48px; font: 700 20px var(--font-num); color: var(--muted); }
 .gal-n { color: #8fb8ff; } .gal-sw { width: 40px; height: 40px; margin: 4px 0; }
+
+/* [v5 batch 3] graphene tile row and bulk prestige */
+.reset-btns { display: flex; flex-direction: column; gap: 4px; align-items: stretch; }
+.reset-btns .btn { white-space: nowrap; }
+.btn-tile:not(:disabled) { background: linear-gradient(180deg, #5a6472, #3a414c); border-color: #c9d3e088; box-shadow: 0 0 18px #c9d3e044; color: #fff; }
+
+/* [v5 batch 3] seasonal skins (Settings > Seasonal skin) */
+body.season-lny { --accent: #ffcf4a; --accent2: #ff5a4f; }
+body.season-lny::after { background: radial-gradient(1100px 600px at 20% -10%, #7a1a1a88, transparent 60%), radial-gradient(900px 500px at 110% 110%, #ffcf4a22, transparent 60%), #1a0b0e; }
+body.season-moon { --accent: #ffe9a8; --accent2: #9fb7ff; }
+body.season-moon::after { background: radial-gradient(260px 260px at 85% 8%, #fff4c877, #fff4c811 45%, transparent 70%), radial-gradient(1100px 600px at 20% -10%, #1c2a5a88, transparent 60%), #070b1c; }
+body.season-kekule { --accent: #8fe388; }
+body.season-kekule::after { background: radial-gradient(1200px 600px at 20% -10%, #17402a66, transparent 60%), radial-gradient(900px 500px at 110% 110%, #8fe3881a, transparent 60%), var(--bg); }
+body.season-dse { --accent: #8ab4ff; --accent2: #c7d3e8; }
+body.season-dse::before { opacity: .09; background-image: repeating-linear-gradient(0deg, transparent 0 27px, #8ab4ff 27px 28px); }
+.snake-body { stroke: #5fbf63; stroke-width: 3.4; stroke-linecap: round; }
+.snake-head { fill: #5fbf63; }
+.snake-eye { fill: #0b1020; }

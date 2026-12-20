@@ -85,7 +85,9 @@
       ['eyes', 'Eyes', function (s, x) { s.eyes += x; s.eyesTotal += x; }, function (s, x) { s.eyes = x; }],
       ['bamboo', 'Bamboo', function (s, x) { s.bamboo += x; s.bambooTotal += x; }, function (s, x) { s.bamboo = x; }],
       ['rings', 'Rings', function (s, x) { s.rings += x; s.ringsTotal += x; }, function (s, x) { s.rings = x; }],
-      ['crystals', 'Crystals', function (s, x) { s.crystals += x; s.crystalsTotal += x; }, function (s, x) { s.crystals = x; }]
+      ['crystals', 'Crystals', function (s, x) { s.crystals += x; s.crystalsTotal += x; }, function (s, x) { s.crystals = x; }],
+      ['tiles', 'Graphene tiles', function (s, x) { s.tiles = Math.max(0, (s.tiles || 0) + Math.round(x)); }, function (s, x) { s.tiles = Math.max(0, Math.round(x)); }],
+      ['ascLayer', 'Ascensions since last tile', function (s, x) { s.ascLayer = Math.max(0, (s.ascLayer || 0) + Math.round(x)); }, function (s, x) { s.ascLayer = Math.max(0, Math.round(x)); }]
     ];
 
     // v3 helpers

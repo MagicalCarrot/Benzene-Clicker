@@ -165,11 +165,12 @@
   function modal(title, html, actions) {
     if (modalKeyHandler) document.removeEventListener('keydown', modalKeyHandler);
     if ($('modal').hidden) modalReturnFocus = document.activeElement;
-    $('modalTitle').textContent = title;
+    var tr = BZ.I18N ? BZ.I18N.t : function (x) { return x; };
+    $('modalTitle').textContent = tr(title);
     $('modalBody').innerHTML = html;
     var box = $('modalActions'); box.innerHTML = '';
     (actions || [{ label: 'OK', cls: 'btn-primary' }]).forEach(function (a) {
-      var b = el('button', 'btn ' + (a.cls || ''), esc(a.label));
+      var b = el('button', 'btn ' + (a.cls || ''), esc(tr(a.label)));
       b.type = 'button';
       b.addEventListener('click', function () { var keep = a.fn && a.fn() === false; if (!keep) closeModal(); });
       box.appendChild(b);
@@ -334,6 +335,8 @@
         '<b>' + (got ? esc(m.name) : '???') + '</b><small>' + (got ? formula(m) + ' · ' + BZ.Art.clar(m.rings).count + ' Clar' + (g[m.id] ? ' · ' + day(g[m.id]) : '') : 'not made yet') + '</small></div>');
     });
     if (g.circumcoronene) items.push('<div class="gal"><span class="gal-q">C₅₄</span><b>Circumcoronene</b><small>C<sub>54</sub>H<sub>18</sub> · ' + day(g.circumcoronene) + '</small></div>');
+    if (g.circumcircumcoronene) items.push('<div class="gal"><span class="gal-q">C₉₆</span><b>Circumcircumcoronene</b><small>C<sub>96</sub>H<sub>24</sub> · ' + day(g.circumcircumcoronene) + '</small></div>');
+    if (S.tiles > 0) { var sh = E.sheetFormula(S.tiles); items.push('<div class="gal"><span class="gal-q">▦</span><b>Graphene sheet</b><small>' + S.tiles + ' tile' + (S.tiles === 1 ? '' : 's') + ' · C<sub>' + sh.C + '</sub>H<sub>' + sh.H + '</sub> · H/C ' + (sh.H / sh.C).toFixed(3) + '</small></div>'); }
     Object.keys(g).filter(function (k) { return k.indexOf('aza:') === 0; }).sort().forEach(function (k) {
       items.push('<div class="gal"><span class="gal-q gal-n">N</span><b>' + esc(k.slice(4)) + '</b><small>N ring · ' + day(g[k]) + '</small></div>'); });
     C.dyes.forEach(function (d) { if (g['dye:' + d.id]) items.push('<div class="gal"><i class="sw gal-sw" style="background:' + d.color + '"></i><b>' + esc(d.name) + '</b><small>' + esc(d.f) + ' · ' + day(g['dye:' + d.id]) + '</small></div>'); });
@@ -567,6 +570,7 @@
       '<li><b>Ascend</b> after 25 prestiges for ' + ic('bamboo') + ' <b>bamboo</b>. Ascend with coronene to also get ' + ic('crystal') + ' <b>crystals</b> for the Lattice. Each ascension makes prestige goals ×' + C.ascendReqMult + ', and after your ' + C.ascendReqSoftAt + 'th only ×' + C.ascendReqLate + '.</li>' +
       '<li><b>Chemistry (v5):</b> reactions use <b>reagents</b> (HNO₃, SO₃, Cl₂, NH₃) from the <b>reagent plants</b> on the Bench tab. In Fusion, <b>Place N</b> swaps a CH for nitrogen (1 NH₃, +' + Math.round(C.aza.per * 100) + '% bps each, up to ' + C.aza.max + '). The Hückel bench builds pyridine, pyrrole, furan and thiophene, and has a calorimeter. Aniline makes <b>azo dyes</b>. The Lattice has a second row, and the Awards tab has your <b>molecule gallery</b>.</li>' +
       '<li><b>Ring bank:</b> once your board is full (coronene, or circumcoronene after its Lattice node), each spare ring gives +' + Math.round(C.ringBank.per * 100) + '% bps until you ascend, up to ' + C.ringBank.cap + ' rings.</li>' +
+      '<li><b>Graphene (v5):</b> the Lattice node <b>Circumcircumcoronene</b> opens a third ring of 18 hexagons, to C<sub>96</sub>H<sub>24</sub>, and starts each ascension with circumcoronene already fused. With all 37 fused and ' + C.tile.minAsc + ' ascensions since your last tile, lay it down as a <b>graphene tile</b>: bps ×' + C.tile.mult + ' per tile forever, at the cost of bamboo, red pandas and your ascension count. Tiles join edge to edge into one sheet, and its H/C ratio drops toward 0, like real graphene. After your first tile, <b>Take all</b> takes every prestige goal a run already passes at once.</li>' +
       '<li>After your first ascend, <b>Exams</b> open: runs with one rule changed that unlock robots and permanent rewards.</li>' +
       '<li>Own a <b>torch</b> and your machines may rebel at ' + fmt(C.takeover.threshold) + ' benzene. Destroy them fast to get back up to 125%.</li>' +
       '<li><b>Chemistry (v4):</b> your molecule\'s <b>Clar sextets</b> add bps; the <b>Hückel bench</b>, <b>second substitution</b> and <b>long syntheses</b> are in the Lab; <b>chemist cards</b> are on the Awards tab. Resonance hits on a steady 0.5 s beat build a <b>streak</b> that boosts clicks.</li>' +
@@ -607,6 +611,30 @@
     return '<div class="mods"><b>Rule for the next ascension</b> <span class="muted">(optional, pays extra bamboo when you next ascend)</span>' +
       '<label class="mod"><input type="radio" name="ascMod" value="" checked><span><b>No rule</b></span></label>' +
       E.modChoices(S).map(function (id) { var m = E.modDef(id); return '<label class="mod"><input type="radio" name="ascMod" value="' + id + '"><span><b>' + esc(m.name) + '</b> +' + m.bamboo + ' ' + ic('bamboo') + '<small>' + esc(m.rule) + '</small></span></label>'; }).join('') + '</div>';
+  }
+  // [v5] bulk prestige: take every goal this run already passes, in one go
+  function confirmBulk() {
+    var k = E.bulkCount(S); if (k < 2) return;
+    var go = function () {
+      var r = E.bulkPrestige(S);
+      if (r.k) { toast('Took ' + r.k + ' prestiges', '+' + r.eyes + ' eyes, +' + r.k + ' rings.', 'eye'); afterPurchase(); save(); }
+    };
+    if (!S.settings.confirmReset) return go();
+    modal('Take ' + k + ' prestiges at once?', '<p>This run already passes the next <b>' + k + '</b> prestige goals. You get the eyes and rings for all of them, and your benzene and normal-store items reset once.</p>' +
+      '<p class="muted">Overflow eyes only count on the last one.</p>',
+      [{ label: 'Cancel' }, { label: 'Take all ' + k, cls: 'btn-eye', fn: go }]);
+  }
+  // [v5] lay the finished C96H24 flake down as a graphene tile (the third reset layer)
+  function confirmTile() {
+    if (!E.canTile(S)) return;
+    var t1 = BZ.Engine.sheetFormula(S.tiles + 1);
+    var go = function () {
+      if (E.layTile(S)) { sel = []; toast('Graphene tile laid', 'Your sheet is now C' + t1.C + 'H' + t1.H + '. bps ×' + fmt(Math.pow(C.tile.mult, S.tiles), { small: 0 }) + ' forever.', 'crystal'); afterPurchase(); save(); }
+    };
+    modal('Lay a graphene tile?', '<p>Your circumcircumcoronene joins your graphene sheet as tile ' + (S.tiles + 1) + '. The sheet becomes <b>C<sub>' + t1.C + '</sub>H<sub>' + t1.H + '</sub></b> (H/C = ' + (t1.H / t1.C).toFixed(3) + ').</p>' +
+      '<p>You get <b>bps ×' + C.tile.mult + ' forever</b>, +' + C.tile.crystals + ' crystals, and <b>bulk prestige</b>: when a run passes several goals, take them all in one go.</p>' +
+      '<p>This resets everything an ascend resets, plus bamboo, red pandas and your ascension count (the next tile needs ' + C.tile.minAsc + ' more ascensions). Goals drop back by ' + C.tile.goalBack + ' ascensions. You keep the Lattice, crystals, exam rewards, plants, finds, dyes, cards, achievements, the notebook and the gallery.</p>',
+      [{ label: 'Cancel' }, { label: 'Lay tile', cls: 'btn-primary', fn: go }]);
   }
   function confirmAscend() {
     if (!E.canAscend(S)) return;
@@ -1005,6 +1033,19 @@
       setText($('ascendSub'), E.canAscend(S) ? 'Ready: +' + E.bambooOnAscend(S) + ' bamboo' : S.prestigeAsc + ' / ' + C.ascendPrestiges + ' prestiges');
       $('ascendBtn').disabled = !E.canAscend(S);
     }
+    // [v5] bulk prestige (after the first tile) and the graphene tile row
+    var bk = E.bulkCount(S);
+    $('bulkBtn').hidden = !(bk >= 2);
+    if (bk >= 2) setText($('bulkBtn'), BZ.I18N.t('Take all') + ' ' + bk);
+    var showTile = S.tiles > 0 || (S.lattice.circum2 && S.fusion.slots.length >= 19);
+    $('tileRow').hidden = !showTile;
+    if (showTile) {
+      setText($('tileCount'), S.tiles ? '(' + S.tiles + ' laid, bps ×' + fmt(D.tileMult, { small: 0 }) + ')' : '');
+      var tn = S.fusion.slots.length === C.tile.need, ta = (S.ascLayer || 0) >= C.tile.minAsc;
+      setText($('tileSub'), E.canTile(S) ? 'Ready: bps ×' + C.tile.mult + ' forever' : (tn ? '' : 'Fuse circumcircumcoronene (' + S.fusion.slots.length + ' / 37)') + (tn || ta ? '' : ' · ') + (ta ? '' : (S.ascLayer || 0) + ' / ' + C.tile.minAsc + ' ascensions'));
+      $('tileBtn').disabled = !E.canTile(S);
+      toggleClass($('tileBtn'), 'ready', E.canTile(S));
+    }
     var to = S.takeover, box = $('takeover');
     box.hidden = !to.active;
     if (to.active) {
@@ -1264,7 +1305,7 @@
 
   /* ---- Lab: fusion board, route, Lattice, reaction bench ---- */
   var sel = [], BR = 46;
-  function maxSlot() { return E.outerOpen(S) ? 18 : 6; }
+  function maxSlot() { return E.outer2Open(S) ? 36 : E.outerOpen(S) ? 18 : 6; }
   function canAdd(x) {
     var sl = S.fusion.slots;
     if (sl.indexOf(x) >= 0) return false;
@@ -1279,13 +1320,13 @@
     return out;
   }
   function renderBoard() {
-    var sl = S.fusion.slots, full = sl.length >= 7, outer = E.outerOpen(S), BRx = outer ? BR * 0.6 : BR;
-    var key = sl.join(',') + '|' + sel.join(',') + '|' + E.inPaper(S, 'p5') + '|' + outer + '|' + JSON.stringify(S.fusion.aza || []) + azaMode;
+    var sl = S.fusion.slots, full = sl.length >= 7, outer = E.outerOpen(S), outer2 = E.outer2Open(S), BRx = outer2 ? BR * 0.43 : outer ? BR * 0.6 : BR;
+    var key = sl.join(',') + '|' + sel.join(',') + '|' + E.inPaper(S, 'p5') + '|' + outer + outer2 + '|' + JSON.stringify(S.fusion.aza || []) + azaMode;
     var board = $('board');
     if (board._k === key) return;
     board._k = key;
     var out = [];
-    BZ.Art.boardCells(BRx, outer ? 19 : 7).forEach(function (c) {
+    BZ.Art.boardCells(BRx, outer2 ? 37 : outer ? 19 : 7).forEach(function (c) {
       var filled = sl.indexOf(c.slot) >= 0, s = sel.indexOf(c.slot) >= 0;
       var cls = 'cell' + (filled ? ' filled' : s ? ' sel' :
         sel.length === 1 ? (partnersOf(sel[0]).indexOf(c.slot) >= 0 ? ' partner' : '') :
@@ -1324,7 +1365,10 @@
     h += '<div class="muted">You have <b>' + S.rings + '</b> spare ring' + (S.rings === 1 ? '' : 's') + '.' + (sl.length < 7 ? ' The next fusion costs ' + next + '.' : '') + '</div>';
     if (E.boardFull(S)) h += '<div class="muted bank-line">Ring bank: the board is full, so each spare ring gives +' + Math.round(C.ringBank.per * 100) + '% bps until you ascend (up to ' + C.ringBank.cap + ' rings)' + (D.bankRings ? ': <b>+' + Math.round((D.bankMult - 1) * 100) + '%</b> now' : '') + '.</div>';
     if (E.inPaper(S, 'p5')) h += '<div class="preview bad">Fusion is switched off during Paper 5.</div>';
-    else if (sl.length === 19) h += '<div class="preview ok">Circumcoronene, C<sub>54</sub>H<sub>18</sub>, is complete. Your next ascend gives ' + E.crystalsOnAscend(S) + ' crystals.</div>';
+    else if (sl.length === 37) h += '<div class="preview ok">Circumcircumcoronene, C<sub>96</sub>H<sub>24</sub>, is complete. Your next ascend gives ' + E.crystalsOnAscend(S) + ' crystals.' +
+      (E.canTile(S) ? ' You can also lay it down as a <b>graphene tile</b> (under Progress).' : ' After ' + C.tile.minAsc + ' ascensions since your last tile (now ' + (S.ascLayer || 0) + '), you can lay it down as a graphene tile.') + '</div>';
+    else if (sl.length >= 19 && E.outer2Open(S) && !sel.length) h += '<div class="preview ok">' + (sl.length === 19 ? 'Circumcoronene is complete. ' : '') + 'The third ring is open: ' + (37 - sl.length) + ' hexagons to go to circumcircumcoronene, C<sub>96</sub>H<sub>24</sub>. Each costs ' + C.circum.ringCost + ' ring. Your next ascend gives ' + E.crystalsOnAscend(S) + ' crystals.</div>';
+    else if (sl.length === 19) h += '<div class="preview ok">Circumcoronene, C<sub>54</sub>H<sub>18</sub>, is complete. Your next ascend gives ' + E.crystalsOnAscend(S) + ' crystals.' + (S.lattice.circum2 ? '' : ' The Lattice node Circumcircumcoronene opens 18 more hexagons around it.') + '</div>';
     else if (sl.length >= 7 && E.outerOpen(S) && !sel.length) h += '<div class="preview ok">' + (sl.length === 7 ? 'Coronene is complete. ' : '') + 'The outer ring is open: each outer hexagon costs ' + C.circum.ringCost + ' ring, and some spots need a partner so no carbon is left without a double bond. Your next ascend gives ' + E.crystalsOnAscend(S) + ' crystal' + (E.crystalsOnAscend(S) === 1 ? '' : 's') + '.</div>';
     else if (sl.length === 7) h += '<div class="preview ok">Coronene is complete. Your next ascend gives ' + E.crystalsOnAscend(S) + ' crystal' + (E.crystalsOnAscend(S) === 1 ? '' : 's') + '.' + (S.lattice.circum ? '' : ' The Lattice node Circumcoronene opens 12 more hexagons around it.') + '</div>';
     else if (!sel.length) h += '<div class="preview">Tap an empty hexagon. <span class="key can"></span>Dashed ones fuse on their own; <span class="key pair"></span>dotted ones need a partner (a double fusion).</div>';
@@ -1922,10 +1966,10 @@
     });
     var cur = S.settings.labSub || 'fusion';
     if (!have.some(function (x) { return x[0] === cur; })) cur = 'fusion';
-    var bar = $('labSubs'), key = have.map(function (x) { return x[0]; }).join(',') + '|' + cur;
+    var bar = $('labSubs'), key = have.map(function (x) { return x[0]; }).join(',') + '|' + cur + '|' + BZ.I18N.lang();
     if (bar._k !== key) {
       bar._k = key; bar.hidden = have.length < 2;
-      bar.innerHTML = have.map(function (x) { return '<button type="button" data-sub-go="' + x[0] + '" class="' + (x[0] === cur ? 'active' : '') + '" aria-pressed="' + (x[0] === cur) + '">' + x[1] + '</button>'; }).join('');
+      bar.innerHTML = have.map(function (x) { return '<button type="button" data-sub-go="' + x[0] + '" class="' + (x[0] === cur ? 'active' : '') + '" aria-pressed="' + (x[0] === cur) + '">' + esc(BZ.I18N.t(x[1])) + '</button>'; }).join('');
     }
     var all = have.length < 2;
     tab.querySelectorAll('[data-sub]').forEach(function (n) { toggleClass(n, 'sub-off', !all && n.dataset.sub !== cur); });
@@ -1943,7 +1987,7 @@
     });
     var extra = document.querySelector('.tab-extra[data-tab="' + name + '"]');
     toggleClass($('tabbtn-more'), 'active', !!extra);
-    setText($('tabbtn-more').querySelector('span:not(.icn):not(.dot)'), extra ? extra.textContent.trim() : 'More');
+    setText($('tabbtn-more').querySelector('span:not(.icn):not(.dot)'), extra ? extra.textContent.trim() : BZ.I18N.t('More'));
     closeMore();
     document.querySelectorAll('.tab-body').forEach(function (b) { b.hidden = b.id !== 'tab-' + name; });
     render(true);
@@ -1976,9 +2020,29 @@
     if (!S.settings.spin || S.settings.reduceMotion) stopSpin();
     clk.key = '';
     toggleClass(document.body, 'reduce-motion', S.settings.reduceMotion);
+    applySeason();
+    applyLang();
     document.querySelectorAll('#buyAmt button').forEach(function (b) { toggleClass(b, 'active', String(S.settings.buyAmt) === b.dataset.amt); });
   }
 
+  // [v5] language: Japanese and Traditional Chinese for the screen's fixed text
+  function applyLang() {
+    var sl = $('setLang');
+    if (!sl.options.length) sl.innerHTML = BZ.I18N.LANGS.map(function (x) { return '<option value="' + x[0] + '">' + x[1] + '</option>'; }).join('');
+    sl.value = S.settings.lang || 'en';
+    BZ.I18N.apply(S.settings.lang || 'en');
+    if (typeof renderLabSubs === 'function') renderLabSubs();
+  }
+  // [v5] seasonal skins: a body class, and the cursors become Kekulé's snake in December
+  function applySeason() {
+    var sel2 = $('setSeason');
+    if (!sel2.options.length) sel2.innerHTML = '<option value="auto">Auto (by date)</option><option value="off">Off</option>' +
+      C.seasons.map(function (z) { return '<option value="' + z.id + '">' + esc(z.name) + '</option>'; }).join('');
+    sel2.value = S.settings.season || 'auto';
+    var now = E.seasonOf(S);
+    C.seasons.forEach(function (z) { toggleClass(document.body, 'season-' + z.id, z.id === now); });
+    BZ.season = now;   // the cursor scene's key includes the season, so it redraws on the next frame
+  }
   function wire() {
     var big = $('bigBenzene');
     big.addEventListener('pointerdown', function (e) {
@@ -2092,6 +2156,8 @@
     $('prestigeBtn').addEventListener('click', confirmPrestige);
     $('helpBtn').addEventListener('click', showHelp);
     $('ascendBtn').addEventListener('click', confirmAscend);
+    $('bulkBtn').addEventListener('click', confirmBulk);
+    $('tileBtn').addEventListener('click', confirmTile);
     $('toDestroy').addEventListener('click', function () {
       var pct = Math.round(E.takeoverReturn(S) * 100);
       var back = E.destroyMachines(S);
@@ -2118,6 +2184,8 @@
     $('setSpin').addEventListener('change', function (e) { S.settings.spin = e.target.checked; applySettings(); });
     $('setCompact').addEventListener('change', function (e) { S.settings.compact = e.target.checked; applySettings(); renderStore(); });
     $('setOrbit').addEventListener('change', function (e) { S.settings.orbit = e.target.checked; applySettings(); });
+    $('setSeason').addEventListener('change', function (e) { S.settings.season = e.target.value; applySeason(); BZ.I18N.apply(S.settings.lang || 'en', $('setSeason')); save(); });
+    $('setLang').addEventListener('change', function (e) { S.settings.lang = e.target.value; applyLang(); save(); });
     $('setTheme').addEventListener('change', function (e) { S.settings.theme = e.target.value; applySettings(); });
     $('setSkeletal').addEventListener('change', function (e) { S.settings.skeletal = e.target.checked; clk.key = ''; render(true); });
     $('tab-lab').addEventListener('click', labAction);
