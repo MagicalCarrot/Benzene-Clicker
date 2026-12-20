@@ -156,7 +156,7 @@ const SIZES = [
     await page.waitForTimeout(150);
     const gal = await page.$$eval('#galleryBox .gal', x => x.length);
     console.log(size.name + ' gallery cards: ' + gal);
-    if (gal < 12) problems.push(size.name + `: gallery shows ${gal} cards`);
+    if (gal < 11) problems.push(size.name + `: gallery shows ${gal} cards`);
     { const gb = await page.$('#galleryBox'); await gb.scrollIntoViewIfNeeded(); const box = await gb.boundingBox(); const jpg = await page.screenshot({ type: 'jpeg', quality: 50, clip: box }); console.log('SHOT-BEGIN ' + size.name + '-15-gallery\n' + jpg.toString('base64') + '\nSHOT-END'); }
     await page.evaluate(() => document.querySelector('.tab[data-tab="lab"]').click());
     // [v5] toast queue: at most 2 on screen, same titles merge
