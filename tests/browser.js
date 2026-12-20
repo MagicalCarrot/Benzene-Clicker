@@ -191,11 +191,14 @@ const SIZES = [
     if (tl.tiles !== 1 || tl.slots !== 19 || tl.asc !== 0) problems.push(size.name + ': laying a tile gave ' + JSON.stringify(tl));
     await page.evaluate(() => { const s = BZ.debug.state(), E = BZ.Engine; s.prestigeAsc = 0; s.runEarned = E.prestigeReq(s) * Math.pow(BZ.CONFIG.prestigeGrowth, 3) * 1.01; BZ.debug.refresh(); });
     await page.waitForTimeout(400);
-    const bulkTxt = await page.evaluate(() => { const b = document.getElementById('bulkBtn'); return b.hidden ? '' : b.textContent.trim(); });
-    if (bulkTxt !== 'Take all 4') problems.push(size.name + ': bulk button reads "' + bulkTxt + '", want "Take all 4"');
+    // the run keeps earning while the page runs, so it may pass more than the 4 goals set up here
+    const bulk = await page.evaluate(() => { const b = document.getElementById('bulkBtn'); return { txt: b.hidden ? '' : b.textContent.trim(), k: +((b.textContent.match(/\d+/) || [0])[0]) }; });
+    console.log(size.name + ' bulk: ' + JSON.stringify(bulk));
+    if (!/^Take all \d+$/.test(bulk.txt) || bulk.k < 4) problems.push(size.name + ': bulk button reads "' + bulk.txt + '", want "Take all 4" or more');
     else { await page.evaluate(() => document.getElementById('bulkBtn').click()); await page.waitForSelector('#modal:not([hidden])');
+      const kModal = await page.evaluate(() => +(document.getElementById('modalTitle').textContent.match(/\d+/) || [0])[0]);
       await page.evaluate(() => { const b = document.querySelectorAll('#modalActions button'); b[b.length - 1].click(); });
-      const pa = await page.evaluate(() => BZ.debug.state().prestigeAsc); if (pa !== 4) problems.push(size.name + ': bulk prestige left prestigeAsc at ' + pa); }
+      const pa = await page.evaluate(() => BZ.debug.state().prestigeAsc); if (pa < kModal || kModal < 4) problems.push(size.name + ': bulk prestige of ' + kModal + ' left prestigeAsc at ' + pa); }
     await page.evaluate(() => { const s = BZ.debug.state(); s.items.cursor = 30; s.settings.compact = false; s.settings.season = 'kekule'; BZ.debug.replace(s); document.querySelector('.tab[data-tab="store"]').click(); });
     await page.waitForTimeout(600);
     const sea = await page.evaluate(() => ({ cls: document.body.classList.contains('season-kekule'), snake: !!document.querySelector('.snake') }));
