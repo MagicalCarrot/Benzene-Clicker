@@ -157,7 +157,7 @@
 
   var modalKeyHandler = null, modalReturnFocus = null;
   function closeModal() {
-    $('modal').hidden = true;
+    $('modal').hidden = true; toggleClass($('modal').querySelector('.modal-card'), 'modal-wide', false);
     if (modalKeyHandler) document.removeEventListener('keydown', modalKeyHandler);
     modalKeyHandler = null;
     if (modalReturnFocus && modalReturnFocus.focus) modalReturnFocus.focus();
@@ -575,11 +575,59 @@
       '<li>Own a <b>torch</b> and your machines may rebel at ' + fmt(C.takeover.threshold) + ' benzene. Destroy them fast to get back up to 125%.</li>' +
       '<li><b>Chemistry (v4):</b> your molecule\'s <b>Clar sextets</b> add bps; the <b>Hückel bench</b>, <b>second substitution</b> and <b>long syntheses</b> are in the Lab; <b>chemist cards</b> are on the Awards tab. Resonance hits on a steady 0.5 s beat build a <b>streak</b> that boosts clicks.</li>' +
       '<li><b>Endgame (v4):</b> pick a <b>rule</b> when you ascend for extra bamboo, solve <b>spectrum puzzles</b> in the Lab for shards, <b>heat</b> reactions yourself for better yields, and the Lattice node Circumcoronene opens <b>12 more hexagons</b> on the board.</li>' +
+      '<li>Every system has a page in the <b>Wiki</b> (the book button at the top), with the exact formulas. A short guide also pops up the first time something new unlocks.</li>' +
       '<li><b>Keys:</b> 1 to 9 and 0 buy buildings (Shift buys 10), B is Smart buy, G grabs golden benzene, [ and ] switch tabs.</li>' +
       '<li>Your game saves itself in this browser every ' + C.autosaveSeconds + ' seconds, and keeps earning for up to ' + C.offlineCapHours + ' hours while you are away.</li>' +
       '</ul>', [{ label: 'Let’s go', cls: 'btn-primary' }]);
   }
 
+  /* ---- [v5.4] first-unlock guides and the wiki ---- */
+  var guideCheckAt = 0, guideId = '';
+  function checkGuides() {
+    var now = Date.now(); if (now - guideCheckAt < 1000) return; guideCheckAt = now;
+    if (!BZ.Wiki) return;
+    if (!S.guidesInit) { BZ.Wiki.pending(S, C, E).forEach(function (id) { S.guides[id] = true; }); S.guidesInit = true; }
+    if (guideId && S.guides[guideId]) { guideId = ''; $('guideCard').hidden = true; }   // marked seen elsewhere
+    if (guideId || !$('modal').hidden) return;   // one card at a time, and never behind an open dialog
+    var p = BZ.Wiki.pending(S, C, E); if (!p.length) return;
+    var e = BZ.Wiki.get(p[0], C, E); guideId = e.id;
+    setText($('guideTitle'), BZ.I18N.t('New:') + ' ' + BZ.I18N.t(e.title));
+    $('guideText').innerHTML = e.guide;
+    $('guideCard').hidden = false;
+  }
+  function closeGuide(open) {
+    if (!guideId) return;
+    var id = guideId; S.guides[id] = true; guideId = ''; $('guideCard').hidden = true; save();
+    if (open) showWiki(id);
+  }
+  function showWiki(focusId) {
+    var es = BZ.Wiki.entries(C, E), groups = [];
+    es.forEach(function (e) { if (groups.indexOf(e.group) < 0) groups.push(e.group); });
+    var tr = BZ.I18N.t;
+    var toc = groups.map(function (g) {
+      return '<div class="wiki-toc-group"><b>' + esc(tr(g)) + '</b>' + es.filter(function (e) { return e.group === g; }).map(function (e) {
+        return '<button type="button" class="wiki-link" data-wiki="' + e.id + '">' + esc(tr(e.title)) + '</button>'; }).join('') + '</div>'; }).join('');
+    var secs = es.map(function (e) {
+      var seen = !e.when || S.guides[e.id] || (function () { try { return e.when(S, E); } catch (x) { return false; } })();
+      return '<section class="wiki-sec" id="wiki-' + e.id + '" data-text="' + esc((e.title + ' ' + e.guide + ' ' + e.body().replace(/<[^>]+>/g, ' ')).toLowerCase()) + '">' +
+        '<h4>' + esc(tr(e.title)) + (seen ? '' : ' <span class="wiki-later">' + esc(tr('not unlocked yet')) + '</span>') + '</h4>' +
+        (e.guide ? '<p class="wiki-guide">' + e.guide + '</p>' : '') + e.body() + '</section>';
+    }).join('');
+    modal('Wiki', '<input type="search" id="wikiSearch" class="wiki-search" placeholder="' + esc(tr('Search the wiki')) + '" autocomplete="off">' +
+      '<nav class="wiki-toc" id="wikiToc">' + toc + '</nav><div id="wikiNone" class="muted" hidden>' + esc(tr('Nothing matches.')) + '</div><div class="wiki-body">' + secs + '</div>',
+      [{ label: 'Close', cls: 'btn-primary' }]);
+    toggleClass($('modal').querySelector('.modal-card'), 'modal-wide', true);
+    var body = $('modalBody');
+    body.querySelectorAll('[data-wiki]').forEach(function (b) {
+      b.addEventListener('click', function () { var sec = $('wiki-' + b.dataset.wiki); if (sec) { sec.hidden = false; body.scrollTop = sec.offsetTop - body.offsetTop - 8; } });
+    });
+    $('wikiSearch').addEventListener('input', function (ev) {
+      var q = ev.target.value.trim().toLowerCase(), n = 0;
+      body.querySelectorAll('.wiki-sec').forEach(function (sec) { var hit = !q || sec.dataset.text.indexOf(q) >= 0; sec.hidden = !hit; if (hit) n++; });
+      $('wikiToc').hidden = !!q; $('wikiNone').hidden = n > 0;
+    });
+    if (focusId) { var sec = $('wiki-' + focusId); if (sec) setTimeout(function () { body.scrollTop = sec.offsetTop - body.offsetTop - 8; }, 0); }
+  }
   function confirmPrestige() {
     if (!E.canPrestige(S)) return;
     var go = function () {
@@ -1123,7 +1171,7 @@
     $('tabbtn-lab').hidden = !labOn; $('tabbtn-exams').hidden = !exOn;
     if ((activeTab === 'lab' && !labOn) || (activeTab === 'exams' && !exOn)) { switchTab('store'); return; }
     drawClicker(); renderCaption(); renderRail(); renderBanner();
-    renderBuffs(); renderReset(); renderOrder(); renderNews(); checkNumWave();
+    renderBuffs(); renderReset(); renderOrder(); renderNews(); checkNumWave(); checkGuides();
     if (activeTab === 'store') renderStore();
     else if (activeTab === 'lab') renderLab();
     else if (activeTab === 'exams') renderExams();
@@ -2155,6 +2203,9 @@
     });
     $('prestigeBtn').addEventListener('click', confirmPrestige);
     $('helpBtn').addEventListener('click', showHelp);
+    $('wikiBtn').addEventListener('click', function () { showWiki(); });
+    $('guideOk').addEventListener('click', function () { closeGuide(false); });
+    $('guideMore').addEventListener('click', function () { closeGuide(true); });
     $('ascendBtn').addEventListener('click', confirmAscend);
     $('bulkBtn').addEventListener('click', confirmBulk);
     $('tileBtn').addEventListener('click', confirmTile);

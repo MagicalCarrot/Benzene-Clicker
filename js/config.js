@@ -70,6 +70,7 @@
     // [v4] extra lab order kinds
     ordersExtraChance: 0.35, noBuySec: 40,
     /* ================= v4 Batch 2 ================= */
+    resonanceMult: 1.1,   // a click right on a double bond
     clarBps: 0.08,                 // +8% bps per Clar sextet of your current molecule beyond the first (benzene has 1)
     // pair bonuses: every 10 copies of `from` add +1% to `to`
     synergies: [

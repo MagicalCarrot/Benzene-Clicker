@@ -44,6 +44,34 @@ const SIZES = [
     await page.click('#smartBuy');
     await page.waitForTimeout(300);
     await shot(page, size.name + '-2-store', true);
+    // [v5.4] the first building brings up its guide card; Read more opens the wiki on that page
+    try { await page.waitForSelector('#guideCard:not([hidden])', { timeout: 4000 }); } catch (e) { problems.push(size.name + ': no guide card after the first building'); }
+    if (await page.isVisible('#guideCard')) {
+      const gt = await page.textContent('#guideTitle'); if (!/Store and buildings/.test(gt)) problems.push(size.name + ': first guide is "' + gt + '"');
+      await shot(page, size.name + '-18-guide');
+      await page.click('#guideMore');
+      await page.waitForSelector('#modal:not([hidden]) .wiki-sec');
+      const wk = await page.evaluate(() => { const b = document.getElementById('modalBody'), st = document.getElementById('wiki-store'); return { title: document.getElementById('modalTitle').textContent, secs: document.querySelectorAll('.wiki-sec').length,
+        storeTop: Math.round(st.getBoundingClientRect().top - b.getBoundingClientRect().top), seen: !!BZ.debug.state().guides.store, card: document.getElementById('guideCard').hidden,
+        wide: Math.round(document.querySelector('.modal-card').getBoundingClientRect().width), vw: innerWidth }; });
+      console.log(size.name + ' wiki: ' + JSON.stringify(wk));
+      if (wk.title !== 'Wiki' || wk.secs < 25 || !wk.seen || !wk.card || Math.abs(wk.storeTop) > 60 || wk.wide > wk.vw) problems.push(size.name + ': wiki from the guide ' + JSON.stringify(wk));
+      await shot(page, size.name + '-19-wiki');
+      await page.fill('#wikiSearch', 'bamboo');
+      const hits = await page.evaluate(() => [...document.querySelectorAll('.wiki-sec')].filter(x => !x.hidden).map(x => x.id));
+      console.log(size.name + ' wiki search bamboo: ' + hits.join(','));
+      if (!hits.includes('wiki-ascend') || !hits.includes('wiki-panda') || hits.includes('wiki-golden')) problems.push(size.name + ': wiki search for bamboo found ' + hits.join(','));
+      await shot(page, size.name + '-20-wiki-search');
+      await page.evaluate(() => { const b = document.querySelectorAll('#modalActions button'); b[b.length - 1].click(); });
+    }
+    // the rest of the check sets up states by hand, so every other guide counts as seen from here on
+    await page.evaluate(() => { const s = BZ.debug.state(); BZ.Wiki.entries(BZ.CONFIG, BZ.Engine).forEach(e => { s.guides[e.id] = true; }); });
+    await page.waitForFunction(() => document.getElementById('guideCard').hidden, null, { timeout: 3000 }).catch(() => problems.push(size.name + ': a guide marked as seen stays on screen'));
+    const tb2 = await page.evaluate(() => ['wikiBtn', 'helpBtn'].map(id => { const r = document.getElementById(id).getBoundingClientRect(); return { id, l: Math.round(r.left), r: Math.round(r.right), w: Math.round(r.width) }; }));
+    console.log(size.name + ' top buttons: ' + JSON.stringify(tb2));
+    if (tb2.some(x => x.l < 0 || x.r > (size.name === 'phone' ? 391 : 1281) || x.w < 28)) problems.push(size.name + ': Wiki or How to play button is off screen ' + JSON.stringify(tb2));
+    await page.click('#wikiBtn'); await page.waitForSelector('#modal:not([hidden]) .wiki-toc');
+    await page.evaluate(() => { const b = document.querySelectorAll('#modalActions button'); b[b.length - 1].click(); });
     const tiles = await page.locator('#upgList .upg').count();
     if (!(tiles >= 0)) problems.push(size.name + ': upgrade list missing');
     const news = await page.textContent('#news');
@@ -231,6 +259,10 @@ const SIZES = [
       if (!moreLbl.icon || moreLbl.text !== 'More') problems.push('phone: More button label wrong ' + JSON.stringify(moreLbl));
       const subRows = await page.evaluate(() => { const b = [...document.querySelectorAll('#labSubs button')]; return new Set(b.map(x => Math.round(x.getBoundingClientRect().top))).size; });
       if (subRows > 1) problems.push('phone: Lab sub-tabs wrap onto ' + subRows + ' rows');
+      const hit = await page.evaluate(() => { const r = document.getElementById('tabbtn-more').getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, el = document.elementFromPoint(x, y);
+        const chain = []; for (let e = el; e && chain.length < 8; e = e.parentElement) { const cs = getComputedStyle(e); chain.push((e.id || e.className || e.tagName) + ':' + cs.position + ':' + cs.zIndex + ':' + cs.transform.slice(0, 12)); }
+        const tr = document.getElementById('tileRow').getBoundingClientRect(); return { x, y, chain, tileRow: [Math.round(tr.top), Math.round(tr.bottom)], scrollY, vh: innerHeight, docH: document.documentElement.scrollHeight }; });
+      console.log('phone More hit test: ' + JSON.stringify(hit));
       await page.click('#tabbtn-more');
       await page.waitForSelector('#moreSheet:not([hidden])');
       await shot(page, 'phone-11-more-sheet');

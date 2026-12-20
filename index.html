@@ -18,14 +18,15 @@
 <body>
 <div id="app">
   <header class="topbar">
-    <div class="brand"><span class="brand-ring" aria-hidden="true"></span>Benzene Clicker</div>
+    <div class="brand"><span class="brand-ring" aria-hidden="true"></span><span class="brand-text">Benzene Clicker</span></div>
     <div class="mini-bank" id="miniBank" aria-hidden="true"><b id="miniBenzene">0</b> <span id="miniBps">0/s</span></div>
     <div class="currencies">
       <div class="cur cur-eyes" title="Eyes: spent in the Daniel store"><i data-icon="eye"></i><span id="eyes">0</span></div>
       <div class="cur cur-rings" id="curRings" title="Rings: fuse them on the Lab board" hidden><i data-icon="ring"></i><span id="rings">0</span></div>
       <div class="cur cur-bamboo" title="Bamboo: spent in the Red Panda store"><i data-icon="bamboo"></i><span id="bamboo">0</span></div>
       <div class="cur cur-crystal" id="curCrystals" title="Coronene crystals: spent on the Lattice" hidden><i data-icon="crystal"></i><span id="crystals">0</span></div>
-      <button class="cur help-btn" id="helpBtn" type="button" aria-label="How to play"><i data-icon="help"></i></button>
+      <button class="cur help-btn" id="wikiBtn" type="button" aria-label="Wiki" title="Wiki"><i data-icon="book"></i></button>
+      <button class="cur help-btn" id="helpBtn" type="button" aria-label="How to play" title="How to play"><i data-icon="help"></i></button>
     </div>
   </header>
 
@@ -223,6 +224,11 @@
 <div id="toasts" class="toasts" aria-live="polite"></div>
 <div id="moreSheet" class="more-sheet" role="menu" aria-label="More sections" hidden></div>
 <div id="srLive" class="sr-only" aria-live="assertive"></div>
+<div id="guideCard" class="guide-card" role="status" aria-live="polite" hidden>
+  <div class="guide-head"><i data-icon="book"></i><b id="guideTitle"></b></div>
+  <p id="guideText"></p>
+  <div class="guide-actions"><button type="button" class="btn" id="guideMore">Read more</button><button type="button" class="btn btn-primary" id="guideOk">Got it</button></div>
+</div>
 <div id="modal" class="modal" hidden>
   <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
     <h3 id="modalTitle"></h3>
@@ -240,6 +246,7 @@
 <script src="js/scenes.js"></script>
 <script src="js/news.js"></script>
 <script src="js/i18n.js"></script>
+<script src="js/wiki.js"></script>
 <script src="js/ui.js"></script>
 <div id="numWave" class="num-wave" hidden aria-hidden="true"></div>
 <div id="undoPill" class="undo-pill" hidden><span id="undoText"></span><button id="undoBtn" type="button">Undo</button></div>
