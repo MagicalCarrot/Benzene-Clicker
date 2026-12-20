@@ -212,4 +212,4 @@ From the v5 plan. A bot played 14 ascensions on v4.3 and found long ascensions f
 - **Chapters XIII to XV** (no bonus): the third ring, the sheet, graphene.
 - **Seasonal skins** (Settings > Seasonal skin, Auto/Off/pick): Lunar New Year, Mid-Autumn, December (the cursors' inner orbit becomes Kekulé's snake biting its tail) and April (DSE season).
 - **Language:** Japanese and Traditional Chinese for the screen's fixed text, settings, Lab sub-tabs and the main dialogs. The notebook, news, help and most messages are still English.
-- `tests/chem_check.py` now also checks the series for $n = 1$ to $4$ and the 1 to 3 tile sheets with RDKit, every sheet up to 37 tiles for overlaps and a Kekulé structure, and the festival days with `lunardate`. Bot (no rule cards): tiles at 34, 39, 45, 54, 71 and 108 h.
+- `tests/chem_check.py` now also checks the series for $n = 1$ to $4$ and the 1 to 3 tile sheets with RDKit, every sheet up to 37 tiles for overlaps and a Kekulé structure, and the festival days with `lunardate`. Bot (no rule cards): first tile at 35.8 h, then 41.2, 47.1, 56.7, 75 and 112.2 h; the 19 ascensions before the first tile take 25 to 237 min each.
