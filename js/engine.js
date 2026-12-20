@@ -1337,6 +1337,11 @@
   }
   // Checks the nested v2 structures a hand-edited or old save could break.
   function fixup(s) {
+    // [v5] a save from before the gallery: fill it with what you are known to have made (dated now)
+    var now0 = Date.now();
+    (s.fusion.route || []).concat(s.fusionLast && s.fusionLast.length ? [routeMol(s.fusionLast) && routeMol(s.fusionLast).id] : []).concat(s.crystalsTotal > 0 ? ['coronene'] : [])
+      .forEach(function (id) { if (id && molById(id) && !s.gallery[id]) s.gallery[id] = now0; });
+    if (!Array.isArray(s.fusion.aza)) s.fusion.aza = [];
     var f = s.fusion, slots = (f.slots || []).filter(function (x) { return x === (x | 0) && x >= 0 && x <= 18; });
     if (slots.indexOf(0) < 0 || !molOf(slots)) s.fusion = freshFusion(s);
     else {
@@ -1372,6 +1377,7 @@
     ['bps', 'marks', 'runs'].forEach(function (k) {
       s.hist[k] = s.hist[k].filter(function (x) { return Array.isArray(x) ? isFinite(x[0]) && isFinite(x[1]) : isFinite(x); });
     });
+    s.fusion.aza = (s.fusion.aza || []).filter(function (a) { return Array.isArray(a) && isAzaSite(s, a[0], a[1]); }).slice(0, C.aza.max);
     return s;
   }
   function serialize(s) { s.lastSeen = Date.now(); return JSON.stringify(s); }
