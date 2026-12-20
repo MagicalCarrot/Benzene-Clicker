@@ -259,6 +259,10 @@ const SIZES = [
       if (!moreLbl.icon || moreLbl.text !== 'More') problems.push('phone: More button label wrong ' + JSON.stringify(moreLbl));
       const subRows = await page.evaluate(() => { const b = [...document.querySelectorAll('#labSubs button')]; return new Set(b.map(x => Math.round(x.getBoundingClientRect().top))).size; });
       if (subRows > 1) problems.push('phone: Lab sub-tabs wrap onto ' + subRows + ' rows');
+      const hit = await page.evaluate(() => { const r = document.getElementById('tabbtn-more').getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, el = document.elementFromPoint(x, y);
+        const chain = []; for (let e = el; e && chain.length < 8; e = e.parentElement) { const cs = getComputedStyle(e); chain.push((e.id || e.className || e.tagName) + ':' + cs.position + ':' + cs.zIndex + ':' + cs.transform.slice(0, 12)); }
+        const tr = document.getElementById('tileRow').getBoundingClientRect(); return { x, y, chain, tileRow: [Math.round(tr.top), Math.round(tr.bottom)], scrollY, vh: innerHeight, docH: document.documentElement.scrollHeight }; });
+      console.log('phone More hit test: ' + JSON.stringify(hit));
       await page.click('#tabbtn-more');
       await page.waitForSelector('#moreSheet:not([hidden])');
       await shot(page, 'phone-11-more-sheet');
