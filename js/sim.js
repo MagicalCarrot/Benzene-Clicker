@@ -1,7 +1,9 @@
 /* Benzene Clicker — balance simulator [v4].
  * A bot player for one ascension, used by debug.html's Balance lab and by the tests.
  * It clicks, catches about half the golden benzene, smart-buys every second, prestiges as soon as it can,
- * spends eyes cheapest-first, and fuses rings along the default route. No DOM access. */
+ * spends eyes cheapest-first, and fuses rings along the default route. No DOM access.
+ * [v5] opts.ascensions > 1 keeps going: after each ascend it buys Lattice nodes and pandas cheapest first
+ * and fuses the outer ring, and it records each ascension's length plus the crystals and rings left unspent. */
 (function (root) {
   'use strict';
   var BZ = root.BZ || (root.BZ = {});
@@ -25,7 +27,29 @@
     for (var i = 0; i < C.defaultRoute.length; i++) {
       var step = C.defaultRoute[i].filter(function (x) { return s.fusion.slots.indexOf(x) < 0; });
       if (!step.length) continue;
-      if (!E.fuse(s, step)) break;
+      if (!E.fuse(s, step)) return;
+    }
+    // [v5] outer ring: one hexagon at a time, or a pair when a single one would leave a radical
+    for (var g = 0; g < 20 && E.outerOpen(s); g++) {
+      var did = false, q, a, b;
+      for (q = 7; q <= 18 && !did; q++) if (s.fusion.slots.indexOf(q) < 0 && E.fuse(s, [q])) did = true;
+      for (a = 7; a <= 18 && !did; a++) for (b = a + 1; b <= 18 && !did; b++)
+        if (s.fusion.slots.indexOf(a) < 0 && s.fusion.slots.indexOf(b) < 0 && E.fuse(s, [a, b])) did = true;
+      if (!did) break;
+    }
+  }
+  function spendCrystals(s) {
+    for (var k = 0; k < 50; k++) {
+      var best = null;
+      C.lattice.forEach(function (n) { if (!s.lattice[n.id] && !n.future && n.cost <= s.crystals && (!best || n.cost < best.cost)) best = n; });
+      if (!best || !E.buyNode(s, best.id)) break;
+    }
+  }
+  function spendBamboo(s) {
+    for (var k = 0; k < 50; k++) {
+      var pick = null, pc = Infinity;
+      ['redPanda', 'torch', 'heated', 'snack', 'oreo'].forEach(function (id) { var c = E.pandaCost(s, id); if (c <= s.bamboo && c < pc) { pc = c; pick = id; } });
+      if (!pick || !E.buyPanda(s, pick)) break;
     }
   }
 
@@ -35,6 +59,8 @@
     this.cps = opts.cps == null ? 5 : opts.cps;
     this.dt = opts.dt || 1;
     this.maxSec = opts.maxSec || 8 * 3600;
+    this.ascensions = opts.ascensions || 1;
+    this.ascs = []; this.ascStart = 0;
     this.r = rng(opts.seed || 7);
     this.s = opts.state || E.newState();
     this.t0 = this.s.time;
@@ -62,13 +88,23 @@
       E.smartBuy(s, 200);
       C.items.forEach(function (it) { if (s.items[it.id] && !(it.id in me.firstBuy)) me.firstBuy[it.id] = s.time - me.t0; });
       if (E.canPrestige(s)) {
-        if (s.prestigeAsc === 0) this.snap('Prestige 1');
-        if (s.prestigeAsc === 9) this.snap('Prestige 10');
-        if (s.prestigeAsc === C.ascendPrestiges - 1) this.snap('Ascend');
+        if (!this.ascs.length) {
+          if (s.prestigeAsc === 0) this.snap('Prestige 1');
+          if (s.prestigeAsc === 9) this.snap('Prestige 10');
+          if (s.prestigeAsc === C.ascendPrestiges - 1) this.snap('Ascend');
+        }
         this.runs.push(s.time - this.runStart);
         E.prestige(s); this.runStart = s.time;
         spendEyes(s); fuseRoute(s);
-        if (E.canAscend(s)) { this.ascendedAt = s.time - this.t0; this.done = true; }
+        if (E.canAscend(s)) {
+          if (!this.ascendedAt) this.ascendedAt = s.time - this.t0;
+          this.ascs.push({ sec: s.time - this.t0 - this.ascStart, crystals: s.crystals, rings: s.rings, slots: s.fusion.slots.length, runs: this.runs.length });
+          if (this.ascs.length >= this.ascensions) this.done = true;
+          else {
+            E.ascend(s, ''); this.ascStart = s.time - this.t0;
+            spendCrystals(s); spendBamboo(s); fuseRoute(s); this.runStart = s.time;
+          }
+        }
       }
       if (s.time - this.t0 >= this.maxSec) this.done = true;
     }
@@ -80,7 +116,7 @@
       sn.parts.forEach(function (p) { if (p.share > 0.5 && p.name !== 'Boosts') flags.push(sn.label + ': ' + p.name + ' is ' + Math.round(p.share * 100) + '% of the multiplier'); });
       if (sn.items[0] && sn.items[0].share > 0.5) flags.push(sn.label + ': ' + sn.items[0].name + ' makes ' + Math.round(sn.items[0].share * 100) + '% of base bps');
     });
-    return { runs: this.runs, firstBuy: this.firstBuy, snaps: this.snaps, ascendedAt: this.ascendedAt, flags: flags, elapsed: this.s.time - this.t0 };
+    return { runs: this.runs, firstBuy: this.firstBuy, snaps: this.snaps, ascendedAt: this.ascendedAt, ascs: this.ascs, flags: flags, elapsed: this.s.time - this.t0 };
   };
   Sim.run = function (opts) { var sim = new Sim(opts); while (!sim.step(500)); return sim.result(); };
 

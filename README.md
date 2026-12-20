@@ -180,3 +180,17 @@ Balance (bot that clicks 5/s and buys best value, no fusion or pandas): prestige
 - **Copy:** Help explains the fusion bonus past coronene ($16 \cdot C/24$, so circumcoronene ×36) and lists every golden benzene outcome; Daniel tiers show ×(1+k²); benzo[e]pyrene's perk quotes the real ×2.2; "The red pandas want"; order timers read 1:00; the takeover line reads "Stolen so far: X. Tap sparks to slow the theft."
 - **Heat bar:** new instructions, a Target label and hatched zone that don't rely on colour, and a Cancel button.
 - **Stars:** the floating star text is gone (the gold outline and the toast stay).
+
+## Changelog: v5 Batch 1 (pacing and phone)
+From the v5 plan. A bot played 14 ascensions on v4.3 and found long ascensions from the 7th on, and the real-Chrome check found a 9-tab phone bar that ran off the screen.
+- **Softer goal after ascension 6:** prestige goals are $R_0 \cdot 6^{\min(a,6)} \cdot 3^{\max(0,a-6)}$ (was $6^a$). Bot without rule cards: ascensions 9 to 12 went from 181/297/330/577 min to 101/96/115/143 min.
+- **Circumcoronene node 6 crystals** (was 10).
+- **Ring bank:** once the board is full (coronene, or circumcoronene after its node), each spare ring is +1% bps until ascend, up to 50 rings.
+- **Balance lab for many ascensions** in debug.html (Ascensions box): a bar and a row per ascension with crystals and rings left unspent. `BZ.Sim` takes `ascensions`.
+- **Phone tab bar:** Store, Daniel, Lab, Exams and More; Panda, Notes, Awards, Stats and Settings open from the More sheet, which carries their dots.
+- **Toast queue:** at most 2 toasts on screen; the same title merges into one with a ×N count.
+- **Lab sub-tabs:** Fusion, Bench, Hückel, Syntheses and Spectra, one section at a time, only for sections you have unlocked.
+- **Store on a phone:** the store hint starts folded, and scenes show as a strip that opens on the first tap.
+- **Movable clicker button:** long-press the phone clicker button to move it; it snaps to the nearer bottom corner.
+- **Number wave** is now a banner under the top bar instead of running across Store rows.
+- Not in this batch: bulk prestige (SKY: only behind a third reset layer, planned for later).

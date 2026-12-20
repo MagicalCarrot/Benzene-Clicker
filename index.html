@@ -88,13 +88,14 @@
       <nav class="tabs" role="tablist" aria-label="Game sections">
         <button class="tab active" role="tab" aria-selected="true" data-tab="store" id="tabbtn-store" aria-controls="tab-store"><i data-icon="store"></i><span>Store</span></button>
         <button class="tab" role="tab" aria-selected="false" data-tab="daniel" id="tabbtn-daniel" aria-controls="tab-daniel"><i data-icon="eye"></i><span>Daniel</span></button>
-        <button class="tab" role="tab" aria-selected="false" data-tab="panda" id="tabbtn-panda" aria-controls="tab-panda"><i data-icon="panda"></i><span>Panda</span></button>
+        <button class="tab tab-extra" role="tab" aria-selected="false" data-tab="panda" id="tabbtn-panda" aria-controls="tab-panda"><i data-icon="panda"></i><span>Panda</span></button>
         <button class="tab" role="tab" aria-selected="false" data-tab="lab" id="tabbtn-lab" aria-controls="tab-lab" hidden><i data-icon="lab"></i><span>Lab</span></button>
         <button class="tab" role="tab" aria-selected="false" data-tab="exams" id="tabbtn-exams" aria-controls="tab-exams" hidden><i data-icon="exam"></i><span>Exams</span></button>
-        <button class="tab" role="tab" aria-selected="false" data-tab="notes" id="tabbtn-notes" aria-controls="tab-notes"><i data-icon="notebook"></i><span>Notes</span></button>
-        <button class="tab" role="tab" aria-selected="false" data-tab="ach" id="tabbtn-ach" aria-controls="tab-ach"><i data-icon="trophy"></i><span>Awards</span></button>
-        <button class="tab" role="tab" aria-selected="false" data-tab="stats" id="tabbtn-stats" aria-controls="tab-stats"><i data-icon="stats"></i><span>Stats</span></button>
-        <button class="tab" role="tab" aria-selected="false" data-tab="settings" id="tabbtn-settings" aria-controls="tab-settings"><i data-icon="gear"></i><span>Settings</span></button>
+        <button class="tab tab-extra" role="tab" aria-selected="false" data-tab="notes" id="tabbtn-notes" aria-controls="tab-notes"><i data-icon="notebook"></i><span>Notes</span></button>
+        <button class="tab tab-extra" role="tab" aria-selected="false" data-tab="ach" id="tabbtn-ach" aria-controls="tab-ach"><i data-icon="trophy"></i><span>Awards</span></button>
+        <button class="tab tab-extra" role="tab" aria-selected="false" data-tab="stats" id="tabbtn-stats" aria-controls="tab-stats"><i data-icon="stats"></i><span>Stats</span></button>
+        <button class="tab tab-extra" role="tab" aria-selected="false" data-tab="settings" id="tabbtn-settings" aria-controls="tab-settings"><i data-icon="gear"></i><span>Settings</span></button>
+        <button class="tab tab-more" type="button" id="tabbtn-more" aria-haspopup="true" aria-expanded="false" aria-controls="moreSheet"><i data-icon="more"></i><span>More</span></button>
       </nav>
 
       <div class="tab-body" id="tab-store" role="tabpanel" aria-labelledby="tabbtn-store">
@@ -105,7 +106,7 @@
           </div>
           <button id="smartBuy" class="btn btn-smart" type="button" title="Keep buying whatever pays for itself fastest (B)">Smart buy</button>
         </div>
-        <p class="hint">Every 10 copies multiply a building by 1.6. Stars at 25, 50, 100, 150 and 200 copies add ×1.2 each and grow its scene. “Pays back” is how long the next copy takes to earn its price.</p>
+        <details class="hint store-hint" id="storeHint" open><summary>How the store works</summary>Every 10 copies multiply a building by 1.6. Stars at 25, 50, 100, 150 and 200 copies add ×1.2 each and grow its scene. “Pays back” is how long the next copy takes to earn its price.</details>
         <div class="lab-wall" id="labWall" aria-label="Your lab wall" hidden></div>
         <div class="upg-list" id="upgList" aria-label="Building upgrades"></div>
         <div class="next-unlock" id="nextUnlock"></div>
@@ -128,18 +129,19 @@
 
       <div class="tab-body" id="tab-lab" role="tabpanel" aria-labelledby="tabbtn-lab" hidden>
         <div class="panel-head"><h2>Lab</h2><div class="pill pill-ring"><i data-icon="ring"></i><span id="rings2">0</span> rings</div></div>
-        <p class="hint">Every prestige gives one ring. Fuse rings onto your molecule. Only real molecules (with a Kekulé structure) are allowed, and the k-th fusion costs k rings.</p>
-        <div class="fusion">
+        <div class="seg lab-subs" id="labSubs" role="group" aria-label="Lab sections"></div>
+        <p class="hint" data-sub="fusion">Every prestige gives one ring. Fuse rings onto your molecule. Only real molecules (with a Kekulé structure) are allowed, and the k-th fusion costs k rings.</p>
+        <div class="fusion" data-sub="fusion">
           <div class="board-wrap"><svg id="board" class="board" viewBox="-130 -125 260 250" role="group" aria-label="Fusion board"></svg></div>
           <div class="fusion-side" id="fusionSide"></div>
         </div>
-        <div id="routeBox" class="route"></div>
-        <section id="latticeBox" class="sub" hidden></section>
-        <section id="benchBox" class="sub"></section>
-        <section id="disubBox" class="sub" hidden></section>
-        <section id="huckelBox" class="sub" hidden></section>
-        <section id="synthBox" class="sub" hidden></section>
-        <section id="nmrBox" class="sub" hidden></section>
+        <div id="routeBox" class="route" data-sub="fusion"></div>
+        <section id="latticeBox" class="sub" data-sub="fusion" hidden></section>
+        <section id="benchBox" class="sub" data-sub="bench"></section>
+        <section id="disubBox" class="sub" data-sub="bench" hidden></section>
+        <section id="huckelBox" class="sub" data-sub="huckel" hidden></section>
+        <section id="synthBox" class="sub" data-sub="synth" hidden></section>
+        <section id="nmrBox" class="sub" data-sub="nmr" hidden></section>
       </div>
 
       <div class="tab-body" id="tab-exams" role="tabpanel" aria-labelledby="tabbtn-exams" hidden>
@@ -203,6 +205,7 @@
 </button>
 <div id="fx" class="fx-layer" aria-hidden="true"></div>
 <div id="toasts" class="toasts" aria-live="polite"></div>
+<div id="moreSheet" class="more-sheet" role="menu" aria-label="More sections" hidden></div>
 <div id="srLive" class="sr-only" aria-live="assertive"></div>
 <div id="modal" class="modal" hidden>
   <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">

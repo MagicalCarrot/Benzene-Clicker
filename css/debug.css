@@ -33,3 +33,4 @@
 .dbg-runs { display: flex; align-items: flex-end; gap: 2px; height: 70px; margin: 6px 0; padding: 4px; background: #0b1020; border-radius: 8px; }
 .dbg-runs i { flex: 1; background: var(--accent2); border-radius: 2px 2px 0 0; min-width: 2px; }
 .dbg-flag { color: var(--gold); }
+.dbg-table { width: 100%; border-collapse: collapse; font-size: 12px; margin: 4px 0 8px; } .dbg-table th, .dbg-table td { text-align: right; padding: 2px 6px; border-bottom: 1px solid #ffffff14; } .dbg-table th { color: var(--muted, #8b98b5); font-weight: 600; }

@@ -128,12 +128,31 @@
   }
 
   /* ---------------- toasts & modal ---------------- */
+  // [v5] toast queue: at most 2 on screen; a toast with the same title as one showing or waiting is merged into it (×N)
+  var toastQ = [], toastOn = [], TOAST_MAX = 2, TOAST_WAIT = 8;
+  function toastHtml(x) { return '<b>' + esc(x.title) + (x.n > 1 ? ' <span class="toast-n">×' + x.n + '</span>' : '') + '</b>' + (x.sub ? '<small>' + esc(x.sub) + '</small>' : ''); }
+  function toastShow(x) {
+    var node = el('div', 'toast ' + (x.cls || ''), toastHtml(x));
+    x.node = node; toastOn.push(x); $('toasts').appendChild(node);
+    x.timer = setTimeout(function () { toastHide(x); }, toastQ.length ? 2600 : 3800);
+  }
+  function toastHide(x) {
+    var i = toastOn.indexOf(x); if (i < 0) return;
+    toastOn.splice(i, 1); x.node.classList.add('out');
+    setTimeout(function () { x.node.remove(); }, 320);
+    if (toastQ.length) toastShow(toastQ.shift());
+  }
   function toast(title, sub, cls) {
-    var box = $('toasts');
-    while (box.children.length >= 4) box.removeChild(box.firstChild);
-    var t = el('div', 'toast ' + (cls || ''), '<b>' + esc(title) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : ''));
-    box.appendChild(t);
-    setTimeout(function () { t.classList.add('out'); setTimeout(function () { t.remove(); }, 320); }, 3800);
+    var same = toastOn.concat(toastQ).filter(function (x) { return x.title === title; })[0];
+    if (same) {
+      same.n++; same.sub = sub; if (cls === 'danger') same.cls = cls;
+      if (same.node) { same.node.innerHTML = toastHtml(same); clearTimeout(same.timer); same.timer = setTimeout(function () { toastHide(same); }, 3800); }
+      return;
+    }
+    var x = { title: title, sub: sub, cls: cls, n: 1 };
+    if (toastOn.length < TOAST_MAX) { toastShow(x); return; }
+    if (cls === 'danger') toastQ.unshift(x); else toastQ.push(x);
+    while (toastQ.length > TOAST_WAIT) toastQ.splice(toastQ.length - 1, 1);
   }
 
   var modalKeyHandler = null, modalReturnFocus = null;
@@ -525,7 +544,8 @@
       '<li><b>Lab orders</b> pop up under the benzene now and then. Finish one in time for a rush or a ring shard (three shards make a ring).</li>' +
       '<li><b>Prestige</b> once you have made ' + fmt(C.prestigeBase) + ' benzene in a run. You restart, but earn ' + ic('eye') + ' <b>eyes</b> for the <b>Daniel store</b> and one ' + ic('ring') + ' <b>ring</b> for the <b>Lab</b>. Going past the goal pays an extra eye for every ×' + C.prestigeGrowth + ', and each prestige adds +' + Math.round(C.prestigeAscBps * 100) + '% bps until you ascend.</li>' +
       '<li>In the <b>Lab</b>, fuse rings onto your molecule. Bigger molecules multiply bps by (C/6)² for C carbons, up to ×16 at coronene (C = 24); past coronene each carbon adds less, 16 × C/24, so circumcoronene (C = 54) gives ×36. Clar sextets add their own bonus on top, and each molecule on your route adds a perk. Six fusions make <b>coronene</b>.</li>' +
-      '<li><b>Ascend</b> after 25 prestiges for ' + ic('bamboo') + ' <b>bamboo</b>. Ascend with coronene to also get ' + ic('crystal') + ' <b>crystals</b> for the Lattice.</li>' +
+      '<li><b>Ascend</b> after 25 prestiges for ' + ic('bamboo') + ' <b>bamboo</b>. Ascend with coronene to also get ' + ic('crystal') + ' <b>crystals</b> for the Lattice. Each ascension makes prestige goals ×' + C.ascendReqMult + ', and after your ' + C.ascendReqSoftAt + 'th only ×' + C.ascendReqLate + '.</li>' +
+      '<li><b>Ring bank:</b> once your board is full (coronene, or circumcoronene after its Lattice node), each spare ring gives +' + Math.round(C.ringBank.per * 100) + '% bps until you ascend, up to ' + C.ringBank.cap + ' rings.</li>' +
       '<li>After your first ascend, <b>Exams</b> open: runs with one rule changed that unlock robots and permanent rewards.</li>' +
       '<li>Own a <b>torch</b> and your machines may rebel at ' + fmt(C.takeover.threshold) + ' benzene. Destroy them fast to get back up to 125%.</li>' +
       '<li><b>Chemistry (v4):</b> your molecule\'s <b>Clar sextets</b> add bps; the <b>Hückel bench</b>, <b>second substitution</b> and <b>long syntheses</b> are in the Lab; <b>chemist cards</b> are on the Awards tab. Resonance hits on a steady 0.5 s beat build a <b>streak</b> that boosts clicks.</li>' +
@@ -978,6 +998,9 @@
     var d = t.querySelector('.dot');
     if (on && !d) t.appendChild(el('span', 'dot'));
     else if (!on && d) d.remove();
+    // [v5] the More button carries a dot when any tab inside it has one
+    var more = $('tabbtn-more'), any = !!document.querySelector('.tab-extra .dot'), md = more.querySelector('.dot');
+    if (any && !md) more.appendChild(el('span', 'dot')); else if (!any && md) md.remove();
   }
 
   function danielAffordable() {
@@ -1258,7 +1281,7 @@
   }
   function renderFusionSide() {
     var m = D.mol, sl = S.fusion.slots, next = E.fusionCost(S, 1);
-    var key = [sl.join(','), sel.join(','), S.rings, S.paper.id].join('|');
+    var key = [sl.join(','), sel.join(','), S.rings, S.paper.id, D.bankRings].join('|');
     var box = $('fusionSide');
     if (box._k === key) return;
     box._k = key;
@@ -1266,6 +1289,7 @@
     h += '<div class="muted clar-line">Clar sextets: <b>' + D.clar + '</b> (the most rings you can circle, no two sharing a carbon, with every other carbon still in a double bond). ' +
       'Each one past the first gives +' + Math.round(C.clarBps * 100) + '% bps' + (D.clar > 1 ? ': <b>+' + Math.round(C.clarBps * (D.clar - 1) * 100) + '%</b> now' : '') + '.</div>';
     h += '<div class="muted">You have <b>' + S.rings + '</b> spare ring' + (S.rings === 1 ? '' : 's') + '.' + (sl.length < 7 ? ' The next fusion costs ' + next + '.' : '') + '</div>';
+    if (E.boardFull(S)) h += '<div class="muted bank-line">Ring bank: the board is full, so each spare ring gives +' + Math.round(C.ringBank.per * 100) + '% bps until you ascend (up to ' + C.ringBank.cap + ' rings)' + (D.bankRings ? ': <b>+' + Math.round((D.bankMult - 1) * 100) + '%</b> now' : '') + '.</div>';
     if (E.inPaper(S, 'p5')) h += '<div class="preview bad">Fusion is switched off during Paper 5.</div>';
     else if (sl.length === 19) h += '<div class="preview ok">Circumcoronene, C<sub>54</sub>H<sub>18</sub>, is complete. Your next ascend gives ' + E.crystalsOnAscend(S) + ' crystals.</div>';
     else if (sl.length >= 7 && E.outerOpen(S) && !sel.length) h += '<div class="preview ok">' + (sl.length === 7 ? 'Coronene is complete. ' : '') + 'The outer ring is open: each outer hexagon costs ' + C.circum.ringCost + ' ring, and some spots need a partner so no carbon is left without a double bond. Your next ascend gives ' + E.crystalsOnAscend(S) + ' crystal' + (E.crystalsOnAscend(S) === 1 ? '' : 's') + '.</div>';
@@ -1538,7 +1562,7 @@
     }
     $('disubBox')._k = $('huckelBox')._k = ''; renderLab();
   }
-  function renderLab() { renderBoard(); renderFusionSide(); renderRoute(); renderLattice(); renderBench(); renderDisub(); renderHuckel(); renderSynth(); renderNmr(); setText($('rings2'), fmt(S.rings)); }
+  function renderLab() { renderBoard(); renderFusionSide(); renderRoute(); renderLattice(); renderBench(); renderDisub(); renderHuckel(); renderSynth(); renderNmr(); renderLabSubs(); setText($('rings2'), fmt(S.rings)); }
   function labAction(e) {
     var t = e.target.closest('[data-slot],[data-act],[data-node],[data-rx]');
     if (!t) return;
@@ -1779,16 +1803,50 @@
   }
 
   /* ---------------- wiring ---------------- */
+  // [v5] phone: the bottom bar keeps Store, Daniel, Lab and Exams; the rest live in the More sheet
+  function openMore() {
+    var sh = $('moreSheet');
+    sh.innerHTML = Array.prototype.map.call(document.querySelectorAll('.tab-extra'), function (t) {
+      if (t.hidden) return '';
+      return '<button type="button" role="menuitem" data-go="' + t.dataset.tab + '" class="' + (t.dataset.tab === activeTab ? 'on' : '') + '">' + t.innerHTML + '</button>';
+    }).join('');
+    sh.hidden = false; $('tabbtn-more').setAttribute('aria-expanded', 'true');
+    var f = sh.querySelector('button'); if (f) f.focus();
+  }
+  function closeMore() { $('moreSheet').hidden = true; $('tabbtn-more').setAttribute('aria-expanded', 'false'); }
+
+  // [v5] Lab sub-tabs: one section at a time, only for sections you have unlocked
+  var LAB_SUBS = [['fusion', 'Fusion'], ['bench', 'Bench'], ['huckel', 'Hückel'], ['synth', 'Syntheses'], ['nmr', 'Spectra']];
+  function renderLabSubs() {
+    var tab = $('tab-lab'), have = LAB_SUBS.filter(function (x) {
+      if (x[0] === 'fusion') return true;
+      return Array.prototype.some.call(tab.querySelectorAll('section[data-sub="' + x[0] + '"]'), function (b) { return !b.hidden; });
+    });
+    var cur = S.settings.labSub || 'fusion';
+    if (!have.some(function (x) { return x[0] === cur; })) cur = 'fusion';
+    var bar = $('labSubs'), key = have.map(function (x) { return x[0]; }).join(',') + '|' + cur;
+    if (bar._k !== key) {
+      bar._k = key; bar.hidden = have.length < 2;
+      bar.innerHTML = have.map(function (x) { return '<button type="button" data-sub-go="' + x[0] + '" class="' + (x[0] === cur ? 'active' : '') + '" aria-pressed="' + (x[0] === cur) + '">' + x[1] + '</button>'; }).join('');
+    }
+    var all = have.length < 2;
+    tab.querySelectorAll('[data-sub]').forEach(function (n) { toggleClass(n, 'sub-off', !all && n.dataset.sub !== cur); });
+  }
+
   function switchTab(name) {
     if (name === 'settings') { buildThemes(); renderHistory(); }
     if (activeTab === 'notes' && name !== 'notes') { newPages = {}; $('notebook')._k = ''; }
     if (name === 'notes') setDot('notes', false);
     activeTab = name;
-    document.querySelectorAll('.tab').forEach(function (t) {
+    document.querySelectorAll('.tab:not(.tab-more)').forEach(function (t) {
       var on = t.dataset.tab === name;
       toggleClass(t, 'active', on); t.setAttribute('aria-selected', on ? 'true' : 'false');
       t.tabIndex = on ? 0 : -1;
     });
+    var extra = document.querySelector('.tab-extra[data-tab="' + name + '"]');
+    toggleClass($('tabbtn-more'), 'active', !!extra);
+    setText($('tabbtn-more').querySelector('span'), extra ? extra.textContent : 'More');
+    closeMore();
     document.querySelectorAll('.tab-body').forEach(function (b) { b.hidden = b.id !== 'tab-' + name; });
     render(true);
     // [v4] phone: tabs sit at the bottom, so bring the panel up if it is off screen
@@ -1800,6 +1858,7 @@
 
   function applySettings() {
     BZ.fmt.notation = S.settings.notation;
+    toggleClass($('miniClick'), 'left', !!S.settings.miniLeft);
     $('setNotation').value = S.settings.notation;
     $('setAutoLite').checked = S.settings.autoLite !== false;
     $('setHaptics').checked = !!S.settings.haptics;
@@ -1848,6 +1907,24 @@
       var r = mini.getBoundingClientRect(); doClick(r.left + r.width / 2, r.top);
     });
     mini.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    // [v5] long-press the mini clicker to move it; it snaps to the nearer bottom corner
+    var holdT = 0, moving = false;
+    mini.addEventListener('pointerdown', function (e) {
+      if (e.button !== 0) return;
+      clearTimeout(holdT);
+      holdT = setTimeout(function () { moving = true; mini.classList.add('moving'); try { mini.setPointerCapture(e.pointerId); } catch (x) {} if (navigator.vibrate && S.settings.haptics) navigator.vibrate(15); }, 550);
+    });
+    mini.addEventListener('pointermove', function (e) {
+      if (!moving) return;
+      mini.style.left = Math.max(8, Math.min(window.innerWidth - mini.offsetWidth - 8, e.clientX - mini.offsetWidth / 2)) + 'px'; mini.style.right = 'auto';
+    });
+    var endHold = function (e) {
+      clearTimeout(holdT);
+      if (!moving) return;
+      moving = false; mini.classList.remove('moving'); mini.style.left = ''; mini.style.right = '';
+      S.settings.miniLeft = e.clientX < window.innerWidth / 2; toggleClass(mini, 'left', S.settings.miniLeft); save();
+    };
+    mini.addEventListener('pointerup', endHold); mini.addEventListener('pointercancel', endHold);
     if ('IntersectionObserver' in window) {
       new IntersectionObserver(function (en) { toggleClass(document.body, 'bank-off', !en[0].isIntersecting); }).observe($('benzene'));
       new IntersectionObserver(function (en) {
@@ -1855,7 +1932,11 @@
       }).observe(big);
     }
 
-    var tabs = Array.prototype.slice.call(document.querySelectorAll('.tab'));
+    var tabs = Array.prototype.slice.call(document.querySelectorAll('.tab:not(.tab-more)'));
+    $('tabbtn-more').addEventListener('click', function (e) { e.stopPropagation(); if ($('moreSheet').hidden) openMore(); else closeMore(); });
+    $('moreSheet').addEventListener('click', function (e) { var b = e.target.closest('[data-go]'); if (b) switchTab(b.dataset.go); });
+    document.addEventListener('click', function (e) { if (!$('moreSheet').hidden && !e.target.closest('#moreSheet')) closeMore(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('moreSheet').hidden) { closeMore(); $('tabbtn-more').focus(); } });
     tabs.forEach(function (t, i) {
       t.addEventListener('click', function () { switchTab(t.dataset.tab); });
       t.addEventListener('keydown', function (e) { // arrow keys move between tabs
@@ -1873,6 +1954,14 @@
       b.addEventListener('click', function () { S.settings.buyAmt = b.dataset.amt === 'max' ? 'max' : +b.dataset.amt; applySettings(); render(true); });
     });
     $('smartBuy').addEventListener('click', doSmartBuy);
+    $('labSubs').addEventListener('click', function (e) { // [v5] Lab sub-tabs
+      var b = e.target.closest('[data-sub-go]'); if (!b) return;
+      S.settings.labSub = b.dataset.subGo; renderLabSubs();
+      var top = $('labSubs').getBoundingClientRect().top;
+      if (top < 0) window.scrollTo({ top: window.scrollY + top - 70, behavior: 'auto' });
+    });
+    // [v5] the store hint starts folded on phones
+    if (window.matchMedia && window.matchMedia('(max-width: 820px)').matches) $('storeHint').open = false;
     $('upgList').addEventListener('click', function (e) {
       var b = e.target.closest('.upg'); if (!b) return;
       var id = b.dataset.id, name = E.upgName(id, E.upgTier(S, id));
@@ -1880,6 +1969,7 @@
     });
     $('storeList').addEventListener('click', function (e) { // tap a scene to hear from that building
       var sc = e.target.closest('.row-scene'); if (!sc) return;
+      if (sc.offsetHeight < 60 && !sc.classList.contains('open')) { sc.classList.add('open'); return; } // [v5] phone strip opens on the first tap
       for (var id in storeRows) if (storeRows[id].scene === sc) { floatText('“' + storeRows[id].def.quote + '”', e.clientX, e.clientY, 'quote'); break; }
     });
     document.addEventListener('keydown', function (e) { // [v4] hotkeys
@@ -1894,7 +1984,7 @@
       }
       if (e.key === 'b' || e.key === 'B') { doSmartBuy(); e.preventDefault(); return; }
       if (e.key === '[' || e.key === ']') {
-        var tabs = Array.prototype.filter.call(document.querySelectorAll('.tab'), function (x) { return !x.hidden; });
+        var tabs = Array.prototype.filter.call(document.querySelectorAll('.tab:not(.tab-more)'), function (x) { return !x.hidden; });
         var i = tabs.findIndex(function (x) { return x.dataset.tab === activeTab; });
         var j = (i + (e.key === ']' ? 1 : tabs.length - 1)) % tabs.length;
         switchTab(tabs[j].dataset.tab); e.preventDefault();
