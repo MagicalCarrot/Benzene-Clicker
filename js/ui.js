@@ -588,7 +588,7 @@
     if (!BZ.Wiki) return;
     if (!S.guidesInit) { BZ.Wiki.pending(S, C, E).forEach(function (id) { S.guides[id] = true; }); S.guidesInit = true; }
     if (guideId && S.guides[guideId]) { guideId = ''; $('guideCard').hidden = true; }   // marked seen elsewhere
-    if (guideId) return;
+    if (guideId || !$('modal').hidden) return;   // one card at a time, and never behind an open dialog
     var p = BZ.Wiki.pending(S, C, E); if (!p.length) return;
     var e = BZ.Wiki.get(p[0], C, E); guideId = e.id;
     setText($('guideTitle'), BZ.I18N.t('New:') + ' ' + BZ.I18N.t(e.title));
