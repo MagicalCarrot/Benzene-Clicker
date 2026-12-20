@@ -1496,7 +1496,7 @@
     function step(now) {
       if (done || $('modal').hidden || !$('heatNeedle')) return;
       var dt = Math.min(0.05, (now - last) / 1000); last = now; total += dt;
-      v += (hold ? 1.6 : -1.3) * dt; v = Math.max(-0.9, Math.min(0.9, v)); T = Math.max(0, Math.min(1, T + v * dt));
+      v += (hold ? 1.2 : -1.0) * dt; v = Math.max(-0.5, Math.min(0.5, v)); T = Math.max(0, Math.min(1, T + v * dt));
       if (T <= 0 || T >= 1) v = 0;
       if (T >= win[0] && T <= win[1]) inWin += dt;
       $('heatNeedle').style.left = (T * 100) + '%';

@@ -125,6 +125,7 @@ body.bank-off .mini-bank { opacity: 1; transform: none; }
 .btn-bamboo:not(:disabled) { background: linear-gradient(180deg, #3fae5c, #2c8746); border-color: #7bd88f88; box-shadow: 0 0 18px #7bd88f44; }
 .btn-danger { background: linear-gradient(180deg, #e0485a, #b8303f); border-color: #ff8a96; }
 .btn-primary { background: linear-gradient(180deg, #2fd0b4, #1b9c8a); border-color: #6ff2dc; color: #04201b; }
+.btn-primary:hover:not(:disabled) { background: linear-gradient(180deg, #45dcc2, #22ad99); }  /* [v4] the plain .btn hover used to turn primary buttons dark with dark text */
 
 /* ---------- tabs ---------- */
 .tabs { display: flex; gap: 2px; padding: 6px; border-bottom: 1px solid var(--line); background: var(--bg2); overflow-x: auto; scrollbar-width: none; }
@@ -668,6 +669,7 @@ body.reduce-motion *, body.reduce-motion *::before { animation-duration: .001s !
 .heat-band { position: absolute; top: 0; bottom: 0; background: #7bd88f66; border-left: 2px solid #b9f5c6; border-right: 2px solid #b9f5c6; }
 .heat-needle { position: absolute; top: -2px; bottom: -2px; width: 4px; margin-left: -2px; background: #fff; box-shadow: 0 0 8px #fff; left: 20%; }
 .heat-info { font-family: var(--font-num); color: var(--muted); margin-bottom: 10px; font-size: 14px; }
+.heat-btn:active:not(:disabled) { background: linear-gradient(180deg, #ff9a5a, #e0603a); border-color: #ffc29a; }
 .heat-btn { width: 100%; min-height: 54px; font-size: 16px; touch-action: none; user-select: none; -webkit-user-select: none; }
 .lab-wall { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 10px; margin: 0 0 10px; border-radius: 12px; background: linear-gradient(180deg, #16203b, #121a31); border: 1px solid var(--line); }
 .lab-wall[hidden] { display: none; }
