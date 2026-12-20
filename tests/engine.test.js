@@ -709,5 +709,25 @@ ok(E.molById('naphthalene').perk.indexOf(C.perks.naphLife + ' s instead of ' + C
   var st = BZ.STORY.filter(function (c) { return c.id === 'ch12'; })[0];
   ok(st && st.pages.length === 3, 'chapter XII has three pages');
 })();
+// [v5 batch 1] softer ascension goal, ring bank, cheaper Circumcoronene node, many-ascension bot, new settings
+(function () {
+  var s = fresh(), R0 = E.prestigeReq(s);
+  s.ascends = 6; near(E.prestigeReq(s), R0 * Math.pow(6, 6), 'goal x6 per ascension up to 6');
+  s.ascends = 9; near(E.prestigeReq(s), R0 * Math.pow(6, 6) * Math.pow(3, 3), 'goal x3 per ascension after 6');
+  ok(E.nodeDef('circum').cost === 6, 'Circumcoronene node costs 6 crystals');
+  s = fresh(); s.rings = 12; var b0 = E.derive(s).bps; s.items.cursor = 10; b0 = E.derive(s).bps;
+  ok(!E.boardFull(s) && E.derive(s).bankRings === 0, 'no ring bank before the board is full');
+  s.fusion.slots = [0, 1, 2, 3, 4, 5, 6]; var d1 = E.derive(s);
+  s.rings = 0; var d0 = E.derive(s);
+  ok(E.boardFull(s) && d1.bankRings === 12, 'full coronene board banks 12 spare rings');
+  near(d1.bps / d0.bps, 1 + 12 * C.ringBank.per, 'each banked ring is +1% bps');
+  s.rings = 500; near(E.derive(s).bps / d0.bps, 1 + C.ringBank.cap * C.ringBank.per, 'ring bank caps at ' + C.ringBank.cap + ' rings');
+  s.lattice.circum = true; ok(!E.boardFull(s) && E.derive(s).bankRings === 0, 'with the Circumcoronene node the board is full only at 19 hexagons');
+  var n = E.serialize(fresh()); var back = E.deserialize(n); ok(back.settings.labSub === 'fusion' && back.settings.miniLeft === false, 'new settings load');
+  var st = fresh(); st.settings.labSub = 'nmr'; st.settings.miniLeft = true; back = E.deserialize(E.serialize(st));
+  ok(back.settings.labSub === 'nmr' && back.settings.miniLeft === true, 'new settings save');
+  var r3 = BZ.Sim.run({ cps: 5, ascensions: 3, maxSec: 20 * 3600 });
+  ok(r3.ascs.length === 3 && r3.ascs.every(function (a) { return a.sec > 0 && a.slots >= 7; }), 'bot plays 3 ascensions and reaches coronene in each (' + r3.ascs.map(function (a) { return Math.round(a.sec / 60); }).join(', ') + ' min)');
+})();
 console.log(pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

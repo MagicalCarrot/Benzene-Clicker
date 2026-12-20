@@ -49,7 +49,8 @@
       // v4 batch 3
       mod: '', modsDone: 0, nmr: { fam: '', ans: -1 }, nmrNext: 0, nmrSolved: 0, choice: '',
       settings: { buyAmt: 1, notation: 'short', particles: true, sound: false, skeletal: false, spin: false, compact: false, theme: 'lab', orbit: false,
-        reduceMotion: !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches), confirmReset: true, autoLite: true, haptics: false, colorSafe: false }
+        reduceMotion: !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches), confirmReset: true, autoLite: true, haptics: false, colorSafe: false,
+        labSub: 'fusion', miniLeft: false }  // [v5] Lab section shown, phone clicker button on the left
     };
   }
 
@@ -260,6 +261,9 @@
     var clarN = clarCount(s), chemMult = (1 + C.clarBps * Math.max(0, clarN - 1)) * (1 + C.huckel.foundBps * countTrue(s.huckel)) * (1 + C.cardBps * countTrue(s.cards)) *
       (s.synthDone.ferrocene ? 1.03 : 1) * (s.synthDone.graphene ? 1.05 : 1);
     ringMult *= chemMult;
+    // [v5] ring bank: spare rings on a full board (coronene, or circumcoronene once its node is bought) give +1% bps each
+    var bankRings = ringBankRings(s), bankMult = 1 + C.ringBank.per * bankRings;
+    ringMult *= bankMult;
 
     var globalMult = danielMult * (1 + pandaBps) * torchMult * achMult * branchMult * fusionMult * storyMult * examMult * latticeMult * ringMult * (p7 ? C.p7Bps : 1);
     var permBps = base * danielMult * (1 + pandaBps) * torchMult * achMult * branchMult * fusionMult * storyMult * examMult * latticeMult * ringMult;
@@ -301,7 +305,7 @@
       itemBps: itemBps, baseBps: base, danielMult: danielMult, pandaMult: 1 + pandaBps,
       torchMult: torchMult, achMult: achMult, achNormal: ac.normal, achSecret: ac.secret,
       branchMult: branchMult, branches: br, fusionMult: fusionMult, mol: mol,
-      storyMult: storyMult, chapters: ch, examMult: examMult, latticeMult: latticeMult, ringMult: ringMult, globalMult: globalMult,
+      storyMult: storyMult, chapters: ch, bankRings: bankRings, bankMult: bankMult, examMult: examMult, latticeMult: latticeMult, ringMult: ringMult, globalMult: globalMult,
       sextet: sextet, sextetId: sextet && sextetDef ? sextetDef.id : '',
       clar: clarN, chemMult: chemMult, snackOn: snackOn, diOn: diOn, antiOn: antiOn,
       buffMult: (1 + buffAdd) * benchBps * (p7 ? C.p7Bps : 1),
@@ -631,6 +635,8 @@
 
   /* ---------------- ring fusion ---------------- */
   // [v4] the outer ring opens with the Lattice node, once the molecule is coronene
+  function boardFull(s) { return s.fusion.slots.length >= (s.lattice.circum ? 19 : 7); }
+  function ringBankRings(s) { return boardFull(s) ? Math.min(Math.max(0, s.rings | 0), C.ringBank.cap) : 0; }
   function outerOpen(s) { return !!s.lattice.circum && s.fusion.slots.length >= 7; }
   function fusionCost(s, count) {
     var n = s.fusion.slots.length, c = 0;
@@ -894,7 +900,8 @@
   }
 
   /* ---------------- prestige & ascend ---------------- */
-  function ascMult(s) { return Math.pow(C.ascendReqMult, s.ascends || 0); }
+  // [v5] x6 per ascension for the first ascendReqSoftAt ascensions, then x3: R_a = R_0 * 6^min(a,6) * 3^max(0,a-6)
+  function ascMult(s) { var a = s.ascends || 0, k = C.ascendReqSoftAt; return Math.pow(C.ascendReqMult, Math.min(a, k)) * Math.pow(C.ascendReqLate, Math.max(0, a - k)); }
   function prestigeReq(s) {
     var n = s.prestigeAsc, at = s.fusion.bepAt;
     if (at >= 0 && at <= n && hasPerk(s, 'bep')) return C.prestigeBase * ascMult(s) * Math.pow(C.prestigeGrowth, at) * Math.pow(C.perks.bepGrowth, n - at);
@@ -1306,7 +1313,7 @@
     danielSpent: danielSpent, refundDaniel: refundDaniel, saveLoadout: saveLoadout, loadLoadout: loadLoadout,
     buySnapshot: buySnapshot, makeUndo: makeUndo, applyUndo: applyUndo, streakStep: streakStep, sparkHit: sparkHit, stealShare: stealShare,
     // v4 batch 3
-    fusionBonus: fusionBonus, outerOpen: outerOpen, modDef: modDef, modChoices: modChoices, nmrFamily: nmrFamily, nmrUnlocked: nmrUnlocked,
+    fusionBonus: fusionBonus, outerOpen: outerOpen, boardFull: boardFull, ringBankRings: ringBankRings, ascMult: ascMult, modDef: modDef, modChoices: modChoices, nmrFamily: nmrFamily, nmrUnlocked: nmrUnlocked,
     nmrNew: nmrNew, nmrAnswer: nmrAnswer, heatWindow: heatWindow, heatYield: heatYield, makeChoice: makeChoice
   };
 })(typeof window !== 'undefined' ? window : globalThis);

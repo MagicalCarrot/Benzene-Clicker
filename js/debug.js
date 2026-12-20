@@ -192,15 +192,16 @@
       var old = Math.random; Math.random = function () { return roll; };
       try { g.click(); } finally { Math.random = old; }
     }
-    // [v4] Balance lab: a bot plays one ascension from a fresh save (your save is not touched)
+    // [v4] Balance lab: a bot plays one ascension from a fresh save (your save is not touched). [v5] or many ascensions in a row
     var simBusy = false;
     function runSim() {
       if (simBusy || !BZ.Sim) return;
       simBusy = true;
-      var out = document.getElementById('dbgSim'), sim = new BZ.Sim({ cps: +document.getElementById('dbgCps').value || 5, maxSec: 12 * 3600 });
+      var nAsc = Math.max(1, Math.min(30, +document.getElementById('dbgAsc').value || 1));
+      var out = document.getElementById('dbgSim'), sim = new BZ.Sim({ cps: +document.getElementById('dbgCps').value || 5, ascensions: nAsc, maxSec: (nAsc > 1 ? 200 : 12) * 3600 });
       var tick = function () {
-        var fin = sim.step(300);
-        out.innerHTML = '<p class="dbg-note">Simulating… ' + BZ.fmtTime(Math.floor(sim.s.time)) + ' of play, ' + sim.runs.length + ' prestiges</p>';
+        var fin = sim.step(nAsc > 1 ? 3000 : 300);
+        out.innerHTML = '<p class="dbg-note">Simulating… ' + BZ.fmtTime(Math.floor(sim.s.time)) + ' of play, ' + sim.runs.length + ' prestiges, ' + sim.ascs.length + ' ascensions</p>';
         if (!fin) { setTimeout(tick, 0); return; }
         simBusy = false; showSim(sim.result());
       };
@@ -217,6 +218,13 @@
           sn.parts.slice(0, 4).map(function (p) { return e(p.name) + ' ' + Math.round(p.share * 100) + '%'; }).join(', ') +
           (sn.items[0] ? ' · top building ' + e(sn.items[0].name) + ' ' + Math.round(sn.items[0].share * 100) + '%' : '') + '</p>';
       });
+      if (r.ascs && r.ascs.length > 1) { // [v5] one bar per ascension, with what was left unspent
+        var amax = Math.max.apply(null, r.ascs.map(function (a) { return a.sec; }));
+        h += '<p class="dbg-note"><b>Ascensions</b> (bar height is the square root of the time, so short ones still show)</p><div class="dbg-runs">' + r.ascs.map(function (a, i) {
+          return '<i style="height:' + Math.max(4, Math.sqrt(a.sec / amax) * 100).toFixed(0) + '%" title="Ascension ' + (i + 1) + ': ' + BZ.fmtTime(Math.round(a.sec)) + '"></i>'; }).join('') + '</div>';
+        h += '<table class="dbg-table"><tr><th>#</th><th>Time</th><th>Board</th><th>Crystals left</th><th>Rings left</th></tr>' + r.ascs.map(function (a, i) {
+          return '<tr><td>' + (i + 1) + '</td><td>' + BZ.fmtTime(Math.round(a.sec)) + '</td><td>' + a.slots + '</td><td>' + a.crystals + '</td><td>' + a.rings + '</td></tr>'; }).join('') + '</table>';
+      }
       h += r.flags.length ? '<p class="dbg-note dbg-flag">Over 50%: ' + r.flags.map(e).join('; ') + '</p>' : '<p class="dbg-note">No single source over 50%.</p>';
       document.getElementById('dbgSim').innerHTML = h;
     }
@@ -266,8 +274,9 @@
       '<button type="button" data-act="modNext">Cycle ascension rule</button><button type="button" data-act="modOff">Clear rule</button>' +
       '<button type="button" data-act="nmrNow">Spectrum ready now</button><button type="button" data-act="nmr10">+10 spectra solved</button>' +
       '<button type="button" data-act="choiceReset">Reopen chapter XII choice</button></div></section>' +
-      '<section><h4>Balance lab</h4><p class="dbg-note">A bot plays one ascension from a fresh save: clicks, smart-buys, prestiges at once, fuses rings. Your save is not touched.</p>' +
-      '<div class="dbg-line"><span>Clicks per second</span><input id="dbgCps" value="5" inputmode="numeric" style="max-width:60px"><button type="button" data-act="sim">Run</button></div>' +
+      '<section><h4>Balance lab</h4><p class="dbg-note">A bot plays from a fresh save: clicks, smart-buys, prestiges at once, fuses rings. With more than one ascension it also buys Lattice nodes and pandas cheapest first and picks no rule card. Your save is not touched.</p>' +
+      '<div class="dbg-line"><span>Clicks per second</span><input id="dbgCps" value="5" inputmode="numeric" style="max-width:60px"></div>' +
+      '<div class="dbg-line"><span>Ascensions</span><input id="dbgAsc" value="1" inputmode="numeric" style="max-width:60px"><button type="button" data-act="sim">Run</button></div>' +
       '<div id="dbgSim"></div></section>' +
       '<section><h4>Save</h4><div class="dbg-grid">' +
       '<button type="button" data-act="backup">Back up</button><button type="button" data-act="restore">Restore backup</button>' +

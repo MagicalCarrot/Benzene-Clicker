@@ -74,7 +74,7 @@ const SIZES = [
     // unlock the Lab's v4 sections (bench products, syntheses) so they show in the screenshots
     await page.evaluate(() => { const s = BZ.debug.state(); s.prestigeTotal = 4; s.ringsTotal = 3; s.rings = 3; ['toluene', 'chloro'].forEach(p => { s.bench.active[p] = { until: s.time + 600, y: 0.8 }; }); s.cola = 1; BZ.debug.refresh(); });
     // every tab
-    const tabs = await page.$$eval('.tab', ts => ts.map(t => t.dataset.tab));
+    const tabs = await page.$$eval('.tab:not(.tab-more)', ts => ts.map(t => t.dataset.tab));
     for (const t of tabs) {
       await page.evaluate(n => { const b = document.querySelector('.tab[data-tab="' + n + '"]'); b.hidden = false; b.click(); }, t);
       await page.waitForTimeout(150);
@@ -100,6 +100,7 @@ const SIZES = [
     if (!b3.rule || !b3.nmr) problems.push(size.name + ': rule chip or spectrum box missing');
     const bb = await page.$('#board'); await bb.scrollIntoViewIfNeeded();
     { const box = await bb.boundingBox(); const jpg = await page.screenshot({ type: 'jpeg', quality: 50, clip: box }); console.log('SHOT-BEGIN ' + size.name + '-6-outer-board\n' + jpg.toString('base64') + '\nSHOT-END'); }
+    await page.evaluate(() => { BZ.debug.state().settings.labSub = 'fusion'; document.querySelector('[data-sub-go="nmr"]').click(); });
     await page.click('[data-nmr="new"]');
     const nb = await page.$('#nmrBox'); await nb.scrollIntoViewIfNeeded();
     { const box = await nb.boundingBox(); const jpg = await page.screenshot({ type: 'jpeg', quality: 50, clip: box }); console.log('SHOT-BEGIN ' + size.name + '-7-spectrum\n' + jpg.toString('base64') + '\nSHOT-END'); }
@@ -107,6 +108,7 @@ const SIZES = [
     if (await page.evaluate(() => BZ.debug.state().nmrSolved) !== 1) problems.push(size.name + ': spectrum answer did not count');
     // heat a reaction: hold for a while, then let it finish
     const runs0 = await page.evaluate(() => BZ.debug.state().benchRuns);
+    await page.evaluate(() => document.querySelector('[data-sub-go="bench"]').click());
     const rxBtn = await page.$('button.row-buy[data-rx]:not([disabled])');
     if (!rxBtn) problems.push(size.name + ': no reaction to heat');
     else {
@@ -118,6 +120,18 @@ const SIZES = [
       await page.mouse.up(); await page.waitForTimeout(400); await page.mouse.down(); await page.waitForTimeout(500); await page.mouse.up();
       await page.waitForFunction(r => BZ.debug.state().benchRuns > r, runs0, { timeout: 10000 }).catch(() => problems.push(size.name + ': heated reaction did not start'));
     }
+    // [v5] Lab sub-tabs: one section at a time
+    const subs = await page.evaluate(() => ({ btns: [...document.querySelectorAll('#labSubs button')].map(b => b.dataset.subGo),
+      shown: [...document.querySelectorAll('#tab-lab section[data-sub]')].filter(n => !n.hidden && getComputedStyle(n).display !== 'none').map(n => n.id) }));
+    console.log(size.name + ' lab sub-tabs: ' + JSON.stringify(subs));
+    if (subs.btns.length < 4 || subs.shown.some(id => !/bench|disub/i.test(id))) problems.push(size.name + ': Lab sub-tabs wrong ' + JSON.stringify(subs));
+    await page.evaluate(() => document.querySelector('[data-sub-go="fusion"]').click());
+    // [v5] toast queue: at most 2 on screen, same titles merge
+    await page.waitForFunction(() => !document.querySelector('#toasts .toast'), null, { timeout: 40000 }).catch(() => {});
+    const tq = await page.evaluate(async () => { for (let i = 0; i < 5; i++) BZ.debug.toast('Test ' + i, 'x', ''); for (let i = 0; i < 3; i++) BZ.debug.toast('Test 0', 'y', '');
+      return { shown: document.querySelectorAll('#toasts .toast:not(.out)').length, merged: [...document.querySelectorAll('#toasts .toast b')].map(b => b.textContent).join(' | ') }; });
+    console.log(size.name + ' toast queue: ' + JSON.stringify(tq));
+    if (tq.shown > 2 || !/×4/.test(tq.merged || '')) problems.push(size.name + ': toast queue wrong ' + JSON.stringify(tq));
     // ascend: three rule cards
     await page.evaluate(() => { const s = BZ.debug.state(); s.prestigeAsc = BZ.CONFIG.ascendPrestiges; s.settings.confirmReset = true; BZ.debug.refresh(); });
     await page.evaluate(() => { const b = document.getElementById('ascendBtn'); b.hidden = false; b.disabled = false; b.click(); });
@@ -131,8 +145,20 @@ const SIZES = [
       console.log('phone tabs: ' + JSON.stringify(tb));
       if (tb.pos !== 'fixed' || Math.abs(tb.bottom - tb.vh) > 1) problems.push('phone: tabs are not on the bottom edge ' + JSON.stringify(tb));
       await page.evaluate(() => { window.scrollTo(0, 0); document.getElementById('setColorSafe').click(); });
-      await page.evaluate(() => document.querySelector('.tab[data-tab="settings"]').click());
+      // [v5] five tabs and More: every visible tab fits the screen, Settings opens from the More sheet
+      const fit = await page.evaluate(() => [...document.querySelectorAll('.side-panel .tab')].filter(t => getComputedStyle(t).display !== 'none' && !t.hidden).map(t => { const r = t.getBoundingClientRect(); return { tab: t.id, l: Math.round(r.left), r: Math.round(r.right), w: Math.round(r.width) }; }));
+      console.log('phone tab bar: ' + JSON.stringify(fit));
+      if (fit.some(x => x.l < 0 || x.r > 391 || x.w < 44)) problems.push('phone: a tab is off screen or too small ' + JSON.stringify(fit));
+      const moreLbl = await page.evaluate(() => ({ icon: !!document.querySelector('#tabbtn-more .icn svg'), text: document.getElementById('tabbtn-more').textContent.trim() }));
+      if (!moreLbl.icon || moreLbl.text !== 'More') problems.push('phone: More button label wrong ' + JSON.stringify(moreLbl));
+      const subRows = await page.evaluate(() => { const b = [...document.querySelectorAll('#labSubs button')]; return new Set(b.map(x => Math.round(x.getBoundingClientRect().top))).size; });
+      if (subRows > 1) problems.push('phone: Lab sub-tabs wrap onto ' + subRows + ' rows');
+      await page.click('#tabbtn-more');
+      await page.waitForSelector('#moreSheet:not([hidden])');
+      await shot(page, 'phone-11-more-sheet');
+      await page.click('#moreSheet [data-go="settings"]');
       await page.waitForTimeout(700);
+      if (await page.evaluate(() => document.getElementById('tab-settings').hidden)) problems.push('phone: Settings did not open from More');
       await shot(page, 'phone-10-bottom-tabs');
       if (!(await page.evaluate(() => document.body.classList.contains('color-safe')))) problems.push('phone: colour-safe did not apply');
     }

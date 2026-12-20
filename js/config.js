@@ -194,6 +194,8 @@
     prestigeBase: 4e14,            // [v4] 400 T (was 10 T in v3.2): upgrades make runs faster, this keeps the bot's first run ~36 min and ascension ~115 min
     prestigeGrowth: 2.2,           // [v4 batch 2] was 1.8: the chemistry bonuses made an engaged bot ascend in 67 min; 2.2 gives ~97 min (plain bot ~136)
     ascendReqMult: 6,              // [v3.2] each ascension makes every prestige goal 6x higher
+    ascendReqSoftAt: 6, ascendReqLate: 3,   // [v5] after ascension 6 each further ascension is only x3: the bot's ascensions 9-12 went from 4-7 h to ~2 h
+    ringBank: { per: 0.01, cap: 50 },       // [v5] spare rings on a full board: +1% bps each until ascend, at most +50%
     eyesPerPrestige: 5,
     ascendPrestiges: 25,
     bambooPerAscend: 4,
@@ -272,7 +274,7 @@
       { id: 'heated',     name: 'Heated lattice', cost: 3,  desc: 'The Heated Cursor also buys Daniel upgrades (toggle in Automation).' },
       { id: 'autofuse',   name: 'Auto-fuse',      cost: 4,  desc: 'Fuses rings for you, following your last route.' },
       { id: 'den',        name: 'Panda den',      cost: 4,  desc: '+1 bamboo every ascend.' },
-      { id: 'circum',     name: 'Circumcoronene', cost: 10, desc: 'Opens the outer ring of the board: after coronene, fuse up to 12 more rings (1 ring each) toward circumcoronene, C54H18.' }
+      { id: 'circum',     name: 'Circumcoronene', cost: 6,  desc: 'Opens the outer ring of the board: after coronene, fuse up to 12 more rings (1 ring each) toward circumcoronene, C54H18.' }
     ],
     stackingMult: 1.1,
 
