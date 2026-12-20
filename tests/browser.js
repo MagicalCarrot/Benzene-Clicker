@@ -66,6 +66,7 @@ const SIZES = [
     }
     // the rest of the check sets up states by hand, so every other guide counts as seen from here on
     await page.evaluate(() => { const s = BZ.debug.state(); BZ.Wiki.entries(BZ.CONFIG, BZ.Engine).forEach(e => { s.guides[e.id] = true; }); });
+    await page.waitForFunction(() => document.getElementById('guideCard').hidden, null, { timeout: 3000 }).catch(() => problems.push(size.name + ': a guide marked as seen stays on screen'));
     const tb2 = await page.evaluate(() => ['wikiBtn', 'helpBtn'].map(id => { const r = document.getElementById(id).getBoundingClientRect(); return { id, l: Math.round(r.left), r: Math.round(r.right), w: Math.round(r.width) }; }));
     console.log(size.name + ' top buttons: ' + JSON.stringify(tb2));
     if (tb2.some(x => x.l < 0 || x.r > (size.name === 'phone' ? 391 : 1281) || x.w < 28)) problems.push(size.name + ': Wiki or How to play button is off screen ' + JSON.stringify(tb2));
