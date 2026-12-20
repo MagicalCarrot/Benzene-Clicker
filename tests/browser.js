@@ -203,7 +203,9 @@ const SIZES = [
     await page.waitForTimeout(600);
     const sea = await page.evaluate(() => ({ cls: document.body.classList.contains('season-kekule'), snake: !!document.querySelector('.snake') }));
     if (!sea.cls || !sea.snake) problems.push(size.name + ': December skin missing ' + JSON.stringify(sea));
-    { const row = await page.$('.scene-svg'); if (row) { await row.scrollIntoViewIfNeeded(); const box = await row.boundingBox(); const jpg = await page.screenshot({ type: 'jpeg', quality: 50, clip: box }); console.log('SHOT-BEGIN ' + size.name + '-16-snake\n' + jpg.toString('base64') + '\nSHOT-END'); } }
+    await page.evaluate(() => { document.getElementById('toasts').innerHTML = ''; const r = document.querySelector('.scene-svg'); if (r) r.scrollIntoView({ block: 'center' }); });
+    await page.waitForTimeout(300);
+    { const row = await page.$('.scene-svg'); if (row) { const box = await row.boundingBox(); const jpg = await page.screenshot({ type: 'jpeg', quality: 50, clip: box }); console.log('SHOT-BEGIN ' + size.name + '-16-snake\n' + jpg.toString('base64') + '\nSHOT-END'); } }
     for (const [lang, want] of [['ja', 'プレステージ'], ['zh', '轉生']]) {
       await page.evaluate(l => { const sel = document.getElementById('setLang'); sel.value = l; sel.dispatchEvent(new Event('change')); }, lang);
       await page.waitForTimeout(300);
