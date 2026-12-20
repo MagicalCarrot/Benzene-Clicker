@@ -58,10 +58,10 @@ near(d.buffer, 2 * 0.005 * d.bps, 'cursor buffer 0.5% per 10 cursors');
 s = fresh(); s.daniel.mock = 13;
 near(E.itemCost(s, 'cursor', 1), 15 * 0.35, 'mock paper 13 tiers = 65% off');
 s = fresh(); s.daniel.coat = 1; s.items.tshirt = 30;
-near(E.itemCost(s, 'refinery', 1), 2e11 * (1 - 0.03), 'T-shirt challenge on most expensive');
+near(E.itemCost(s, 'refinery', 1), C.items[9].cost * (1 - 0.03), 'T-shirt challenge on most expensive');
 near(E.itemCost(s, 'formula', 1), 2945200, 'no T-shirt discount on cheaper items');
 s.items.tshirt = 60;
-near(E.itemCost(s, 'refinery', 1), 2e11 * 0.95, 'T-shirt challenge caps at 5%');
+near(E.itemCost(s, 'refinery', 1), C.items[9].cost * 0.95, 'T-shirt challenge caps at 5%');
 s.items.tshirt = 200;
 near(E.itemCost(s, 'tshirt', 1), 240 * Math.pow(C.costGrowth, 200) * 0.95, 'discount follows whichever item is most expensive');
 
@@ -80,7 +80,7 @@ var r = E.clickGolden(s, function () { return 0.1; });
 ok(r.type === 1 && E.derive(s).gold1, 'golden effect 1');
 near(E.derive(s).bpc, 1 + 0.5 * 117808, 'golden effect 1 adds 50% bps to clicks');
 s = fresh(); s.items.formula = 1;
-E.clickGolden(s, function () { return 0.9; });
+E.clickGolden(s, function () { return 0.7; });
 near(E.derive(s).bps, 117808 * 3, 'golden effect 2 = +200% bps');
 s = fresh(); s.panda.oreo = 1; s.panda.redPanda = 0;
 r = E.clickGolden(s, function () { return 0.1; });
@@ -371,7 +371,7 @@ ok(s.items.cursor === 21 && !s.items.ipad && s.items.formula === 3, 'ascend keep
 s.prestigeAsc = 0; s.runEarned = E.prestigeReq(s); s.items.cursor = 50; E.prestige(s);
 ok(!s.items.cursor, 'prestige still clears buildings');
 // lab orders
-var seq = [0.0, 0.0], rr = function () { return seq.length ? seq.shift() : 0.5; };
+var seq = [0.9, 0.0, 0.0], rr = function () { return seq.length ? seq.shift() : 0.5; };
 s = fresh(); s.items.cursor = 5; var addB = E.addBenzene; addB(s, 10);
 s.time = C.orders.firstAt; var dd = E.derive(s);
 var ev = E.tickOrder(s, dd, rr);

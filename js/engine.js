@@ -19,7 +19,7 @@
       panda: { redPanda: 0, torch: 0, heated: 0, snack: 0, oreo: 0 },
       heatedOn: true,
       ach: {},
-      buffs: { sugar: 0, gold1: 0, gold1Share: 0, gold2: 0, order: 0 },
+      buffs: { sugar: 0, gold1: 0, gold1Share: 0, gold2: 0, order: 0, sextet: 0, sextetIdx: 0, flip: 0 },
       takeover: { active: false, stolen: 0, start: 0, last: -1e12 },
       takeovers: 0,
       clicks: 0, clickEarned: 0, goldenClicks: 0, highestBps: 0,
@@ -38,8 +38,10 @@
       auto: { items: false, daniel: false, fuse: true, prestige: false, golden: true, destroy: true },
       hist: { bps: [], marks: [], runs: [], next: 0 },
       // v3 systems
-      order: { id: '', kind: '', item: '', target: 0, base: 0, until: 0, reward: '', from: '' },
+      order: { id: '', kind: '', item: '', target: 0, base: 0, until: 0, reward: '', from: '', extra: 0 },
       orderNext: C.orders.firstAt, ordersDone: 0, ordersMissed: 0, shards: 0, resHits: 0,
+      // v4
+      upg: {}, numTier: 0, smartBuys: 0, stormBest: 0,
       settings: { buyAmt: 1, notation: 'short', particles: true, sound: false, skeletal: false, spin: false, compact: false, theme: 'lab', orbit: false,
         reduceMotion: !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches), confirmReset: true }
     };
@@ -141,6 +143,7 @@
     if (C.danielTierMode === 'pow') return 1 + Math.pow(tier, C.danielTierPow);
     return 1 + (C.danielTierMult - 1) * tier;
   }
+  function upgMult(s, id) { var k = s.upg ? (s.upg[id] || 0) : 0; return k ? Math.pow(C.upgrades.mult, k) : 1; }
   function milestoneMult(n) { return Math.pow(C.milestoneMult, Math.floor(n / C.milestoneEvery)); }
   function starsOf(n) { var k = 0; for (var i = 0; i < C.stars.length; i++) if (n >= C.stars[i]) k++; return k; }
   function nextStar(n) { for (var i = 0; i < C.stars.length; i++) if (n < C.stars[i]) return C.stars[i]; return 0; }
@@ -183,7 +186,7 @@
     for (var i = 0; i < C.items.length; i++) {
       var def = C.items[i], n = s.items[def.id] || 0;
       var tier = BOOSTER[def.id] ? dtier(s, BOOSTER[def.id]) : 0;
-      var v = def.bps * n * milestoneMult(n) * Math.pow(C.starMult, starsOf(n)) * (tier ? tierMult(tier) * ph : 1);
+      var v = def.bps * n * milestoneMult(n) * Math.pow(C.starMult, starsOf(n)) * (tier ? tierMult(tier) * ph : 1) * upgMult(s, def.id);
       itemBps[def.id] = v; base += v;
     }
     if (p.redPanda >= 3) base += P.up2FlatBps * p.snack;
@@ -207,8 +210,10 @@
     var examMult = 1 + 0.10 * rewardShare(s, 'p1');
     var latticeMult = s.lattice.stacking ? Math.pow(C.stackingMult, s.crystalsTotal) : 1;
     var p7 = inPaper(s, 'p7');
+    var ringMult = 1 + C.prestigeAscBps * s.prestigeAsc;   // [v4] +2% bps per prestige this ascension
 
-    var permBps = base * danielMult * (1 + pandaBps) * torchMult * achMult * branchMult * fusionMult * storyMult * examMult * latticeMult;
+    var globalMult = danielMult * (1 + pandaBps) * torchMult * achMult * branchMult * fusionMult * storyMult * examMult * latticeMult * ringMult * (p7 ? C.p7Bps : 1);
+    var permBps = base * danielMult * (1 + pandaBps) * torchMult * achMult * branchMult * fusionMult * storyMult * examMult * latticeMult * ringMult;
     if (p7) permBps *= C.p7Bps;
     var buffAdd = 0;
     var sugar = s.buffs.sugar > t, gold1 = s.buffs.gold1 > t, gold2 = s.buffs.gold2 > t;
@@ -216,6 +221,9 @@
     if (gold2) buffAdd += C.golden.bpsBoost;
     var orderRush = s.buffs.order > t;
     if (orderRush) buffAdd += C.orders.rushMult - 1;
+    // [v4] Sextet golden benzene: one building gives x(1 + 0.1 n) while it lasts (counted as a boost, not in offline bps)
+    var sextet = s.buffs.sextet > t, sextetDef = C.items[s.buffs.sextetIdx | 0];
+    if (sextet && sextetDef && base > 0) buffAdd += C.goldenRare.sextetPer * (s.items[sextetDef.id] || 0) * itemBps[sextetDef.id] / base;
     var benchBps = (1 + productBoost(s, 'toluene')) * (1 + productBoost(s, 'aniline'));
     var bps = Math.min(MAXN, permBps * (1 + buffAdd) * benchBps);
     if (!isFinite(bps)) bps = MAXN;
@@ -237,7 +245,8 @@
       itemBps: itemBps, baseBps: base, danielMult: danielMult, pandaMult: 1 + pandaBps,
       torchMult: torchMult, achMult: achMult, achNormal: ac.normal, achSecret: ac.secret,
       branchMult: branchMult, branches: br, fusionMult: fusionMult, mol: mol,
-      storyMult: storyMult, chapters: ch, examMult: examMult, latticeMult: latticeMult,
+      storyMult: storyMult, chapters: ch, examMult: examMult, latticeMult: latticeMult, ringMult: ringMult, globalMult: globalMult,
+      sextet: sextet, sextetId: sextet && sextetDef ? sextetDef.id : '',
       buffMult: (1 + buffAdd) * benchBps * (p7 ? C.p7Bps : 1),
       permBps: Math.min(MAXN, permBps), bps: bps, bpc: bpc, bpcNoGold: bpcNoGold, buffer: buffer,
       pandaBase: pb, sugar: sugar, gold1: gold1, gold2: gold2, orderRush: orderRush,
@@ -250,7 +259,7 @@
   function breakdown(d) {
     var parts = [['Daniel', d.danielMult], ['Red pandas', d.pandaMult], ['Torches', d.torchMult],
       ['Achievements', d.achMult * d.branchMult], ['Ring fusion', d.fusionMult], ['Notebook', d.storyMult],
-      ['Exams', d.examMult], ['Lattice', d.latticeMult], ['Boosts', d.buffMult]];
+      ['Exams', d.examMult], ['Lattice', d.latticeMult], ['Prestiges this ascension', d.ringMult || 1], ['Boosts', d.buffMult]];
     var tot = 0;
     parts.forEach(function (x) { if (x[1] > 1) tot += Math.log(x[1]); });
     return parts.filter(function (x) { return x[1] > 1; })
@@ -295,6 +304,78 @@
     s.items[id] = (s.items[id] || 0) + qty;
     s.runBought = s.ascBought = true;
     return qty;
+  }
+
+  /* ---------------- building upgrades & smart buy [v4] ---------------- */
+  function upgTier(s, id) { return s.upg[id] || 0; }
+  function upgCount(s) { var n = 0; for (var k in s.upg) n += s.upg[k]; return n; }
+  function upgName(id, t) { var a = C.upgrades.names[id]; return a ? a[t] : ''; }
+  function upgCost(s, id) {
+    var def = itemDef(id), t = upgTier(s, id), U = C.upgrades;
+    if (!def || t >= U.need.length) return Infinity;
+    return def.cost * U.costMult[t] * (1 - C.mockCut * dtier(s, 'mock')) * (1 - productBoost(s, 'sulfonic'));
+  }
+  function upgUnlocked(s, id) { var t = upgTier(s, id); return t < C.upgrades.need.length && (s.items[id] || 0) >= C.upgrades.need[t]; }
+  // upgrades you could buy now or once you have the benzene: next tier of each building whose copy count is high enough
+  function availableUpgrades(s) {
+    var out = [];
+    C.items.forEach(function (def) { if (upgUnlocked(s, def.id)) out.push({ id: def.id, tier: upgTier(s, def.id), name: upgName(def.id, upgTier(s, def.id)), cost: upgCost(s, def.id) }); });
+    return out.sort(function (a, b) { return a.cost - b.cost; });
+  }
+  function buyUpgrade(s, id) {
+    if (!upgUnlocked(s, id)) return false;
+    var c = upgCost(s, id);
+    if (!(c <= s.benzene)) return false;
+    s.benzene -= c; s.upg[id] = upgTier(s, id) + 1;
+    s.runBought = s.ascBought = true;
+    return true;
+  }
+  function itemBpsAt(s, def, n, upg) {
+    var tier = BOOSTER[def.id] ? dtier(s, BOOSTER[def.id]) : 0, ph = hasPerk(s, 'phenanthrene') ? C.perks.phenDaniel : 1;
+    return def.bps * n * milestoneMult(n) * Math.pow(C.starMult, starsOf(n)) * (tier ? tierMult(tier) * ph : 1) * (upg ? Math.pow(C.upgrades.mult, upg) : 1);
+  }
+  // permanent bps that one more copy (or the next upgrade) adds
+  function itemGain(s, d, id) {
+    var def = itemDef(id), n = s.items[id] || 0, u = upgTier(s, id);
+    return (itemBpsAt(s, def, n + 1, u) - itemBpsAt(s, def, n, u)) * d.globalMult;
+  }
+  function upgGain(s, d, id) {
+    var def = itemDef(id), n = s.items[id] || 0, u = upgTier(s, id);
+    return (itemBpsAt(s, def, n, u + 1) - itemBpsAt(s, def, n, u)) * d.globalMult;
+  }
+  // seconds of permanent bps the next purchase needs to pay for itself: cost / gain
+  function payback(s, d, id, upgrade) {
+    var g = upgrade ? upgGain(s, d, id) : itemGain(s, d, id), c = upgrade ? upgCost(s, id) : itemCost(s, id, 1, d.mostExpensive);
+    return g > 0 ? c / g : Infinity;
+  }
+  // the purchase with the lowest payback, among everything (affordable only if onlyAffordable)
+  function bestBuy(s, d, onlyAffordable) {
+    var best = null;
+    C.items.forEach(function (def) {
+      var c = itemCost(s, def.id, 1, d.mostExpensive);
+      if (onlyAffordable && c > s.benzene) return;
+      var pb = payback(s, d, def.id, false);
+      if (!best || pb < best.payback) best = { id: def.id, upgrade: false, payback: pb, cost: c };
+    });
+    availableUpgrades(s).forEach(function (u) {
+      if (onlyAffordable && u.cost > s.benzene) return;
+      var pb = payback(s, d, u.id, true);
+      if (!best || pb < best.payback) best = { id: u.id, upgrade: true, payback: pb, cost: u.cost };
+    });
+    return best;
+  }
+  // keep buying the lowest-payback thing you can afford
+  function smartBuy(s, max) {
+    var n = 0, lim = max || C.smartBuyMax;
+    while (n < lim) {
+      var d = derive(s), b = bestBuy(s, d, true);
+      if (!b) break;
+      var okb = b.upgrade ? buyUpgrade(s, b.id) : buyItem(s, b.id, 1) === 1;
+      if (!okb) break;
+      n++;
+    }
+    if (n) s.smartBuys++;
+    return n;
   }
 
   function colaCost(s) { return C.cola.cost * (1 - C.mockCut * dtier(s, 'mock')) * (1 - productBoost(s, 'sulfonic')); }
@@ -361,9 +442,19 @@
   }
 
   function clickGolden(s, rng) {
-    var G = C.golden;
-    var r = (rng || Math.random)();
+    var G = C.golden, X = C.goldenRare, rand = rng || Math.random;
+    var r = rand();
     s.goldenClicks++;
+    if (r >= X.sextetAt && !inPaper(s, 'p6')) { // [v4] rare kinds
+      if (r >= X.stormAt) return { type: 5, rings: X.stormRings, sec: X.stormSec };
+      if (r >= X.flipAt) { s.buffs.flip = 1; return { type: 4 }; }
+      var own = ownedItems(s);
+      if (own.length) {
+        var it = own[Math.floor(rand() * own.length) % own.length];
+        s.buffs.sextet = s.time + X.sextetSec; s.buffs.sextetIdx = C.items.indexOf(it);
+        return { type: 3, item: it.id, mult: 1 + X.sextetPer * (s.items[it.id] || 0), sec: X.sextetSec };
+      }
+    }
     if (r < G.effect1Chance) {
       var oreo = s.panda.oreo >= 1;
       var dur = oreo ? G.oreoClickSec : G.clickSec;
@@ -373,6 +464,13 @@
     }
     s.buffs.gold2 = s.time + G.bpsSec;
     return { type: 2, boost: G.bpsBoost, sec: G.bpsSec };
+  }
+
+  // [v4] one small ring of a Ring storm: 3 s of permanent bps
+  function stormHit(s, d) {
+    var g = Math.min(MAXN, (d || derive(s)).permBps * C.goldenRare.stormBpsSec);
+    addBenzene(s, g);
+    return g;
   }
 
   /* ---------------- machinery takeover ---------------- */
@@ -560,7 +658,7 @@
   }
 
   /* ---------------- exam papers ---------------- */
-  var RUN_KEYS = ['benzene', 'runEarned', 'items', 'cola', 'buffs', 'takeover', 'runBought', 'runTime', 'bench', 'order', 'orderNext'];
+  var RUN_KEYS = ['benzene', 'runEarned', 'items', 'upg', 'cola', 'buffs', 'takeover', 'runBought', 'runTime', 'bench', 'order', 'orderNext'];
   function paperDef(id) { for (var i = 0; i < C.papers.length; i++) if (C.papers[i].id === id) return C.papers[i]; return null; }
   function papersUnlocked(s) { return s.ascends >= 1; }
   function gradeFor(def, t) {
@@ -638,12 +736,14 @@
 
   /* ---------------- lab orders [v3] ---------------- */
   var ORDER_FROM = ['Billy', 'Daniel', 'The red pandas'];
-  function emptyOrder() { return { id: '', kind: '', item: '', target: 0, base: 0, until: 0, reward: '', from: '' }; }
+  function emptyOrder() { return { id: '', kind: '', item: '', target: 0, base: 0, until: 0, reward: '', from: '', extra: 0 }; }
+  function buyCount(s) { var n = upgCount(s); for (var k in s.items) n += s.items[k]; return n; }
   function ownedItems(s) { return C.items.filter(function (it) { return (s.items[it.id] || 0) > 0; }); }
   function orderProgress(s) {
     var o = s.order; if (!o.kind) return 0;
     var have = o.kind === 'make' ? s.runEarned : o.kind === 'buy' ? (s.items[o.item] || 0)
-      : o.kind === 'hits' ? s.resHits : s.goldenClicks;
+      : o.kind === 'hits' ? s.resHits : o.kind === 'nobuy' ? s.runEarned : o.kind === 'upgrade' ? upgCount(s)
+      : o.kind === 'bench' ? s.benchRuns : s.goldenClicks;
     return Math.max(0, Math.min(1, (have - o.base) / o.target));
   }
   function newOrder(s, d, rng) {
@@ -652,13 +752,25 @@
     if (inPaper(s, 'p1')) kinds = ['make', 'buy'];
     var own = ownedItems(s);
     if (!own.length) kinds = kinds.filter(function (k) { return k !== 'buy'; });
-    var kind = kinds[Math.floor(r() * kinds.length)], o = emptyOrder();
+    // [v4] extra kinds, picked on a separate roll
+    var extras = [];
+    if (!inPaper(s, 'p1')) {
+      if (own.length) extras.push('nobuy');
+      if (availableUpgrades(s).length) extras.push('upgrade');
+      if (benchUnlocked(s) && s.bench.slots.length < benchSlots(s)) extras.push('bench');
+      if (d.goldPerMin >= 1) extras.push('golden2');
+    }
+    var kind = extras.length && r() < C.ordersExtraChance ? extras[Math.floor(r() * extras.length) % extras.length] : kinds[Math.floor(r() * kinds.length)], o = emptyOrder();
     o.kind = kind; o.from = ORDER_FROM[Math.floor(r() * ORDER_FROM.length)];
     var first = s.ordersDone + s.ordersMissed === 0;
     o.until = s.time + O.life + (kind === 'hits' ? O.hitsExtra : 0) + (first ? O.firstExtra : 0); o.id = 'o' + (s.ordersDone + s.ordersMissed + 1);
     if (kind === 'make') { o.base = s.runEarned; o.target = Math.max(100, d.permBps * O.makeSec); o.reward = 'shard'; }
     else if (kind === 'buy') { o.item = own[Math.floor(r() * own.length)].id; o.base = s.items[o.item]; o.target = O.buyN; o.reward = 'shard'; }
     else if (kind === 'hits') { o.base = s.resHits; o.target = O.hits; o.reward = 'rush'; }
+    else if (kind === 'nobuy') { o.base = s.runEarned; o.target = Math.max(100, d.permBps * C.noBuySec); o.extra = buyCount(s); o.reward = 'shard'; }
+    else if (kind === 'upgrade') { o.base = upgCount(s); o.target = 1; o.reward = 'rush'; }
+    else if (kind === 'bench') { o.base = s.benchRuns; o.target = 1; o.reward = 'shard'; }
+    else if (kind === 'golden2') { o.kind = 'golden'; o.base = s.goldenClicks; o.target = 2; o.reward = 'shard'; }
     else { o.base = s.goldenClicks; o.target = 1; o.reward = 'rush'; }
     return o;
   }
@@ -671,13 +783,14 @@
         var got = { done: true, order: o, ring: false };
         if (o.reward === 'rush') s.buffs.order = s.time + O.rushSec;
         else {
-          s.shards++;
-          if (s.shards >= O.shardsPerRing) { s.shards -= O.shardsPerRing; s.rings++; s.ringsTotal++; got.ring = true; }
+          var sh = s.buffs.flip ? 2 : 1; s.buffs.flip = 0; got.shards = sh;   // [v4] Kekulé flip doubles shards
+          s.shards += sh;
+          while (s.shards >= O.shardsPerRing) { s.shards -= O.shardsPerRing; s.rings++; s.ringsTotal++; got.ring = true; }
         }
         s.order = emptyOrder(); s.orderNext = s.time + O.every + (rng || Math.random)() * O.jitter;
         return got;
       }
-      if (s.time >= o.until) {
+      if (s.time >= o.until || (o.kind === 'nobuy' && buyCount(s) !== o.extra)) {
         s.ordersMissed++; s.order = emptyOrder();
         s.orderNext = s.time + O.every + (rng || Math.random)() * O.jitter;
         return { missed: true, order: o };
@@ -700,12 +813,19 @@
   }
   function nextPrestigeGrowth(s) { return hasPerk(s, 'bep') && s.fusion.bepAt >= 0 ? C.perks.bepGrowth : C.prestigeGrowth; }
   function canPrestige(s) { return !s.paper.id && s.runEarned >= prestigeReq(s); }
-  function eyesOnPrestige(s) { return C.eyesPerPrestige + dtier(s, 'eyepp') + (hasPerk(s, 'bghip') ? C.perks.bghipEyes : 0); }
+  // [v4] overflow eyes: +1 for every extra x1.8 (the prestige growth) past the goal
+  function overflowEyes(s) {
+    var R = prestigeReq(s);
+    if (!(s.runEarned >= R) || !(R > 0)) return 0;
+    return Math.max(0, Math.floor(Math.log(s.runEarned / R) / Math.log(C.prestigeGrowth) + 1e-9));
+  }
+  function nextEyeAt(s) { return prestigeReq(s) * Math.pow(C.prestigeGrowth, overflowEyes(s) + 1); }
+  function eyesOnPrestige(s) { return C.eyesPerPrestige + dtier(s, 'eyepp') + (hasPerk(s, 'bghip') ? C.perks.bghipEyes : 0) + overflowEyes(s); }
 
   function resetRun(s) {
     s.benzene = 0; s.runEarned = 0; s.items = {}; s.cola = 0;
-    s.buffs = { sugar: 0, gold1: 0, gold1Share: 0, gold2: 0, order: 0 };
-    s.order = emptyOrder(); s.orderNext = s.time + C.orders.firstAt;
+    s.buffs = { sugar: 0, gold1: 0, gold1Share: 0, gold2: 0, order: 0, sextet: 0, sextetIdx: 0, flip: 0 };
+    s.order = emptyOrder(); s.orderNext = s.time + C.orders.firstAt; s.upg = {};
     s.takeover = { active: false, stolen: 0, start: 0, last: -1e12 };
     s.runBought = false; s.runTime = 0;
     if (s.panda.redPanda >= 1) addBenzene(s, C.panda.luckBenzene * pandaBase(s));
@@ -812,7 +932,7 @@
   }
 
   /* ---------------- save / load ---------------- */
-  var MAPS = { items: 1, daniel: 1, ach: 1, flags: 1, lattice: 1, story: 1, papers: 1 };
+  var MAPS = { items: 1, daniel: 1, ach: 1, flags: 1, lattice: 1, story: 1, papers: 1, upg: 1 };
   var BOOLMAPS = { ach: 1, flags: 1, lattice: 1, story: 1 };
   var CLONE = { active: 1, saved: 1 };
   function clone(v) { return JSON.parse(JSON.stringify(v)); }
@@ -907,6 +1027,10 @@
     goldenLife: goldenLife, goldenPair: goldenPair, nextPrestigeGrowth: nextPrestigeGrowth,
     // v3
     danielCost: danielCost, ascMult: ascMult, keptOnAscend: keptOnAscend,
-    starsOf: starsOf, nextStar: nextStar, tickOrder: tickOrder, newOrder: newOrder, orderProgress: orderProgress
+    starsOf: starsOf, nextStar: nextStar, tickOrder: tickOrder, newOrder: newOrder, orderProgress: orderProgress,
+    // v4
+    upgCost: upgCost, upgTier: upgTier, upgName: upgName, upgCount: upgCount, upgUnlocked: upgUnlocked, availableUpgrades: availableUpgrades,
+    buyUpgrade: buyUpgrade, itemGain: itemGain, upgGain: upgGain, payback: payback, bestBuy: bestBuy, smartBuy: smartBuy,
+    stormHit: stormHit, overflowEyes: overflowEyes, nextEyeAt: nextEyeAt, buyCount: buyCount
   };
 })(typeof window !== 'undefined' ? window : globalThis);

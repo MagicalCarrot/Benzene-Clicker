@@ -42,8 +42,33 @@
       { id: 'hood',     name: 'Fume Hood',          bps: 1.2e6, cost: 4e7,   quote: 'If you can smell it, the hood is not on' },
       { id: 'column',   name: 'Distillation Column', bps: 1.3e7, cost: 6e8,   quote: 'Boiling point is just a suggestion' },
       { id: 'cracking', name: 'Cracking Plant',     bps: 1.5e8, cost: 1e10,  quote: 'Big molecules in, small molecules out, benzene somehow' },
-      { id: 'refinery', name: 'Aromatics Refinery', bps: 2e9,   cost: 2e11,  quote: 'Billy calls it a business plan. Daniel calls it a fire risk' }
+      { id: 'refinery', name: 'Aromatics Refinery', bps: 2e9,   cost: 6e10,  // [v4] was 2e11: new players met it only in run 2
+         quote: 'Billy calls it a business plan. Daniel calls it a fire risk' }
     ],
+    // [v4] building upgrades: one-time buys in the normal store, reset on prestige.
+    // Tier t unlocks at need[t] copies, costs (item base cost) x costMult[t], and multiplies that building by mult.
+    upgrades: {
+      need: [1, 5, 25, 50, 100], costMult: [25, 250, 5000, 1e5, 2e6], mult: 1.25,   // x1.5 made the bot's ascension 3x faster
+      names: {
+        cursor:   ['Ergonomic mouse', 'Gaming mouse', 'Macro keys', 'Auto clicker', 'Hand of Kekulé'],
+        tshirt:   ['Cotton blend', 'Lab logo print', 'Uniform loophole', 'Bulk order', 'Limited drop'],
+        ipad:     ['Stylus', 'Split view', 'Screen protector', 'Smart keyboard', 'Notes app sync'],
+        minecraft:['Diamond pickaxe', 'Redstone clock', 'Hopper chain', 'Villager trading', 'Beacon'],
+        dirole:   ['Integration by parts', 'Substitution', 'Partial fractions', 'Reduction formula', 'Contour integral'],
+        formula:  ['Kekulé structure', 'Resonance arrows', 'Bond lengths', 'Hückel theory', 'Clar sextet'],
+        hood:     ['Sash alarm', 'Airflow gauge', 'Baffle tuning', 'Scrubber', 'Night shift'],
+        column:   ['Glass beads', 'Vigreux column', 'Reflux ratio', 'Vacuum pump', 'Fractional cut'],
+        cracking: ['Steam feed', 'Faster furnace', 'Better quench', 'Catalyst bed', 'Reformer loop'],
+        refinery: ['Second tank', 'Night tanker', 'Sulfolane unit', 'BTX splitter', 'Export dock']
+      }
+    },
+    // [v4] each prestige this ascension: +2% bps until you ascend
+    prestigeAscBps: 0.02,
+    smartBuyMax: 500,              // [v4] most purchases one Smart buy makes
+    // [v4] rare golden benzene: rolls at or above 0.8 (above both normal effects)
+    goldenRare: { sextetAt: 0.80, flipAt: 0.90, stormAt: 0.95, sextetSec: 15, sextetPer: 0.1, stormRings: 20, stormSec: 8, stormBpsSec: 3 },
+    // [v4] extra lab order kinds
+    ordersExtraChance: 0.35, noBuySec: 40,
     cola: {
       id: 'cola', name: 'Cola', icon: '🥤', cost: 6767,     // [DOC] one-time purchase [CHOSEN]
       buffBps: 0.01, buffSeconds: 30,                         // [DOC] Sugar Rush
@@ -97,7 +122,7 @@
     robotBps: 0.05,                // [DOC]
 
     /* ---------- Prestige / ascend [DOC] ---------- */
-    prestigeBase: 1e13,            // [v3.2] 10 T earned this run (bot-tuned with the x1.6 milestones)
+    prestigeBase: 4e14,            // [v4] 400 T (was 10 T in v3.2): upgrades make runs faster, this keeps the bot's first run ~36 min and ascension ~115 min
     prestigeGrowth: 1.8,           // [v3.2] was 1.6
     ascendReqMult: 6,              // [v3.2] each ascension makes every prestige goal 6x higher
     eyesPerPrestige: 5,
@@ -125,7 +150,7 @@
 
     /* ---------- Machinery takeover ---------- */
     takeover: {
-      threshold: 2e13,             // [v3.2] 2x the first prestige requirement
+      threshold: 8e14,             // [v4] 2x the first prestige requirement
       instantSteal: 0.10,          // [CHOSEN] machines grab 10% of your benzene at once
       bpsSteal: 0.5,               // [CHOSEN] then divert 50% of bps until destroyed
       returnFast: 1.25, fastSec: 15,   // [DOC %] / [CHOSEN timing]
