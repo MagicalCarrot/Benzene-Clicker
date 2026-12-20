@@ -1845,7 +1845,7 @@
     });
     var extra = document.querySelector('.tab-extra[data-tab="' + name + '"]');
     toggleClass($('tabbtn-more'), 'active', !!extra);
-    setText($('tabbtn-more').querySelector('span'), extra ? extra.textContent : 'More');
+    setText($('tabbtn-more').querySelector('span:not(.icn):not(.dot)'), extra ? extra.textContent.trim() : 'More');
     closeMore();
     document.querySelectorAll('.tab-body').forEach(function (b) { b.hidden = b.id !== 'tab-' + name; });
     render(true);

@@ -719,9 +719,11 @@ body.color-safe .heat { background: linear-gradient(90deg, #2a6fd6, #d9d9d9 55%,
 /* toasts: the merged count */
 .toast-n { color: var(--gold); font-weight: 700; }
 /* Lab sub-tabs */
-.lab-subs { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 10px; }
+.lab-subs { display: flex; flex-wrap: nowrap; gap: 4px; margin: 0 0 10px; overflow-x: auto; scrollbar-width: none; }
+.lab-subs::-webkit-scrollbar { display: none; }
 .lab-subs[hidden] { display: none; }
-.lab-subs button { flex: 1 1 auto; min-height: 40px; }
+.lab-subs button { flex: 1 0 auto; min-height: 40px; padding-inline: 10px; white-space: nowrap; }
+@media (max-width: 420px) { .lab-subs button { font-size: 13px; padding-inline: 8px; } }
 .sub-off { display: none !important; }
 .bank-line { margin-top: 6px; }
 /* store hint folds into a line */

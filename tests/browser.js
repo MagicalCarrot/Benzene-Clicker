@@ -149,6 +149,10 @@ const SIZES = [
       const fit = await page.evaluate(() => [...document.querySelectorAll('.side-panel .tab')].filter(t => getComputedStyle(t).display !== 'none' && !t.hidden).map(t => { const r = t.getBoundingClientRect(); return { tab: t.id, l: Math.round(r.left), r: Math.round(r.right), w: Math.round(r.width) }; }));
       console.log('phone tab bar: ' + JSON.stringify(fit));
       if (fit.some(x => x.l < 0 || x.r > 391 || x.w < 44)) problems.push('phone: a tab is off screen or too small ' + JSON.stringify(fit));
+      const moreLbl = await page.evaluate(() => ({ icon: !!document.querySelector('#tabbtn-more .icn svg'), text: document.getElementById('tabbtn-more').textContent.trim() }));
+      if (!moreLbl.icon || moreLbl.text !== 'More') problems.push('phone: More button label wrong ' + JSON.stringify(moreLbl));
+      const subRows = await page.evaluate(() => { const b = [...document.querySelectorAll('#labSubs button')]; return new Set(b.map(x => Math.round(x.getBoundingClientRect().top))).size; });
+      if (subRows > 1) problems.push('phone: Lab sub-tabs wrap onto ' + subRows + ' rows');
       await page.click('#tabbtn-more');
       await page.waitForSelector('#moreSheet:not([hidden])');
       await shot(page, 'phone-11-more-sheet');
