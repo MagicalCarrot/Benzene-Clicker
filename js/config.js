@@ -115,6 +115,44 @@
     streak: { beat: 0.5, window: 0.15, per: 0.05, max: 20 },
     sparkCut: 0.1, sparkMax: 4,
 
+
+    /* ================= v5 Batch 2 ================= */
+    // Reagent plants: kept forever. Level L makes one unit every plantSec / L seconds (x1.5 with the High pressure node),
+    // up to a stock of 4 + 2L. Level 1 is free; level L -> L + 1 costs 2% of your current prestige goal x 4^(L - 1).
+    // The Ostwald plant needs one NH3 for each HNO3 it makes. All equations balance (chem_check.py).
+    plants: [
+      { id: 'nh3', name: 'Ammonia plant', process: 'Haber process', eq: 'N₂ + 3 H₂ → 2 NH₃', unit: 'NH₃', uses: '' },
+      { id: 'hno3', name: 'Nitric acid plant', process: 'Ostwald process', eq: 'NH₃ + 2 O₂ → HNO₃ + H₂O (net)', unit: 'HNO₃', uses: 'nh3' },
+      { id: 'so3', name: 'Contact plant', process: 'contact process', eq: '2 SO₂ + O₂ → 2 SO₃', unit: 'SO₃', uses: '' },
+      { id: 'cl2', name: 'Chlor-alkali cell', process: 'electrolysis of brine', eq: '2 NaCl + 2 H₂O → Cl₂ + H₂ + 2 NaOH', unit: 'Cl₂', uses: '' }
+    ],
+    plantSec: 240, plantStockBase: 4, plantStockPer: 2, plantStart: 2, plantCost: 0.02, plantGrowth: 4, plantMax: 10, pressureMult: 1.5,
+    // one unit of reagent per step. Friedel–Crafts: CH3Cl with AlCl3 (2 Al + 3 Cl2 -> 2 AlCl3); reduction: Sn with HCl (H2 + Cl2 -> 2 HCl)
+    rxReagent: { nitration: 'hno3', fc: 'cl2', chlorination: 'cl2', sulfonation: 'so3', reduction: 'cl2', diazo: 'hno3', aza: 'nh3' },
+    // N rings: an N may replace any CH on your molecule (never a fusion carbon, which would need a + charge).
+    // Each N costs one NH3 and gives +8% bps until ascend (+12% with Nitrogen doping). Names come from aza_table.py (RDKit).
+    aza: { per: 0.08, doped: 0.12, max: 2, names: {"benzene":{"0,-3000":"pyridine","2598,-1500":"pyridine","2598,1500":"pyridine","0,3000":"pyridine","-2598,1500":"pyridine","-2598,-1500":"pyridine","0,-3000;2598,-1500":"pyridazine","0,-3000;2598,1500":"pyrimidine","0,-3000;0,3000":"pyrazine","-2598,1500;0,-3000":"pyrimidine","-2598,-1500;0,-3000":"pyridazine","2598,-1500;2598,1500":"pyridazine","0,3000;2598,-1500":"pyrimidine","-2598,1500;2598,-1500":"pyrazine","-2598,-1500;2598,-1500":"pyrimidine","0,3000;2598,1500":"pyridazine","-2598,1500;2598,1500":"pyrimidine","-2598,-1500;2598,1500":"pyrazine","-2598,1500;0,3000":"pyridazine","-2598,-1500;0,3000":"pyrimidine","-2598,-1500;-2598,1500":"pyridazine"},"naphthalene":{"0,-3000":"quinoline","0,3000":"quinoline","-2598,1500":"isoquinoline","-2598,-1500":"isoquinoline","5196,-3000":"quinoline","7794,-1500":"isoquinoline","7794,1500":"isoquinoline","5196,3000":"quinoline","0,-3000;0,3000":"quinoxaline","-2598,1500;0,-3000":"quinazoline","-2598,-1500;0,-3000":"cinnoline","-2598,1500;0,3000":"cinnoline","-2598,-1500;0,3000":"quinazoline","-2598,-1500;-2598,1500":"phthalazine","5196,-3000;7794,-1500":"cinnoline","5196,-3000;7794,1500":"quinazoline","5196,-3000;5196,3000":"quinoxaline","7794,-1500;7794,1500":"phthalazine","5196,3000;7794,-1500":"quinazoline","5196,3000;7794,1500":"cinnoline"},"anthracene":{"0,-3000":"acridine","0,3000":"acridine","0,-3000;0,3000":"phenazine"},"phenanthrene":{"0,3000":"phenanthridine","-2598,1500":"phenanthridine","0,-6000;5196,-3000":"1,10-phenanthroline"},"pyrene":{},"triphenylene":{},"perylene":{},"bep":{},"bghip":{},"coronene":{}} },
+    // hetero rings for the Hückel bench (formulas and aromaticity checked by chem_check.py)
+    hetero: [
+      { id: 'pyridine', n: 6, q: 0, x: 'N', name: 'pyridine', f: 'C₅H₅N', kind: 'aromatic', why: 'The N takes the place of a CH and gives one electron to the ring, like the carbon did; its lone pair points outward. 6 π electrons: aromatic.' },
+      { id: 'pyrrole', n: 5, q: 0, x: 'NH', name: 'pyrrole', f: 'C₄H₅N', kind: 'aromatic', why: 'The NH gives its lone pair to the ring: 4 + 2 = 6 π electrons. Aromatic, which is also why pyrrole is hardly basic.' },
+      { id: 'furan', n: 5, q: 0, x: 'O', name: 'furan', f: 'C₄H₄O', kind: 'aromatic', why: 'One of the oxygen\'s two lone pairs joins the ring: 4 + 2 = 6 π electrons. Aromatic.' },
+      { id: 'thiophene', n: 5, q: 0, x: 'S', name: 'thiophene', f: 'C₄H₄S', kind: 'aromatic', why: 'One lone pair on sulfur joins the ring: 4 + 2 = 6 π electrons. Aromatic, and very like benzene in how it reacts.' },
+      { id: 'pyrylium', n: 6, q: 1, x: 'O', name: 'pyrylium cation', f: 'C₅H₅O⁺', kind: 'aromatic', why: 'O⁺ takes the place of a CH and gives one electron, like the N in pyridine: 6 π electrons. Aromatic.' },
+      { id: 'pyran', n: 6, q: 0, x: 'O', name: '2H-pyran', f: 'C₅H₆O', kind: 'non', why: 'A neutral six-ring with O needs one CH₂ carbon, and that carbon breaks the loop of p orbitals. Not fully conjugated, so not aromatic.' }
+    ],
+    heteroAtoms: ['C', 'N', 'NH', 'O', 'S'],
+    // azo dyes: diazotise aniline (NaNO2 + HCl, 0 to 5 °C), then couple the diazonium salt before it warms up and falls apart
+    dyes: [
+      { id: 'hab', partner: 'phenol', name: '4-hydroxyazobenzene', f: 'C₁₂H₁₀N₂O', color: '#f2a33a', colour: 'orange' },
+      { id: 'butter', partner: 'N,N-dimethylaniline', name: 'Butter yellow', f: 'C₁₄H₁₅N₃', color: '#f2d43a', colour: 'yellow' },
+      { id: 'sudan', partner: '2-naphthol', name: 'Sudan I', f: 'C₁₆H₁₂N₂O', color: '#e5562a', colour: 'orange-red' }
+    ],
+    diazoSec: 60, dyeBps: 0.02, dyeBuff: 0.10, dyeBuffSec: 300,
+    // resonance energy from hydrogenation (textbook kJ/mol): cyclohexene -120, benzene -208
+    calor: { alkene: 120, benzene: 208, bps: 0.01 },
+    // Lattice tier 2 opens once you own 5 first-row nodes; Annealing can be bought again and again
+    latticeTier2At: 5, annealBps: 0.05, seedRings: 3,
     /* ================= v4 Batch 3 ================= */
     // circumcoronene: outer ring of the board, 1 ring per hexagon; past coronene the bonus grows linearly: 16 x (C / 24)
     circum: { ringCost: 1, crystals: 2 },
@@ -274,7 +312,13 @@
       { id: 'heated',     name: 'Heated lattice', cost: 3,  desc: 'The Heated Cursor also buys Daniel upgrades (toggle in Automation).' },
       { id: 'autofuse',   name: 'Auto-fuse',      cost: 4,  desc: 'Fuses rings for you, following your last route.' },
       { id: 'den',        name: 'Panda den',      cost: 4,  desc: '+1 bamboo every ascend.' },
-      { id: 'circum',     name: 'Circumcoronene', cost: 6,  desc: 'Opens the outer ring of the board: after coronene, fuse up to 12 more rings (1 ring each) toward circumcoronene, C54H18.' }
+      { id: 'circum',     name: 'Circumcoronene', cost: 6,  desc: 'Opens the outer ring of the board: after coronene, fuse up to 12 more rings (1 ring each) toward circumcoronene, C54H18.' },
+      // [v5] tier 2
+      { id: 'pressure',   name: 'High pressure',  cost: 4, tier: 2, desc: 'Reagent plants work 50% faster.' },
+      { id: 'doping',     name: 'Nitrogen doping', cost: 4, tier: 2, desc: 'Each N on your molecule gives +12% bps instead of +8%.' },
+      { id: 'seed',       name: 'Seed crystal',   cost: 5, tier: 2, desc: 'Start every ascension with 3 spare rings.' },
+      { id: 'twin',       name: 'Twinning',       cost: 6, tier: 2, desc: '+1 crystal on every ascend that gives crystals.' },
+      { id: 'anneal',     name: 'Annealing',      cost: 2, tier: 2, repeat: true, desc: '+5% bps per level, forever. Each level costs one crystal more.' }
     ],
     stackingMult: 1.1,
 

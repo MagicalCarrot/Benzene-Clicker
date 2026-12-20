@@ -322,6 +322,26 @@
   }
 
   // [v4] chemist cards on the Awards tab
+  // [v5] molecule gallery: everything you have made, with its first date
+  function renderGallery() {
+    var box = $('galleryBox'), g = S.gallery, key = Object.keys(g).join(',');
+    if (box._k === key) return; box._k = key;
+    var day = function (ms) { var d = new Date(ms); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); };
+    var items = [];
+    C.mols.forEach(function (m) {
+      var got = m.id === 'benzene' || g[m.id];
+      items.push('<div class="gal' + (got ? '' : ' lock') + '">' + (got ? BZ.Art.molecule(m.rings, { R: 9, pad: 3 }).svg : '<span class="gal-q">?</span>') +
+        '<b>' + (got ? esc(m.name) : '???') + '</b><small>' + (got ? formula(m) + ' · ' + BZ.Art.clar(m.rings).count + ' Clar' + (g[m.id] ? ' · ' + day(g[m.id]) : '') : 'not made yet') + '</small></div>');
+    });
+    if (g.circumcoronene) items.push('<div class="gal"><span class="gal-q">C₅₄</span><b>Circumcoronene</b><small>C<sub>54</sub>H<sub>18</sub> · ' + day(g.circumcoronene) + '</small></div>');
+    Object.keys(g).filter(function (k) { return k.indexOf('aza:') === 0; }).sort().forEach(function (k) {
+      items.push('<div class="gal"><span class="gal-q gal-n">N</span><b>' + esc(k.slice(4)) + '</b><small>N ring · ' + day(g[k]) + '</small></div>'); });
+    C.dyes.forEach(function (d) { if (g['dye:' + d.id]) items.push('<div class="gal"><i class="sw gal-sw" style="background:' + d.color + '"></i><b>' + esc(d.name) + '</b><small>' + esc(d.f) + ' · ' + day(g['dye:' + d.id]) + '</small></div>'); });
+    var nAza = Object.keys(g).filter(function (k) { return k.indexOf('aza:') === 0; }).length;
+    box.innerHTML = '<h3>' + ic('ring') + ' Molecule gallery</h3><p class="muted">Every molecule you have made, with its formula, its Clar sextets and the day you first made it. Named N rings: ' + nAza +
+      ' of 14, dyes: ' + countOwn(S.dyes) + ' of ' + C.dyes.length + '.</p><div class="gallery">' + items.join('') + '</div>';
+  }
+  function countOwn(m) { var n = 0; for (var k in m) if (m[k]) n++; return n; }
   function renderCards() {
     var box = $('cardsBox'), n = Object.keys(S.cards).length;
     var key = Object.keys(S.cards).sort().join();
@@ -545,6 +565,7 @@
       '<li><b>Prestige</b> once you have made ' + fmt(C.prestigeBase) + ' benzene in a run. You restart, but earn ' + ic('eye') + ' <b>eyes</b> for the <b>Daniel store</b> and one ' + ic('ring') + ' <b>ring</b> for the <b>Lab</b>. Going past the goal pays an extra eye for every ×' + C.prestigeGrowth + ', and each prestige adds +' + Math.round(C.prestigeAscBps * 100) + '% bps until you ascend.</li>' +
       '<li>In the <b>Lab</b>, fuse rings onto your molecule. Bigger molecules multiply bps by (C/6)² for C carbons, up to ×16 at coronene (C = 24); past coronene each carbon adds less, 16 × C/24, so circumcoronene (C = 54) gives ×36. Clar sextets add their own bonus on top, and each molecule on your route adds a perk. Six fusions make <b>coronene</b>.</li>' +
       '<li><b>Ascend</b> after 25 prestiges for ' + ic('bamboo') + ' <b>bamboo</b>. Ascend with coronene to also get ' + ic('crystal') + ' <b>crystals</b> for the Lattice. Each ascension makes prestige goals ×' + C.ascendReqMult + ', and after your ' + C.ascendReqSoftAt + 'th only ×' + C.ascendReqLate + '.</li>' +
+      '<li><b>Chemistry (v5):</b> reactions use <b>reagents</b> (HNO₃, SO₃, Cl₂, NH₃) from the <b>reagent plants</b> on the Bench tab. In Fusion, <b>Place N</b> swaps a CH for nitrogen (1 NH₃, +' + Math.round(C.aza.per * 100) + '% bps each, up to ' + C.aza.max + '). The Hückel bench builds pyridine, pyrrole, furan and thiophene, and has a calorimeter. Aniline makes <b>azo dyes</b>. The Lattice has a second row, and the Awards tab has your <b>molecule gallery</b>.</li>' +
       '<li><b>Ring bank:</b> once your board is full (coronene, or circumcoronene after its Lattice node), each spare ring gives +' + Math.round(C.ringBank.per * 100) + '% bps until you ascend, up to ' + C.ringBank.cap + ' rings.</li>' +
       '<li>After your first ascend, <b>Exams</b> open: runs with one rule changed that unlock robots and permanent rewards.</li>' +
       '<li>Own a <b>torch</b> and your machines may rebel at ' + fmt(C.takeover.threshold) + ' benzene. Destroy them fast to get back up to 125%.</li>' +
@@ -1070,7 +1091,7 @@
     else if (activeTab === 'panda') renderPanda();
     else if (activeTab === 'ach') renderAch();
     else if (activeTab === 'stats') renderStats();
-    if (activeTab === 'ach') renderCards();
+    if (activeTab === 'ach') { renderCards(); renderGallery(); }
     setDot('daniel', activeTab !== 'daniel' && danielAffordable());
     setDot('panda', activeTab !== 'panda' && pandaAffordable());
     var achN = Object.keys(S.ach).length;
@@ -1092,7 +1113,8 @@
     if (node._h !== h) { node.innerHTML = h; node._h = h; }
   }
   function setHTML(node, h) { if (node._h !== h) { node.innerHTML = h; node._h = h; } }
-  function formula(m) { return 'C<sub>' + m.C + '</sub>H<sub>' + m.H + '</sub>'; }
+  function formula(m) { return 'C<sub>' + m.C + '</sub>H<sub>' + m.H + '</sub>' + (m.N ? 'N' + (m.N > 1 ? '<sub>' + m.N + '</sub>' : '') : ''); }
+  function curShown() { return D.aza && D.aza.n ? { name: D.aza.name, C: D.aza.C, H: D.aza.H, N: D.aza.N, id: D.mol.id } : D.mol; } // [v5] the molecule with its N
   function eta(missing) {
     if (!(missing > 0)) return 'now';
     var rate = D.bps * (S.takeover.active ? 1 - C.takeover.bpsSteal : 1);
@@ -1103,10 +1125,10 @@
   var clk = { key: '', dbl: [[], []], res: 0, svg: null };
   function drawClicker() {
     var slots = S.fusion.slots, sk = S.settings.skeletal || slots.length > 2;
-    var key = slots.slice().sort().join(',') + (sk ? 's' : 'l') + (S.settings.spin ? 'r' : '');
+    var key = slots.slice().sort().join(',') + (sk ? 's' : 'l') + (S.settings.spin ? 'r' : '') + JSON.stringify(S.fusion.aza || []);
     if (key === clk.key) return;
     clk.key = key;
-    var m = BZ.Art.molecule(slots, { R: 40, labels: !sk, both: true, centered: !!S.settings.spin, cls: 'res' + clk.res });
+    var m = BZ.Art.molecule(slots, { R: 40, labels: !sk, both: true, centered: !!S.settings.spin, cls: 'res' + clk.res, aza: S.fusion.aza });
     var big = $('bigBenzene'), mol = E.curMol(S), bx = m.box.map(Number);
     // everything sits in one <g> so the optional spin can rotate it about the centre of the drawing
     // spin about the centre of the carbon skeleton; rest at its rotation symmetry (60° benzene, 120° triphenylene, 180° pyrene, ...)
@@ -1175,7 +1197,7 @@
     if (clk.svg) { clk.svg.classList.remove('res0', 'res1'); clk.svg.classList.add('res' + clk.res); }
   }
   function renderCaption() {
-    var m = D.mol;
+    var m = curShown();
     // the resonance note floats just above the label, so it never pushes the label off centre
     var h = '<span class="cap"><b>' + esc(m.name) + '</b> ' + formula(m) + (m.id === 'benzene' ? '' : ' · bps ×' + fmt(D.fusionMult, { small: 2 })) +
       '<span class="res-hit" id="resHit">resonance +10%</span></span>';
@@ -1258,7 +1280,7 @@
   }
   function renderBoard() {
     var sl = S.fusion.slots, full = sl.length >= 7, outer = E.outerOpen(S), BRx = outer ? BR * 0.6 : BR;
-    var key = sl.join(',') + '|' + sel.join(',') + '|' + E.inPaper(S, 'p5') + '|' + outer;
+    var key = sl.join(',') + '|' + sel.join(',') + '|' + E.inPaper(S, 'p5') + '|' + outer + '|' + JSON.stringify(S.fusion.aza || []) + azaMode;
     var board = $('board');
     if (board._k === key) return;
     board._k = key;
@@ -1272,7 +1294,11 @@
         '<title>' + (filled ? 'Fused' : soloOK(c.slot) ? 'Can fuse on its own' : canAdd(c.slot) ? 'Needs a partner hexagon' : 'Empty slot ' + c.slot) + '</title></polygon>');
       if (!filled) out.push('<text class="slotno" x="' + c.c[0].toFixed(1) + '" y="' + c.c[1].toFixed(1) + '">' + (s ? '+' : '') + '</text>');
     });
-    out.push('<g class="mol">' + BZ.Art.molecule(sl, { R: BRx }).inner + '</g>');
+    out.push('<g class="mol">' + BZ.Art.molecule(sl, { R: BRx, aza: S.fusion.aza }).inner + '</g>');
+    if (azaMode) E.azaSites(S).forEach(function (a) { // [v5] tap a CH corner to put N there
+      var p = BZ.Art.hexVerts(BZ.Art.slotHex(a[0]), BRx)[a[1]], on = (S.fusion.aza || []).some(function (z) { return z[0] === a[0] && z[1] === a[1]; });
+      out.push('<circle class="aza-site' + (on ? ' on' : '') + '" data-aza="' + a[0] + ',' + a[1] + '" cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="' + (BRx * 0.28).toFixed(1) + '"><title>' + (on ? 'Take the N off (the NH₃ is not refunded)' : 'Put N here (1 NH₃)') + '</title></circle>');
+    });
     if (!E.inPaper(S, 'p5')) BZ.Art.clar(sl).slots.forEach(function (k) { // [v4] Clar sextets drawn as circles
       var c = BZ.Art.center(BZ.Art.slotHex(k), BRx); out.push('<circle class="clar" cx="' + c[0].toFixed(1) + '" cy="' + c[1].toFixed(1) + '" r="' + (BRx * 0.5).toFixed(1) + '"/>');
     });
@@ -1281,11 +1307,18 @@
   }
   function renderFusionSide() {
     var m = D.mol, sl = S.fusion.slots, next = E.fusionCost(S, 1);
-    var key = [sl.join(','), sel.join(','), S.rings, S.paper.id, D.bankRings].join('|');
+    var key = [sl.join(','), sel.join(','), S.rings, S.paper.id, D.bankRings, JSON.stringify(S.fusion.aza || []), azaMode, S.reag.nh3, E.benchUnlocked(S)].join('|');
     var box = $('fusionSide');
     if (box._k === key) return;
     box._k = key;
-    var h = '<h3>' + esc(m.name) + '</h3><div class="formula">' + formula(m) + ' · fusion bonus <b>×' + fmt(D.fusionMult, { small: 2 }) + '</b> bps</div>';
+    var shown = curShown();
+    var h = '<h3>' + esc(shown.name) + '</h3><div class="formula">' + formula(shown) + ' · fusion bonus <b>×' + fmt(D.fusionMult, { small: 2 }) + '</b> bps</div>';
+    if (E.benchUnlocked(S) && !E.inPaper(S, 'p5')) { // [v5] nitrogen in the ring
+      var na = D.aza.n, per = Math.round((S.lattice.doping ? C.aza.doped : C.aza.per) * 100);
+      h += '<div class="aza-box"><div class="muted">Nitrogen: an N can take the place of any CH (never a carbon shared by two rings). Each N costs 1 NH₃ and gives +' + per + '% bps until you ascend, up to ' + C.aza.max + '.' +
+        (na ? ' Now: <b>' + na + ' N, +' + Math.round((D.azaMult - 1) * 100) + '%</b>.' : '') + ' You have ' + S.reag.nh3 + ' NH₃.</div>' +
+        '<button type="button" class="btn' + (azaMode ? ' btn-primary' : '') + '" data-act="azaMode">' + (azaMode ? 'Done placing N' : 'Place N') + '</button></div>';
+    }
     h += '<div class="muted clar-line">Clar sextets: <b>' + D.clar + '</b> (the most rings you can circle, no two sharing a carbon, with every other carbon still in a double bond). ' +
       'Each one past the first gives +' + Math.round(C.clarBps * 100) + '% bps' + (D.clar > 1 ? ': <b>+' + Math.round(C.clarBps * (D.clar - 1) * 100) + '%</b> now' : '') + '.</div>';
     h += '<div class="muted">You have <b>' + S.rings + '</b> spare ring' + (S.rings === 1 ? '' : 's') + '.' + (sl.length < 7 ? ' The next fusion costs ' + next + '.' : '') + '</div>';
@@ -1339,22 +1372,25 @@
   function renderLattice() {
     var box = $('latticeBox'), show = S.crystalsTotal > 0 || D.mol.id === 'coronene';
     box.hidden = !show; if (!show) return;
-    var key = S.crystals + '|' + Object.keys(S.lattice).join(',');
+    var t2 = E.tier2Open(S), key = S.crystals + '|' + Object.keys(S.lattice).join(',') + '|' + S.anneal + '|' + t2;
     if (box._k === key) return;
     box._k = key;
+    var node = function (n) {
+      var own = !!S.lattice[n.id] && !n.repeat, c = E.nodeCost(S, n.id), lock = n.tier === 2 && !t2;
+      return '<div class="node' + (own ? ' owned' : '') + (lock ? ' future' : '') + '"><b>' + esc(n.name) + (n.repeat && S.anneal ? ' · level ' + S.anneal : '') + '</b><span>' + esc(n.desc) + '</span>' +
+        (own ? '<small>Owned</small>' : lock ? '<small>Opens with ' + C.latticeTier2At + ' first-row nodes</small>' :
+          '<button class="btn" type="button" data-node="' + n.id + '"' + (S.crystals >= c ? '' : ' disabled') + '>' + c + ' crystal' + (c === 1 ? '' : 's') + '</button>') + '</div>';
+    };
     box.innerHTML = '<h3>' + ic('crystal') + 'The Lattice</h3><p>Spend coronene crystals on permanent upgrades. You have <b>' + S.crystals + '</b>.</p><div class="lattice">' +
-      C.lattice.map(function (n) {
-        var own = !!S.lattice[n.id];
-        return '<div class="node' + (own ? ' owned' : '') + (n.future ? ' future' : '') + '"><b>' + esc(n.name) + '</b><span>' + esc(n.desc) + '</span>' +
-          (own ? '<small>Owned</small>' : n.future ? '<small>Later version</small>' :
-            '<button class="btn" type="button" data-node="' + n.id + '"' + (S.crystals >= n.cost ? '' : ' disabled') + '>' + n.cost + ' crystal' + (n.cost === 1 ? '' : 's') + '</button>') + '</div>';
-      }).join('') + '</div>';
+      C.lattice.filter(function (n) { return !n.tier; }).map(node).join('') + '</div><h4 class="lat2">Second row</h4><div class="lattice">' +
+      C.lattice.filter(function (n) { return n.tier === 2; }).map(node).join('') + '</div>';
   }
-  var rxRows = {};
+  var rxRows = {}, azaMode = false;
   function buildBench() {
     var box = $('benchBox');
     box.innerHTML = '<h3>' + ic('flask') + 'Reaction bench</h3><p id="benchHint"></p><div class="bench-slots" id="benchSlots"></div>' +
-      '<div class="active-products" id="benchProducts"></div><div class="list" id="rxList"></div>';
+      '<div class="active-products" id="benchProducts"></div><div class="list" id="rxList"></div>' +
+      '<h4 class="plants-h">' + ic('flask') + ' Reagent plants</h4><p class="muted">Every reaction uses one unit of reagent. These plants make them over time, even while you are away, and you keep them forever.</p><div class="plants" id="plantList"></div>';
     C.bench.reactions.forEach(function (rx) {
       var row = el('div', 'row rx');
       row.innerHTML = '<div class="row-icon">' + esc(rx.group) + '</div><div class="row-main"><div class="row-title"><span>' + esc(rx.name) + ' → ' + esc(rx.pname) + '</span></div>' +
@@ -1366,6 +1402,18 @@
       $('rxList').appendChild(row);
       rxRows[rx.id] = { row: row, buy: b, rx: rx };
     });
+  }
+  function renderPlants() {
+    var box = $('plantList'); if (!box) return;
+    box.innerHTML = C.plants.map(function (pl) {
+      var L = S.plants[pl.id], cap = E.plantCap(S, pl.id), per = E.plantPeriod(S, pl.id), c = E.plantCost(S, pl.id);
+      var full = S.reag[pl.id] >= cap, starved = pl.uses && S.reag[pl.uses] < 1 && !full;
+      return '<div class="plant"><div><b>' + esc(pl.name) + '</b> <span class="muted">· level ' + L + ' · ' + esc(pl.process) + '</span>' +
+        '<div class="muted small">' + esc(pl.eq) + '</div>' +
+        '<div class="plant-stock"><b>' + S.reag[pl.id] + '</b> / ' + cap + ' ' + esc(pl.unit) + ' · ' + (full ? 'full' : starved ? 'waiting for NH₃' : 'one every ' + BZ.fmtTime(Math.ceil(per))) + '</div>' +
+        '<div class="bar"><i style="width:' + (full ? 100 : Math.min(100, S.reagT[pl.id] / per * 100)).toFixed(0) + '%"></i></div></div>' +
+        (isFinite(c) ? '<button type="button" class="btn" data-plant="' + pl.id + '"' + (S.benzene >= c ? '' : ' disabled') + '>Level ' + (L + 1) + '<small>' + fmt(c) + '</small></button>' : '<span class="synth-tag">max level</span>') + '</div>';
+    }).join('');
   }
   function pct(x) { return Math.round(x * 100) + '%'; }
   function rxEffect(prod, b) { // the boost an active product gives right now, at its yield
@@ -1381,7 +1429,7 @@
     $('rxList').hidden = !on;
     if (!on) { setText($('benchHint'), 'Prestige once to unlock the bench: real benzene reactions that give 10-minute boosts.'); setHTML($('benchSlots'), ''); return; }
     var yr = E.yieldRange(S), n = E.benchSlots(S);
-    setHTML($('benchHint'), 'Each reaction uses 20% of your benzene, takes ' + C.bench.sec + 's and lasts ' + (C.bench.dur / 60) + ' min. Yield is random between ' +
+    setHTML($('benchHint'), 'Each reaction uses one unit of reagent from the plants below, takes ' + C.bench.sec + 's and lasts ' + (C.bench.dur / 60) + ' min. Yield is random between ' +
       Math.round(yr[0] * 100) + '% and ' + Math.round(yr[1] * 100) + '% (the Catalyst in the Daniel store raises the low end), and the boost scales with it.');
     var sh = '';
     for (var i = 0; i < n; i++) {
@@ -1399,19 +1447,20 @@
       if (r && a.until > S.time) ph += '<span class="prod">' + esc(r.pname) + ' ' + Math.round(a.y * 100) + '%: <b>' + esc(rxEffect(k, E.productBoost(S, k))) + '</b> · ' + BZ.fmtTime(Math.ceil(a.until - S.time)) + '</span>';
     }
     setHTML($('benchProducts'), ph);
-    var cost = E.reactionCost(S);
+    renderPlants();
     C.bench.reactions.forEach(function (rx) {
-      var R = rxRows[rx.id], can = E.canReact(S, rx.id);
+      var R = rxRows[rx.id], can = E.canReact(S, rx.id), rg = E.reagentOf(rx.id), unit = E.plantDef(rg).unit;
       var busy = S.bench.slots.some(function (s) { return s.rx === rx.id; });
       var lab = busy ? 'Running<small>wait</small>' : rx.needs && !E.productBoost(S, rx.needs) ? '—<small>needs nitro</small>' :
-        S.bench.slots.length >= n ? '—<small>bench full</small>' : fmt(cost) + '<small>' + (rx.needs ? 'uses up nitro now' : '20% of bank') + '</small>';
+        S.bench.slots.length >= n ? '—<small>bench full</small>' : !E.hasReagent(S, rx.id) ? '—<small>no ' + unit + ' yet</small>' :
+        '1 ' + unit + '<small>' + (rx.needs ? 'uses up nitro now' : 'you have ' + S.reag[rg]) + '</small>';
       setHTML(R.buy, lab);
       R.buy.disabled = !can;
       toggleClass(R.row, 'can', can);
     });
   }
   /* ---- [v4] directing groups, Hückel bench, long syntheses ---- */
-  var DI = { base: '', rx: 'nitration', pos: 'p' }, HK = { n: 6, q: 0 }, hkLast = null;
+  var DI = { base: '', rx: 'nitration', pos: 'p' }, HK = { n: 6, q: 0, x: 'C' }, hkLast = null;
   var BASE_GROUP = { toluene: 'CH₃', nitro: 'NO₂', chloro: 'Cl', sulfonic: 'SO₃H' };
   function ringPick(base) { // a benzene ring with the group on top and tappable o/m/p positions
     var R = 26, cx = 60, cy = 62, pts = [], out = [];
@@ -1441,7 +1490,7 @@
       h += '<div class="di-pick"><div><div class="di-lab">Start from</div><div class="seg">' + act.map(function (b) { return '<button type="button" data-dibase="' + b + '" class="' + (DI.base === b ? 'active' : '') + '">' + esc(E.rxDef(C.bench.reactions.filter(function (r) { return r.product === b; })[0].id).pname) + '</button>'; }).join('') + '</div>' +
         '<div class="di-lab">Add</div><div class="seg">' + C.disub.reagents.map(function (r) { return '<button type="button" data-dirx="' + r + '" class="' + (DI.rx === r ? 'active' : '') + '">' + esc(E.rxDef(r).name) + '</button>'; }).join('') + '</div>' +
         '<div class="di-lab">Product</div><div class="di-name">' + esc(E.disubName(DI.base, DI.rx, DI.pos)) + '</div></div>' + ringPick(DI.base) + '</div>' +
-        '<button type="button" class="btn btn-primary" data-digo="1">React for ' + fmt(E.reactionCost(S)) + '</button>';
+        '<button type="button" class="btn btn-primary" data-digo="1"' + (E.hasReagent(S, DI.rx) ? '' : ' disabled') + '>React (1 ' + E.plantDef(E.reagentOf(DI.rx)).unit + ')</button>';
     }
     box.innerHTML = h;
   }
@@ -1449,18 +1498,52 @@
     var box = $('huckelBox'), on = E.benchUnlocked(S);
     box.hidden = !on; if (!on) return;
     var arom = E.huckelAromatic(), found = arom.filter(function (h) { return S.huckel[h.key]; }).length, wait = Math.max(0, Math.ceil(S.huckelNext - S.time));
-    var key = [HK.n, HK.q, found, wait, hkLast && hkLast.key].join('|');
+    var key = [HK.n, HK.q, HK.x, found, wait, hkLast && hkLast.key, S.calorim, E.canCalor(S)].join('|');
     if (box._k === key) return; box._k = key;
-    var info = E.huckelInfo(HK.n, HK.q);
+    var info = E.heteroInfo(HK.n, HK.q, HK.x);
     var h = '<h3>' + ic('ring') + ' Hückel bench</h3><p class="muted">Build one ring C<sub>n</sub>H<sub>n</sub> with a charge. It has n − charge π electrons. Flat rings with 4n + 2 are <b>aromatic</b> (each new one: +' + Math.round(C.huckel.foundBps * 100) +
       '% bps forever); flat rings with 4n are <b>antiaromatic</b> and their fumes cost ' + Math.round(C.huckel.antiCut * 100) + '% bps for ' + C.huckel.antiSec + 's.</p>' +
       '<div class="di-lab">Ring size</div><div class="seg seg-wrap">' + C.huckel.sizes.map(function (n) { return '<button type="button" data-hkn="' + n + '" class="' + (HK.n === n ? 'active' : '') + '">' + n + '</button>'; }).join('') + '</div>' +
       '<div class="di-lab">Charge</div><div class="seg">' + C.huckel.charges.map(function (q) { return '<button type="button" data-hkq="' + q + '" class="' + (HK.q === q ? 'active' : '') + '">' + (q > 0 ? '+' + q : q === 0 ? '0' : '−' + (-q)) + '</button>'; }).join('') + '</div>' +
-      '<p>' + esc(info.name) + ' · <b>' + info.pi + '</b> π electrons</p>' +
+      '<div class="di-lab">One ring atom is</div><div class="seg">' + C.heteroAtoms.map(function (x) { return '<button type="button" data-hkx="' + x + '" class="' + (HK.x === x ? 'active' : '') + '">' + (x === 'C' ? 'all C' : x) + '</button>'; }).join('') + '</div>' +
+      '<p>' + esc(info.name) + (info.kind === 'none' && HK.x !== 'C' ? '' : ' · <b>' + info.pi + '</b> π electrons') + '</p>' +
       '<button type="button" class="btn btn-primary" data-hkgo="1"' + (wait ? ' disabled' : '') + '>' + (wait ? 'Bench cooling: ' + wait + 's' : 'Build it') + '</button>';
     if (hkLast) h += '<div class="preview ' + (hkLast.kind === 'aromatic' ? 'ok' : hkLast.kind === 'anti' ? 'bad' : '') + '"><b>' + esc(hkLast.name) + ':</b> ' + esc(hkLast.why) + '</div>';
     h += '<div class="muted">Aromatic rings found: <b>' + found + ' / ' + arom.length + '</b>' + (found ? ' (' + arom.filter(function (x) { return S.huckel[x.key]; }).map(function (x) { return esc(x.name); }).join(', ') + ')' : '') + '</div>';
+    // [v5] calorimeter: benzene's resonance energy
+    var K = C.calor;
+    h += '<div class="calor"><b>Calorimeter</b><p class="muted">Adding H₂ to cyclohexene releases about ' + K.alkene + ' kJ/mol. Benzene has three double bonds, so you would expect 3 × ' + K.alkene + ' = ' + 3 * K.alkene + ' kJ/mol.</p>' +
+      (S.calorim ? '<div class="preview ok">Measured: only <b>' + K.benzene + ' kJ/mol</b>. Benzene is ' + (3 * K.alkene - K.benzene) + ' kJ/mol more stable than three separate double bonds: that is its resonance energy. +' + Math.round(K.bps * 100) + '% bps forever.</div>'
+        : E.canCalor(S) ? '<button type="button" class="btn btn-primary" data-calor="1">Measure benzene</button>' : '<div class="preview">Build benzene (6, charge 0) on this bench first, to show it is aromatic.</div>') + '</div>';
     box.innerHTML = h;
+  }
+  function renderDyes() {
+    var box = $('dyeBox'), on = E.benchUnlocked(S);
+    box.hidden = !on; if (!on) return;
+    var dz = E.diazoOn(S), left = dz ? Math.ceil(S.diazo - S.time) : 0, anil = E.productBoost(S, 'aniline') > 0;
+    var key = [dz, left, anil, S.reag.hno3, Object.keys(S.dyes).join()].join('|');
+    if (box._k === key) return; box._k = key;
+    var h = '<h3>' + ic('flask') + ' Azo dyes</h3><p class="muted">Turn aniline into a diazonium salt with NaNO₂ and HCl at 0 to 5 °C (1 HNO₃), then couple it with a partner before it warms up and falls apart. Each new dye gives +' + Math.round(C.dyeBps * 100) +
+      '% bps forever and a scene colour; another batch gives +' + Math.round(C.dyeBuff * 100) + '% bps for ' + (C.dyeBuffSec / 60) + ' min.</p>';
+    if (dz) h += '<div class="preview ok">Benzenediazonium chloride is ready: couple it in <b>' + left + 's</b>.</div><div class="dye-go">' + C.dyes.map(function (d) {
+      return '<button type="button" class="btn" data-dye="' + d.id + '"><i class="sw" style="background:' + d.color + '"></i>+ ' + esc(d.partner) + '</button>'; }).join('') + '</div>';
+    else h += '<button type="button" class="btn btn-primary" data-diazo="1"' + (E.canDiazo(S) ? '' : ' disabled') + '>Diazotise aniline (1 HNO₃)</button>' +
+      (!anil ? '<div class="preview">Run the Reduction to aniline on the bench first.</div>' : !E.hasReagent(S, 'diazo') ? '<div class="preview">No HNO₃ yet: the nitric acid plant makes more.</div>' : '');
+    h += '<div class="dye-list">' + C.dyes.map(function (d) {
+      return '<div class="dye' + (S.dyes[d.id] ? ' made' : '') + '"><i class="sw" style="background:' + d.color + '"></i><div><b>' + esc(d.name) + '</b> <span class="muted">' + esc(d.f) + '</span><div class="muted small">from ' + esc(d.partner) + (S.dyes[d.id] ? ' · made' : '') + '</div></div></div>'; }).join('') + '</div>';
+    box.innerHTML = h;
+  }
+  function buildDyeSetting() {
+    var sel2 = $('setDye'); if (!sel2) return;
+    var made = C.dyes.filter(function (d) { return S.dyes[d.id]; });
+    sel2.innerHTML = '<option value="">Theme colour</option>' + made.map(function (d) { return '<option value="' + d.id + '">' + esc(d.name) + ' (' + esc(d.colour) + ')</option>'; }).join('');
+    sel2.value = S.settings.dye && S.dyes[S.settings.dye] ? S.settings.dye : '';
+    $('setDyeRow').hidden = !made.length;
+  }
+  function applyDye() {
+    var d = S.settings.dye && S.dyes[S.settings.dye] ? E.dyeDef(S.settings.dye) : null, sl = $('storeList');
+    if (d) { sl.style.setProperty('--sc-accent', d.color); sl.style.setProperty('--sc-glow', d.color + '33'); }
+    else { sl.style.removeProperty('--sc-accent'); sl.style.removeProperty('--sc-glow'); }
   }
   function renderSynth() {
     var box = $('synthBox'), on = E.synthUnlocked(S);
@@ -1539,16 +1622,23 @@
     }
   }
   function b2Lab(e) {
-    var t = e.target.closest('[data-dibase],[data-dirx],[data-dipos],[data-digo],[data-hkn],[data-hkq],[data-hkgo],[data-synth],[data-nmr]');
+    var t = e.target.closest('[data-dibase],[data-dirx],[data-dipos],[data-digo],[data-hkn],[data-hkq],[data-hkx],[data-hkgo],[data-calor],[data-diazo],[data-dye],[data-synth],[data-nmr]');
     if (!t) return;
     var ds = t.dataset;
     if (ds.dibase) DI.base = ds.dibase; else if (ds.dirx) DI.rx = ds.dirx; else if (ds.dipos) DI.pos = ds.dipos;
     else if (ds.digo) {
       var r = E.disub(S, DI.base, DI.rx, DI.pos);
       if (r) { toast(r.major ? 'Main product: ' + r.name : 'Side product: ' + r.name, (r.major ? 'Right position! ' : 'The group points elsewhere, so little forms. ') + 'Yield ' + Math.round(r.y * 100) + '%: +' + Math.round(r.v * 100) + '% bps.', r.major ? 'gold' : ''); sfx(r.major ? 'gold' : 'buy'); afterPurchase(); }
-    } else if (ds.hkn) HK.n = +ds.hkn; else if (ds.hkq) HK.q = +ds.hkq;
-    else if (ds.hkgo) {
-      var h = E.tryRing(S, HK.n, HK.q);
+    } else if (ds.hkn) HK.n = +ds.hkn; else if (ds.hkq) HK.q = +ds.hkq; else if (ds.hkx) HK.x = ds.hkx;
+    else if (ds.calor) {
+      if (E.measureCalor(S)) { toast('Resonance energy: ' + (3 * C.calor.alkene - C.calor.benzene) + ' kJ/mol', 'Benzene is that much more stable than three double bonds. +' + Math.round(C.calor.bps * 100) + '% bps forever.', 'gold'); sfx('gold'); afterPurchase(); }
+    } else if (ds.diazo) {
+      if (E.diazotise(S)) { toast('Benzenediazonium chloride', 'Keep it cold: couple it within ' + C.diazoSec + 's or it falls apart.', ''); sfx('buy'); afterPurchase(); }
+    } else if (ds.dye) {
+      var dr2 = E.couple(S, ds.dye);
+      if (dr2) { toast((dr2.first ? 'New dye: ' : 'Another batch: ') + dr2.dye.name, dr2.first ? dr2.dye.colour + ' (' + dr2.dye.f + '). +' + Math.round(C.dyeBps * 100) + '% bps forever, and a new scene colour in Settings.' : '+' + Math.round(C.dyeBuff * 100) + '% bps for ' + (C.dyeBuffSec / 60) + ' min.', 'gold'); sfx('gold'); afterPurchase(); buildDyeSetting(); }
+    } else if (ds.hkgo) {
+      var h = E.tryRing(S, HK.n, HK.q, HK.x);
       if (h && !h.wait) { hkLast = h; if (h.kind === 'aromatic' && h.isNew) { toast('Aromatic: ' + h.name, '+' + Math.round(C.huckel.foundBps * 100) + '% bps forever.', 'gold'); sfx('gold'); } else if (h.kind === 'anti') { toast('Antiaromatic!', h.name + ' falls apart. −' + Math.round(C.huckel.antiCut * 100) + '% bps for ' + C.huckel.antiSec + 's.', 'danger'); sfx('bad'); } afterPurchase(); }
     } else if (ds.nmr) {
       if (ds.nmr === 'new') E.nmrNew(S);
@@ -1560,11 +1650,11 @@
     } else if (ds.synth) {
       if (E.startSynth(S, ds.synth, Date.now())) { toast('Synthesis started: ' + E.synthDef(ds.synth).name, 'Ready in ' + E.synthDef(ds.synth).hours + ' h, even if you close the game.', ''); afterPurchase(); save(); }
     }
-    $('disubBox')._k = $('huckelBox')._k = ''; renderLab();
+    $('disubBox')._k = $('huckelBox')._k = $('dyeBox')._k = ''; renderLab();
   }
-  function renderLab() { renderBoard(); renderFusionSide(); renderRoute(); renderLattice(); renderBench(); renderDisub(); renderHuckel(); renderSynth(); renderNmr(); renderLabSubs(); setText($('rings2'), fmt(S.rings)); }
+  function renderLab() { renderBoard(); renderFusionSide(); renderRoute(); renderLattice(); renderBench(); renderDisub(); renderHuckel(); renderDyes(); renderSynth(); renderNmr(); renderLabSubs(); setText($('rings2'), fmt(S.rings)); }
   function labAction(e) {
-    var t = e.target.closest('[data-slot],[data-act],[data-node],[data-rx]');
+    var t = e.target.closest('[data-aza],[data-slot],[data-act],[data-node],[data-rx],[data-plant]');
     if (!t) return;
     if (t.dataset.slot != null) {
       var x = +t.dataset.slot;
@@ -1573,6 +1663,14 @@
       if (i >= 0) sel.splice(i, 1);
       else if (canAdd(x) || sel.length) { sel.push(x); if (sel.length > 2) sel.shift(); }
       renderLab();
+    } else if (t.dataset.act === 'azaMode') { azaMode = !azaMode; renderLab();
+    } else if (t.dataset.aza) {
+      var az = t.dataset.aza.split(',').map(Number), r = E.toggleAza(S, az[0], az[1]);
+      if (r.ok && !r.removed) { toast('N in the ring: ' + r.info.name, (r.first ? 'New for your gallery! ' : '') + 'Used 1 NH₃.', r.first ? 'gold' : ''); sfx('buy'); }
+      else if (!r.ok) toast(r.why === 'nh3' ? 'No NH₃ left' : r.why === 'max' ? 'Two N at most' : 'Not there', r.why === 'nh3' ? 'The ammonia plant makes more over time (Bench tab).' : r.why === 'max' ? 'Take one off first.' : 'Only a CH can become N.', '');
+      afterPurchase(); renderLab();
+    } else if (t.dataset.plant) {
+      if (E.buyPlant(S, t.dataset.plant)) { sfx('buy'); toast(E.plantDef(t.dataset.plant).name + ' level ' + S.plants[t.dataset.plant], 'Makes ' + E.plantDef(t.dataset.plant).unit + ' faster and stores more.', ''); afterPurchase(); }
     } else if (t.dataset.act === 'fuse') {
       var m = E.fuse(S, sel);
       if (m) {
@@ -1859,6 +1957,7 @@
   function applySettings() {
     BZ.fmt.notation = S.settings.notation;
     toggleClass($('miniClick'), 'left', !!S.settings.miniLeft);
+    buildDyeSetting(); applyDye();
     $('setNotation').value = S.settings.notation;
     $('setAutoLite').checked = S.settings.autoLite !== false;
     $('setHaptics').checked = !!S.settings.haptics;
@@ -2046,6 +2145,29 @@
           return false;
         } }, { label: 'Done', cls: 'btn-primary' }]);
     });
+    $('saveFileBtn').addEventListener('click', function () { // [v5] save as a file
+      try {
+        var d = new Date(), name = 'benzene-clicker-' + d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2) + '.txt';
+        var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([E.exportSave(S)], { type: 'text/plain' })); a.download = name;
+        document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+        toast('Save file ready', name);
+      } catch (e) { toast('Could not make the file', 'Use Export save and copy the code instead.', 'danger'); }
+    });
+    $('openFileBtn').addEventListener('click', function () { $('openFileInput').click(); });
+    $('openFileInput').addEventListener('change', function (e) {
+      var f = e.target.files && e.target.files[0]; if (!f) return;
+      var rd = new FileReader();
+      rd.onload = function () {
+        modal('Open this save file?', '<p>This replaces your current game with the save in <b>' + esc(f.name) + '</b>.</p>',
+          [{ label: 'Cancel' }, { label: 'Open it', cls: 'btn-primary', fn: function () {
+            try { var ns = E.importSave(String(rd.result).trim()); clearGoldens(); S = ns; S.lastSeen = Date.now(); sel = []; D = E.derive(S); applySettings(); save(); render(true); toast('Save file opened'); }
+            catch (x) { toast('That file did not work', 'It needs to be a Benzene Clicker save file.', 'danger'); }
+          } }]);
+        e.target.value = '';
+      };
+      rd.readAsText(f);
+    });
+    $('setDye').addEventListener('change', function (e) { S.settings.dye = e.target.value; applyDye(); renderStore(); save(); });
     $('importBtn').addEventListener('click', function () {
       modal('Import save', '<p>Paste a save code. This replaces your current game.</p><textarea id="importText"></textarea>',
         [{ label: 'Cancel' }, { label: 'Import', cls: 'btn-primary', fn: function () {

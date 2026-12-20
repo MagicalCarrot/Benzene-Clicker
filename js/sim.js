@@ -41,8 +41,10 @@
   function spendCrystals(s) {
     for (var k = 0; k < 50; k++) {
       var best = null;
-      C.lattice.forEach(function (n) { if (!s.lattice[n.id] && !n.future && n.cost <= s.crystals && (!best || n.cost < best.cost)) best = n; });
-      if (!best || !E.buyNode(s, best.id)) break;
+      // one-off nodes first, cheapest first (it saves up for them); Annealing only once nothing else is left to buy
+      var bc = Infinity, open = C.lattice.filter(function (n) { return !n.repeat && !s.lattice[n.id] && !n.future && (n.tier !== 2 || E.tier2Open(s)); });
+      (open.length ? open : C.lattice.filter(function (n) { return n.repeat; })).forEach(function (n) { var c = E.nodeCost(s, n.id); if (c < bc) { bc = c; best = n; } });
+      if (!best || bc > s.crystals || !E.buyNode(s, best.id)) break;
     }
   }
   function spendBamboo(s) {

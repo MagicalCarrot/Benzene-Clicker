@@ -139,6 +139,7 @@
         <section id="latticeBox" class="sub" data-sub="fusion" hidden></section>
         <section id="benchBox" class="sub" data-sub="bench"></section>
         <section id="disubBox" class="sub" data-sub="bench" hidden></section>
+        <section id="dyeBox" class="sub" data-sub="bench" hidden></section>
         <section id="huckelBox" class="sub" data-sub="huckel" hidden></section>
         <section id="synthBox" class="sub" data-sub="synth" hidden></section>
         <section id="nmrBox" class="sub" data-sub="nmr" hidden></section>
@@ -162,6 +163,7 @@
         <div class="panel-head"><h2>Achievements</h2><div class="pill" id="achCount">0 / 47</div></div>
         <p class="hint" id="achBonus">Each achievement gives +0.5% bps. Secret ones give +10%.</p>
         <section id="cardsBox" class="cards-box"></section>
+        <section id="galleryBox" class="gallery-box"></section>
         <div id="achGrid" class="ach-tree"></div>
       </div>
 
@@ -180,6 +182,7 @@
           <label class="setting"><span>Compact store (hide building scenes)</span><input type="checkbox" id="setCompact"></label>
           <label class="setting"><span>Cursors orbit the ring (motion)</span><input type="checkbox" id="setOrbit"></label>
           <label class="setting"><span>Scene theme</span><select id="setTheme"></select></label>
+          <label class="setting" id="setDyeRow" hidden><span>Scene colour (from your dyes)</span><select id="setDye"></select></label>
           <label class="setting"><span>Click particles</span><input type="checkbox" id="setParticles" checked></label>
           <label class="setting"><span>Sound effects</span><input type="checkbox" id="setSound"></label>
           <label class="setting"><span>Reduce motion</span><input type="checkbox" id="setMotion"></label>
@@ -191,6 +194,9 @@
             <button class="btn" id="saveBtn" type="button">Save now</button>
             <button class="btn" id="exportBtn" type="button">Export save</button>
             <button class="btn" id="importBtn" type="button">Import save</button>
+            <button class="btn" id="saveFileBtn" type="button">Download file</button>
+            <button class="btn" id="openFileBtn" type="button">Open file</button>
+            <input type="file" id="openFileInput" accept=".txt,text/plain" hidden>
             <button class="btn btn-danger" id="resetBtn" type="button">Wipe save</button>
           </div>
           <p class="hint" id="saveInfo">Saves to this browser automatically.</p>
