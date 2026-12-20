@@ -34,7 +34,7 @@ const SIZES = [
     console.log(size.name + ' help dialog (top, bottom): ' + JSON.stringify(geo));
     const wideEls = await page.evaluate(() => { const W = document.documentElement.clientWidth, lim = 390; const out = [];
       document.querySelectorAll('body *').forEach(e => { const r = e.getBoundingClientRect(); if (r.width && r.right > lim + 1) out.push((e.id ? '#' + e.id : e.tagName.toLowerCase() + '.' + String(e.className && e.className.baseVal != null ? e.className.baseVal : e.className).split(' ').join('.')) + ' right=' + Math.round(r.right)); });
-      return { innerWidth: innerWidth, clientWidth: W, els: out.slice(0, 12) }; });
+      return { innerWidth: innerWidth, clientWidth: W, els: out.slice(-12) }; });
     console.log(size.name + ' wider than the screen: ' + JSON.stringify(wideEls));
     try { await page.click('#modalActions button', { timeout: 5000 }); }
     catch (e) { problems.push(size.name + ': the How to play button cannot be tapped (something covers it)'); await page.click('#modalActions button', { force: true }); }

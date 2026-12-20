@@ -224,7 +224,8 @@ body.bank-off .mini-bank { opacity: 1; transform: none; }
 
 /* ---------- responsive ---------- */
 @media (max-width: 820px) {
-  .layout { grid-template-columns: 1fr; padding: 10px; gap: 12px; }
+  .layout { grid-template-columns: minmax(0, 1fr); padding: 10px; gap: 12px; }
+  .layout > * { min-width: 0; }   /* [v4] a wide child (found by the browser check) made phones zoom out to 470px */
   .clicker-panel { position: static; }
   .big-benzene, .ripple { width: min(62vw, 240px); }
   .toasts { bottom: max(98px, env(safe-area-inset-bottom)); }
