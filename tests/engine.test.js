@@ -592,5 +592,100 @@ SAVES.forEach(function (v) {
   var ls = E.deserialize(fs.readFileSync(path.join(__dirname, 'saves', v + '.json'), 'utf8'));
   ok(Array.isArray(ls.loadouts) && ls.loadouts.length === 2 && ls.streak === 0 && JSON.stringify(ls.cards) === '{}', v + ' save gets batch 2 fields');
 });
+
+// ---------------- spin pivot for every molecule the big benzene can become ----------------
+C.mols.forEach(function (m) {
+  [true, false].forEach(function (lab) {
+    var mm = BZ.Art.molecule(m.rings, { R: 40, labels: lab, both: true, centered: true }), g = BZ.Art.geometry(m.rings, 40);
+    var pts = Object.keys(g.pos).map(function (k) { return g.pos[k]; });
+    if (lab) Object.keys(g.H).forEach(function (k) { pts.push(g.H[k]); });
+    var cx = mm.centre[0], cy = mm.centre[1], box = mm.box.map(Number);
+    var far = function (x, y) { return Math.max.apply(null, pts.map(function (p) { return Math.hypot(p[0] - x, p[1] - y); })); };
+    var tag = m.id + (lab ? ' (letters)' : ' (skeletal)');
+    ok(Math.abs(box[0] + box[2] / 2 - cx) < 0.11 && Math.abs(box[1] + box[3] / 2 - cy) < 0.11, tag + ': spin pivot is the middle of the drawing');
+    var best = far(cx, cy), worse = [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7]].every(function (d) { return far(cx + d[0], cy + d[1]) >= best - 1e-6; });
+    ok(worse, tag + ': spin pivot keeps the molecule in the smallest circle');
+    if (mm.symStep < 360) { // a symmetric molecule turns about its symmetry centre, which is also the atom average
+      var ax = 0, ay = 0, cs = Object.keys(g.pos).map(function (k) { return g.pos[k]; });
+      cs.forEach(function (p) { ax += p[0] / cs.length; ay += p[1] / cs.length; });
+      ok(Math.hypot(ax - cx, ay - cy) < 1e-6, tag + ': symmetric, so the pivot is its symmetry centre');
+    }
+  });
+});
+
+// ---------------- [v4 batch 3] ----------------
+// ascension rules
+(function () {
+  var s = fresh(); s.prestigeAsc = C.ascendPrestiges; s.ascends = 0;
+  var ch = E.modChoices(s);
+  ok(ch.length === 3 && ch[0] === C.mods[0].id && new Set(ch).size === 3, 'three different rule choices');
+  var b0 = E.bambooOnAscend(s); E.ascend(s, ch[1]);
+  ok(s.mod === ch[1] && s.ascends === 1, 'ascend sets the chosen rule');
+  s.prestigeAsc = C.ascendPrestiges;
+  near(E.bambooOnAscend(s), b0 + E.modDef(ch[1]).bamboo, 'rule adds its bamboo at the next ascend');
+  var bad = E.modChoices(s).indexOf('quiet') < 0 ? 'quiet' : 'thin';
+  E.ascend(s, 'not-a-rule'); ok(s.mod === '' && s.modsDone === 1, 'unknown rule is ignored and the finished rule counts');
+  ok(E.modChoices({ ascends: 7 })[0] === C.mods[1].id, 'rule choices rotate with ascensions');
+  var q = fresh(); q.items.cursor = 10; var c1 = E.itemCost(q, 'cursor'); q.mod = 'inflation'; ok(E.itemCost(q, 'cursor') > c1, 'Inflation raises costs');
+  var r = fresh(); var bpc = E.derive(r).bpc; r.mod = 'quiet'; near(E.derive(r).bpc, bpc * C.modClicks, 'Quiet lab cuts clicks');
+  var g = fresh(); g.mod = 'practical'; ok(E.derive(g).goldPerMin === 0, 'Practical: no golden benzene');
+  var m = fresh(); m.mod = 'machines'; m.benzene = 1e6; m.time = 1e4; m.takeover.last = 0; ok(E.maybeTakeover(m), 'Machines everywhere: takeover without a torch');
+  var cl = fresh(); var t5 = E.danielTierEff(cl, 5); cl.mod = 'closed'; near(E.danielTierEff(cl, 5) - 1, (t5 - 1) * C.modDaniel, 'Closed book halves Daniel tiers');
+  near(E.fusionBonus(24), 16, 'coronene bonus x16'); near(E.fusionBonus(54), 36, 'circumcoronene bonus x36'); near(E.fusionBonus(24, true), 4, 'Thin ring bonus C/6');
+})();
+// the outer ring past coronene
+(function () {
+  var s = fresh(); s.fusion.slots = [0, 1, 2, 3, 4, 5, 6]; s.rings = 50;
+  ok(!E.outerOpen(s), 'outer ring closed without the node');
+  ok(!E.fusePreview(s, [7]).ok, 'outer fuse refused without the node');
+  s.lattice.circum = true; ok(E.outerOpen(s), 'outer ring opens with the node');
+  var solo = [], pair = 0;
+  for (var k = 7; k <= 18; k++) if (E.molOf(s.fusion.slots.concat([k]))) solo.push(k);
+  ok(solo.length > 0 && solo.length < 12, 'some outer spots fuse alone, some need a partner (' + solo.join(',') + ')');
+  var pv = E.fusePreview(s, [solo[0]]); ok(pv.ok && pv.cost === C.circum.ringCost, 'outer hex costs ' + C.circum.ringCost + ' ring');
+  var m1 = E.fuse(s, [solo[0]]); ok(m1 && m1.outer && m1.C > 24 && m1.C % 2 === 0, 'fused an outer ring: ' + (m1 && m1.name));
+  ok(s.fusion.route.every(function (id) { return E.molById(id); }), 'route keeps only molecules with perks');
+  // every 19-slot fill is circumcoronene
+  var full = []; for (var i = 0; i < 19; i++) full.push(i);
+  var mc = E.molOf(full); ok(mc && mc.id === 'circumcoronene' && mc.C === 54 && mc.H === 18, 'circumcoronene is C54H18');
+  var g = BZ.Art.geometry(full, 30); ok(g.kekule.length >= 1, 'circumcoronene has a Kekulé structure');
+  ok(BZ.Art.clar(full).count === 7, 'circumcoronene Clar number 7');
+  // every reachable outer molecule has a perfect matching (no radical carbon)
+  var bad = 0, tried = 0;
+  for (var a = 7; a <= 18; a++) for (var b = a + 1; b <= 18; b++) {
+    var mm = E.molOf([0, 1, 2, 3, 4, 5, 6, a, b]); tried++;
+    if (mm && !BZ.Art.geometry([0, 1, 2, 3, 4, 5, 6, a, b], 30).kekule.length) bad++;
+  }
+  ok(bad === 0, 'every valid two-ring outer molecule has a Kekulé structure (' + tried + ' pairs)');
+  ok(!E.molOf([0, 1, 2, 3, 4, 5, 7]), 'outer ring needs all of coronene first');
+  var cr = fresh(); cr.fusion.slots = full.slice(); cr.prestigeAsc = 21;
+  ok(E.crystalsOnAscend(cr) === C.crystalBase + C.circum.crystals, 'circumcoronene gives extra crystals');
+  var dd = fresh(); dd.fusion.slots = full.slice(); dd.lattice.circum = true; near(E.derive(dd).fusionMult, 36, 'circumcoronene fusion multiplier');
+  var ld = E.deserialize(E.serialize(dd)); ok(ld.fusion.slots.length === 19, 'outer slots survive a save');
+})();
+// spectrum puzzles
+(function () {
+  var s = fresh(); var seq = [0.5, 0.7], i = 0; E.nmrNew(s, function () { return seq[i++]; });
+  ok(s.nmr.fam === C.nmr.families[1].id && s.nmr.ans === 2, 'new puzzle picks a family and isomer');
+  C.nmr.families.forEach(function (f) {
+    var sig = f.isomers.map(function (x) { return x.ar.join('-') + '|' + x.me.join('-'); });
+    ok(new Set(sig).size === f.isomers.length, f.id + ': each isomer has its own spectrum');
+    f.isomers.forEach(function (x) { var hs = x.ar.reduce(function (a, b) { return a + b; }, 0); ok(hs === 6 - (f.id === 'tmb' ? 3 : 2), x.name + ' ring H count'); });
+  });
+  var sh = s.shards, ans = s.nmr.ans, out = E.nmrAnswer(s, ans);
+  ok(out.right && s.nmrSolved === 1 && s.shards === sh + 1 && s.nmrNext === s.time + C.nmr.cooldown, 'right answer: shard + cooldown');
+  ok(E.nmrAnswer(s, 0) === null, 'no answer without a puzzle');
+  s.nmrNext = 0; E.nmrNew(s, function () { return 0; }); out = E.nmrAnswer(s, 2);
+  ok(!out.right && s.nmrSolved === 1 && s.nmrNext === s.time + C.nmr.wrongCooldown, 'wrong answer: shorter cooldown, no shard');
+  s.nmrNext = 0; s.buffs.flip = 1; E.nmrNew(s, function () { return 0; }); sh = s.shards; E.nmrAnswer(s, 0); ok(s.shards === (sh + 2) % C.orders.shardsPerRing || s.rings > 0, 'Kekulé flip doubles the shard');
+})();
+// heated reactions + the chapter XII choice
+(function () {
+  var s = fresh(); var w = E.heatWindow(s); near(w[0], C.heat.lo, 'heat window low'); near(w[1], C.heat.hi, 'heat window high');
+  ok(E.heatYield(s, 1) > E.heatYield(s, 0.2) && E.heatYield(s, 5) === E.heatYield(s, 1), 'heat yield grows with time in the band, capped');
+  ok(!E.makeChoice(s, 'maybe') && E.makeChoice(s, 'help') && !E.makeChoice(s, 'shut') && s.choice === 'help', 'the choice is made once');
+  var st = BZ.STORY.filter(function (c) { return c.id === 'ch12'; })[0];
+  ok(st && st.pages.length === 3, 'chapter XII has three pages');
+})();
 console.log(pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

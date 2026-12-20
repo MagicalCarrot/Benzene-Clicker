@@ -162,3 +162,13 @@ Balance (bot that clicks 5/s and buys best value, no fusion or pandas): prestige
 - **Machine sabotage:** tap the red sparks during a takeover; each cuts the steal by 10 points (up to 4).
 - **Undo** for 5 s after any purchase, **number styles** (short, scientific, engineering, 萬/億), **save history** (last 5 hourly saves in Settings), **records** in Stats, and a **scene budget** that pauses scene motion if the game drops below 50 fps.
 - **Rebalance:** prestige goals grow ×2.2 per prestige (was ×1.8). The bot that uses every chemistry system ascends in ~97 min; one that ignores them in ~136 min.
+
+## Changelog: v4 Batch 3 (endgame)
+- **Spin fix:** molecules with no rotation symmetry (phenanthrene, benzo[e]pyrene C<sub>20</sub>H<sub>12</sub>, benzo[ghi]perylene) now turn about the centre of their smallest enclosing circle, so they stay in place. Every molecule has a test and a real-Chrome check that the pivot is the middle of the picture.
+- **Ascension rules:** from the second ascension on, the Ascend window offers three rules (Inflation, Quiet lab, Closed book, Practical, Machines everywhere, Thin ring). Play the next ascension under one for +1 to +3 extra bamboo when it ends. A chip shows the rule in play.
+- **Spectrum puzzles:** a simplified ¹H NMR spectrum (one line per set of equivalent H, with its H count) of a xylene, dichlorobenzene or trimethylbenzene. Name the isomer for a ring shard; 5 min cooldown (2 min after a miss).
+- **Circumcoronene:** the Lattice node opens 12 outer hexagons around coronene (1 ring each). A spot is allowed only if the molecule still has a Kekulé structure (found with a bipartite matching), so some spots need a partner. Fusion bonus past coronene is $16 \cdot C/24$, so circumcoronene C<sub>54</sub>H<sub>18</sub> gives ×36 and 2 extra crystals.
+- **Heated reactions:** starting a bench reaction opens a hold-to-heat bar; the share of 6 s the needle stays in the green band sets the yield (catalyst widens the band). "Just run it" keeps the old random yield.
+- **Lab wall:** 12 pieces of glassware, posters and plants appear above the Store as long-term goals are met.
+- **Chapters X to XII,** with a one-time choice in chapter XII (Notes tab) that picks its last page.
+- **Phone:** the tabs sit on the bottom edge; settings for vibration on golden benzene and stars (Android) and a colour-safe palette (blue/orange in place of green/red).

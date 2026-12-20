@@ -113,7 +113,31 @@
     cardBps: 0.01,
     // resonance streak: resonance hits on a 0.5 s beat
     streak: { beat: 0.5, window: 0.15, per: 0.05, max: 20 },
-    sparkCut: 0.1, sparkMax: 4,    // machine sabotage: each spark cuts the steal by 10 points, up to 4
+    sparkCut: 0.1, sparkMax: 4,
+
+    /* ================= v4 Batch 3 ================= */
+    // circumcoronene: outer ring of the board, 1 ring per hexagon; past coronene the bonus grows linearly: 16 x (C / 24)
+    circum: { ringCost: 1, crystals: 2 },
+    // ascension modifiers: pick one when you ascend; it holds for the whole next ascension and pays extra bamboo at its end
+    mods: [
+      { id: 'inflation', name: 'Inflation', rule: 'Each building copy costs 14% more instead of 12%.', bamboo: 2 },
+      { id: 'quiet', name: 'Quiet lab', rule: 'Clicks give a quarter as much.', bamboo: 1 },
+      { id: 'closed', name: 'Closed book', rule: 'Daniel upgrades are half as strong.', bamboo: 3 },
+      { id: 'practical', name: 'Practical', rule: 'No golden benzene.', bamboo: 1 },
+      { id: 'machines', name: 'Machines everywhere', rule: 'A takeover every 5 minutes, torch or not.', bamboo: 2 },
+      { id: 'thin', name: 'Thin ring', rule: 'The fusion bonus is C/6 instead of (C/6)².', bamboo: 3 }
+    ],
+    modGrowth: 1.14, modClicks: 0.25, modDaniel: 0.5, modTakeoverSec: 300,
+    // ¹H NMR puzzles: one line per kind of H, with how many H it stands for
+    nmr: { cooldown: 300, wrongCooldown: 120, families: [
+      { id: 'xylene', name: 'a xylene (dimethylbenzene)', group: 'CH₃', isomers: [
+        { name: '1,2-dimethylbenzene (o-xylene)', ar: [2, 2], me: [6] }, { name: '1,3-dimethylbenzene (m-xylene)', ar: [1, 2, 1], me: [6] }, { name: '1,4-dimethylbenzene (p-xylene)', ar: [4], me: [6] }] },
+      { id: 'dcb', name: 'a dichlorobenzene', group: 'Cl', isomers: [
+        { name: '1,2-dichlorobenzene', ar: [2, 2], me: [] }, { name: '1,3-dichlorobenzene', ar: [1, 2, 1], me: [] }, { name: '1,4-dichlorobenzene', ar: [4], me: [] }] },
+      { id: 'tmb', name: 'a trimethylbenzene', group: 'CH₃', isomers: [
+        { name: '1,2,3-trimethylbenzene', ar: [2, 1], me: [6, 3] }, { name: '1,2,4-trimethylbenzene', ar: [1, 1, 1], me: [3, 3, 3] }, { name: '1,3,5-trimethylbenzene (mesitylene)', ar: [3], me: [9] }] }
+    ] },
+    heat: { sec: 6, lo: 0.55, hi: 0.75, catalystWiden: 0.02 },    // machine sabotage: each spark cuts the steal by 10 points, up to 4
     cola: {
       id: 'cola', name: 'Cola', icon: '🥤', cost: 6767,     // [DOC] one-time purchase [CHOSEN]
       buffBps: 0.01, buffSeconds: 30,                         // [DOC] Sugar Rush
@@ -248,7 +272,7 @@
       { id: 'heated',     name: 'Heated lattice', cost: 3,  desc: 'The Heated Cursor also buys Daniel upgrades (toggle in Automation).' },
       { id: 'autofuse',   name: 'Auto-fuse',      cost: 4,  desc: 'Fuses rings for you, following your last route.' },
       { id: 'den',        name: 'Panda den',      cost: 4,  desc: '+1 bamboo every ascend.' },
-      { id: 'circum',     name: 'Circumcoronene', cost: 10, desc: 'C54H18. The far endgame: coming in a later version.', future: true }
+      { id: 'circum',     name: 'Circumcoronene', cost: 10, desc: 'Opens the outer ring of the board: after coronene, fuse up to 12 more rings (1 ring each) toward circumcoronene, C54H18.' }
     ],
     stackingMult: 1.1,
 
