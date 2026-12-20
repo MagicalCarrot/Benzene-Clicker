@@ -408,7 +408,7 @@ ok(BZ.STORY.some(function (c) { return c.id === 'ch9'; }) && E.chaptersDone(fres
 s = fresh(); s.eyes = 10;
 ok(E.danielCost(s, 'keyboard') === 1 && E.buyDaniel(s, 'keyboard') && E.danielCost(s, 'keyboard') === 2, 'tier 2 costs twice the price');
 ok(E.buyDaniel(s, 'keyboard') && s.eyes === 7 && E.danielCost(s, 'keyboard') === 3, 'tier k costs k x price');
-s = fresh(); var req0 = E.prestigeReq(s); s.ascends = 2;
+s = fresh(); var req0 = E.prestigeReq(s); s.ascends = s.ascLayer = 2;
 near(E.prestigeReq(s), req0 * C.ascendReqMult * C.ascendReqMult, 'each ascension multiplies prestige goals');
 ok(C.daniel.filter(function (d) { return d.boosts; }).length === C.items.length, 'every building has a Daniel booster');
 ok(C.daniel.every(function (d) { return d.name.indexOf('Daniel') < 0; }), 'no Daniel in upgrade names');
@@ -712,8 +712,8 @@ ok(E.molById('naphthalene').perk.indexOf(C.perks.naphLife + ' s instead of ' + C
 // [v5 batch 1] softer ascension goal, ring bank, cheaper Circumcoronene node, many-ascension bot, new settings
 (function () {
   var s = fresh(), R0 = E.prestigeReq(s);
-  s.ascends = 6; near(E.prestigeReq(s), R0 * Math.pow(6, 6), 'goal x6 per ascension up to 6');
-  s.ascends = 9; near(E.prestigeReq(s), R0 * Math.pow(6, 6) * Math.pow(3, 3), 'goal x3 per ascension after 6');
+  s.ascends = s.ascLayer = 6; near(E.prestigeReq(s), R0 * Math.pow(6, 6), 'goal x6 per ascension up to 6');
+  s.ascends = s.ascLayer = 9; near(E.prestigeReq(s), R0 * Math.pow(6, 6) * Math.pow(3, 3), 'goal x3 per ascension after 6');
   ok(E.nodeDef('circum').cost === 6, 'Circumcoronene node costs 6 crystals');
   s = fresh(); s.rings = 12; var b0 = E.derive(s).bps; s.items.cursor = 10; b0 = E.derive(s).bps;
   ok(!E.boardFull(s) && E.derive(s).bankRings === 0, 'no ring bank before the board is full');

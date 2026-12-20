@@ -51,6 +51,8 @@
       // v5 batch 2
       plants: { nh3: 1, hno3: 1, so3: 1, cl2: 1 }, reag: { nh3: C.plantStart, hno3: C.plantStart, so3: C.plantStart, cl2: C.plantStart }, reagT: { nh3: 0, hno3: 0, so3: 0, cl2: 0 },
       gallery: {}, dyes: {}, diazo: 0, dyesMade: 0, anneal: 0, calorim: false, azaPlaced: 0,
+      // v5 batch 3: ascensions since the last graphene tile (prestige goals use this), tiles laid, bulk prestiges
+      ascLayer: 0, ascCarry: 0, tiles: 0, bulkPrestiges: 0,
       settings: { buyAmt: 1, notation: 'short', particles: true, sound: false, skeletal: false, spin: false, compact: false, theme: 'lab', orbit: false,
         reduceMotion: !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches), confirmReset: true, autoLite: true, haptics: false, colorSafe: false,
         labSub: 'fusion', miniLeft: false, dye: '' }  // [v5] Lab section shown, phone clicker button on the left
@@ -92,14 +94,19 @@
   var OUTER_CACHE = {};
   function outerMol(k) {
     var key = k.join(','); if (key in OUTER_CACHE) return OUTER_CACHE[key];
-    var ok = [0, 1, 2, 3, 4, 5, 6].every(function (x) { return k.indexOf(x) >= 0; }) && k.every(function (x) { return x === (x | 0) && x >= 0 && x <= 18; }) && !!BZ.Art;
+    var ring2 = k.some(function (x) { return x > 18; });   // [v5] the third ring needs the whole of circumcoronene first
+    var ok = [0, 1, 2, 3, 4, 5, 6].every(function (x) { return k.indexOf(x) >= 0; }) && k.every(function (x) { return x === (x | 0) && x >= 0 && x <= 36; }) &&
+      (!ring2 || k.filter(function (x) { return x <= 18; }).length === 19) && !!BZ.Art;
     var m = null;
     if (ok) {
       var g = BZ.Art.geometry(k, 30);
       if (g.kekule.length) {
         var Cn = Object.keys(g.V).length, Hn = Object.keys(g.V).filter(function (v) { return Object.keys(g.V[v]).length === 2; }).length;
-        m = { id: k.length === 19 ? 'circumcoronene' : 'outer' + (k.length - 7), name: k.length === 19 ? 'Circumcoronene' : 'Coronene + ' + (k.length - 7) + ' ring' + (k.length === 8 ? '' : 's'),
-          rings: k, C: Cn, H: Hn, perk: k.length === 19 ? 'Your next ascend gives ' + C.circum.crystals + ' extra crystals.' : '', outer: true };
+        var L = k.length;
+        m = L === 37 ? { id: 'circumcircumcoronene', name: 'Circumcircumcoronene', rings: k, C: Cn, H: Hn, perk: 'Ready to lay down as a graphene tile.', outer: true }
+          : L > 19 ? { id: 'outer' + (L - 7), name: 'Circumcoronene + ' + (L - 19) + ' ring' + (L === 20 ? '' : 's'), rings: k, C: Cn, H: Hn, perk: '', outer: true }
+          : { id: L === 19 ? 'circumcoronene' : 'outer' + (L - 7), name: L === 19 ? 'Circumcoronene' : 'Coronene + ' + (L - 7) + ' ring' + (L === 8 ? '' : 's'),
+          rings: k, C: Cn, H: Hn, perk: L === 19 ? 'Your next ascend gives ' + C.circum.crystals + ' extra crystals.' : '', outer: true };
       }
     }
     return (OUTER_CACHE[key] = m);
@@ -257,7 +264,8 @@
     var fusionMult = inPaper(s, 'p5') ? 1 : fusionBonus(mol.C, s.mod === 'thin');
     var ch = chaptersDone(s), storyMult = 1 + C.chapterBps * ch;
     var examMult = 1 + 0.10 * rewardShare(s, 'p1');
-    var latticeMult = (s.lattice.stacking ? Math.pow(C.stackingMult, s.crystalsTotal) : 1) * (1 + C.annealBps * (s.anneal || 0));
+    var latticeMult = (s.lattice.stacking ? Math.pow(C.stackingMult, stackExp(s.crystalsTotal)) : 1) * (1 + C.annealBps * (s.anneal || 0));
+    var tileMult = Math.pow(C.tile.mult, s.tiles || 0);   // [v5] graphene tiles
     var p7 = inPaper(s, 'p7');
     var ringMult = 1 + C.prestigeAscBps * s.prestigeAsc;   // [v4] +2% bps per prestige this ascension
     // [v4 batch 2] Clar sextets, Hückel finds, chemist cards and finished syntheses (all permanent)
@@ -272,8 +280,8 @@
     var dyeMult = (1 + C.dyeBps * countTrue(s.dyes)) * (s.calorim ? 1 + C.calor.bps : 1);
     ringMult *= azaMult * dyeMult;
 
-    var globalMult = danielMult * (1 + pandaBps) * torchMult * achMult * branchMult * fusionMult * storyMult * examMult * latticeMult * ringMult * (p7 ? C.p7Bps : 1);
-    var permBps = base * danielMult * (1 + pandaBps) * torchMult * achMult * branchMult * fusionMult * storyMult * examMult * latticeMult * ringMult;
+    var globalMult = danielMult * (1 + pandaBps) * torchMult * achMult * branchMult * fusionMult * storyMult * examMult * latticeMult * ringMult * tileMult * (p7 ? C.p7Bps : 1);
+    var permBps = base * danielMult * (1 + pandaBps) * torchMult * achMult * branchMult * fusionMult * storyMult * examMult * latticeMult * ringMult * tileMult;
     if (p7) permBps *= C.p7Bps;
     var buffAdd = 0;
     var sugar = s.buffs.sugar > t, gold1 = s.buffs.gold1 > t, gold2 = s.buffs.gold2 > t;
@@ -313,7 +321,7 @@
       itemBps: itemBps, baseBps: base, danielMult: danielMult, pandaMult: 1 + pandaBps,
       torchMult: torchMult, achMult: achMult, achNormal: ac.normal, achSecret: ac.secret,
       branchMult: branchMult, branches: br, fusionMult: fusionMult, mol: mol,
-      storyMult: storyMult, chapters: ch, bankRings: bankRings, bankMult: bankMult, aza: az, azaMult: azaMult, dyeMult: dyeMult, examMult: examMult, latticeMult: latticeMult, ringMult: ringMult, globalMult: globalMult,
+      storyMult: storyMult, chapters: ch, tileMult: tileMult, bankRings: bankRings, bankMult: bankMult, aza: az, azaMult: azaMult, dyeMult: dyeMult, examMult: examMult, latticeMult: latticeMult, ringMult: ringMult, globalMult: globalMult,
       sextet: sextet, sextetId: sextet && sextetDef ? sextetDef.id : '',
       clar: clarN, chemMult: chemMult, snackOn: snackOn, diOn: diOn, antiOn: antiOn,
       buffMult: (1 + buffAdd) * benchBps * (p7 ? C.p7Bps : 1),
@@ -328,7 +336,7 @@
   function breakdown(d) {
     var parts = [['Daniel', d.danielMult], ['Red pandas', d.pandaMult], ['Torches', d.torchMult],
       ['Achievements', d.achMult * d.branchMult], ['Ring fusion', d.fusionMult], ['Notebook', d.storyMult],
-      ['Exams', d.examMult], ['Lattice', d.latticeMult], ['Prestiges and chemistry', d.ringMult || 1], ['Boosts', d.buffMult]];
+      ['Exams', d.examMult], ['Lattice', d.latticeMult], ['Graphene tiles', d.tileMult || 1], ['Prestiges and chemistry', d.ringMult || 1], ['Boosts', d.buffMult]];
     var tot = 0;
     parts.forEach(function (x) { if (x[1] > 1) tot += Math.log(x[1]); });
     return parts.filter(function (x) { return x[1] > 1; })
@@ -643,9 +651,10 @@
 
   /* ---------------- ring fusion ---------------- */
   // [v4] the outer ring opens with the Lattice node, once the molecule is coronene
-  function boardFull(s) { return s.fusion.slots.length >= (s.lattice.circum ? 19 : 7); }
+  function boardFull(s) { return s.fusion.slots.length >= (s.lattice.circum2 ? 37 : s.lattice.circum ? 19 : 7); }
   function ringBankRings(s) { return boardFull(s) ? Math.min(Math.max(0, s.rings | 0), C.ringBank.cap) : 0; }
   function outerOpen(s) { return !!s.lattice.circum && s.fusion.slots.length >= 7; }
+  function outer2Open(s) { return !!s.lattice.circum2 && outerOpen(s) && s.fusion.slots.length >= 19; }
   function fusionCost(s, count) {
     var n = s.fusion.slots.length, c = 0;
     if (n >= 7) return count * C.circum.ringCost;
@@ -654,7 +663,7 @@
     return c;
   }
   function fusePreview(s, adds) {
-    var maxSlot = outerOpen(s) ? 18 : 6;
+    var maxSlot = outer2Open(s) ? 36 : outerOpen(s) ? 18 : 6;
     adds = (adds || []).filter(function (x, i, a) { return x >= 1 && x <= maxSlot && a.indexOf(x) === i && s.fusion.slots.indexOf(x) < 0; });
     if (adds.some(function (x) { return x > 6; }) && s.fusion.slots.length < 7) return { ok: false, reason: 'radical', cost: fusionCost(s, adds.length), adds: adds };
     if (!adds.length) return { ok: false, reason: 'empty' };
@@ -715,6 +724,23 @@
   function clearRoute(s) { s.fusionLast = []; }
   function freshFusion(s) {
     var f = { slots: [0], route: ['benzene'], steps: [], bepAt: -1, aza: [] };
+    if (s.lattice.circum2) { // [v5] start at coronene along your last route (or the standard one); its perks come with it
+      var plan = s.fusionLast && routeComplete(s.fusionLast) ? s.fusionLast : C.defaultRoute;
+      plan.forEach(function (st) { var add = st.filter(function (x) { return x <= 6 && f.slots.indexOf(x) < 0; }); if (!add.length) return;
+        var m = molOf(f.slots.concat(add)); if (!m) return; f.slots = f.slots.concat(add); f.steps.push(add.slice()); if (f.route.indexOf(m.id) < 0) f.route.push(m.id); });
+      if (f.route.indexOf('bep') >= 0) f.bepAt = 0;
+      if (f.slots.length === 7) {
+        for (var rep = 0; rep < 12 && f.slots.length < 19; rep++) {
+          var got = false;
+          for (var q = 7; q <= 18 && !got; q++) if (f.slots.indexOf(q) < 0 && molOf(f.slots.concat([q]))) { f.slots.push(q); f.steps.push([q]); got = true; }
+          for (var a2 = 7; a2 <= 18 && !got; a2++) for (var b2 = a2 + 1; b2 <= 18 && !got; b2++)
+            if (f.slots.indexOf(a2) < 0 && f.slots.indexOf(b2) < 0 && molOf(f.slots.concat([a2, b2]))) { f.slots.push(a2, b2); f.steps.push([a2, b2]); got = true; }
+          if (!got) break;
+        }
+        return f;
+      }
+      f = { slots: [0], route: ['benzene'], steps: [], bepAt: -1, aza: [] };
+    }
     if (s.lattice.nucleation) { f.slots = [0, 1]; f.route.push('naphthalene'); f.steps.push([1]); }
     return f;
   }
@@ -761,7 +787,7 @@
   /* ---------------- exam papers ---------------- */
   var RUN_KEYS = ['benzene', 'runEarned', 'items', 'upg', 'snacks', 'cola', 'buffs', 'takeover', 'runBought', 'runTime', 'bench', 'order', 'orderNext'];
   function paperDef(id) { for (var i = 0; i < C.papers.length; i++) if (C.papers[i].id === id) return C.papers[i]; return null; }
-  function papersUnlocked(s) { return s.ascends >= 1; }
+  function papersUnlocked(s) { return s.ascends >= 1 || s.tiles >= 1; }
   function gradeFor(def, t) {
     var st = C.gradeSteps;
     for (var i = 0; i < st.length; i++) if (t <= def.T * st[i]) return 7 - i;
@@ -912,7 +938,7 @@
 
   /* ---------------- prestige & ascend ---------------- */
   // [v5] x6 per ascension for the first ascendReqSoftAt ascensions, then x3: R_a = R_0 * 6^min(a,6) * 3^max(0,a-6)
-  function ascMult(s) { var a = s.ascends || 0, k = C.ascendReqSoftAt; return Math.pow(C.ascendReqMult, Math.min(a, k)) * Math.pow(C.ascendReqLate, Math.max(0, a - k)); }
+  function ascMult(s) { var a = (s.ascLayer || 0) + (s.ascCarry || 0), k = C.ascendReqSoftAt; return Math.pow(C.ascendReqMult, Math.min(a, k)) * Math.pow(C.ascendReqLate, Math.max(0, a - k)); }
   function prestigeReq(s) {
     var n = s.prestigeAsc, at = s.fusion.bepAt;
     if (at >= 0 && at <= n && hasPerk(s, 'bep')) return C.prestigeBase * ascMult(s) * Math.pow(C.prestigeGrowth, at) * Math.pow(C.perks.bepGrowth, n - at);
@@ -959,7 +985,8 @@
   }
   function crystalsOnAscend(s) {
     if (s.fusion.slots.length < 7) return 0;
-    return C.crystalBase + Math.floor(Math.max(0, s.prestigeAsc - 21) / C.crystalExtraEvery) + (s.fusion.slots.length === 19 ? C.circum.crystals : 0) + (s.lattice.twin ? 1 : 0);
+    var L = s.fusion.slots.length;
+    return C.crystalBase + Math.floor(Math.max(0, s.prestigeAsc - 21) / C.crystalExtraEvery) + (L >= 19 ? C.circum.crystals : 0) + (L === 37 ? C.circum2.crystals : 0) + (s.lattice.twin ? 1 : 0);
   }
   // [v3.4] what ascending keeps: floor(10%) of every building
   function keptOnAscend(s) {
@@ -973,7 +1000,7 @@
     if (!canAscend(s)) return 0;
     var gain = bambooOnAscend(s), cr = crystalsOnAscend(s), choices = modChoices(s);
     if (!s.ascBought) s.flags.hardcore = true;
-    s.bamboo += gain; s.bambooTotal += gain; s.ascends++;
+    s.bamboo += gain; s.bambooTotal += gain; s.ascends++; s.ascLayer = (s.ascLayer || 0) + 1;
     s.crystals += cr; s.crystalsTotal += cr;
     if (s.ascTime > 0 && (!s.rec.fastAscend || s.ascTime < s.rec.fastAscend)) s.rec.fastAscend = s.ascTime;
     s.ascTime = 0; s.refundUsed = false;
@@ -1074,6 +1101,62 @@
   // calorimeter: benzene's resonance energy, measured once you have shown benzene is aromatic
   function canCalor(s) { return !s.calorim && !!s.huckel['6,0']; }
   function measureCalor(s) { if (!canCalor(s)) return false; s.calorim = true; return true; }
+
+  /* ================= v5 batch 3: graphene sheet and bulk prestige ================= */
+  // [v5] π-stacking counts every crystal up to 60, then only 2√ of the rest (the bigger board hands out crystals fast)
+  function stackExp(c) { var S = C.stackingSoftAt; return c <= S ? c : S + 2 * Math.sqrt(c - S); }
+  function canTile(s) { return !s.paper.id && s.fusion.slots.length === C.tile.need && (s.ascLayer || 0) >= C.tile.minAsc; }
+  // laying a tile: the finished C96H24 flake joins your graphene sheet. This resets everything an ascend resets, plus
+  // bamboo, red pandas and the ascension count (the next tile needs 5 more ascensions). Goals keep their level minus 2
+  // ascensions. Kept: the Lattice and crystals (+3), exam rewards, plants, finds, dyes, cards, achievements, notebook, gallery.
+  function layTile(s) {
+    if (!canTile(s)) return false;
+    s.tiles++;
+    s.crystals += C.tile.crystals; s.crystalsTotal += C.tile.crystals;
+    s.bamboo = 0; s.panda = { redPanda: 0, torch: 0, heated: 0, snack: 0, oreo: 0 };
+    if (!s.gallery.circumcircumcoronene) s.gallery.circumcircumcoronene = Date.now();
+    recordRoute(s);
+    s.ascCarry = Math.max(0, (s.ascCarry || 0) + (s.ascLayer || 0) - C.tile.goalBack);
+    s.ascLayer = 0; s.prestigeAsc = 0; s.eyes = 0; s.daniel = {}; s.mod = ''; s.ascBought = false; s.ascTime = 0;
+    s.rings = s.lattice.seed ? C.seedRings : 0;
+    s.fusion = freshFusion(s); s.bench.slots = []; s.diazo = 0;
+    resetRun(s); s.items = {};
+    return true;
+  }
+  // the sheet you have built: t tiles of C96H24 joined edge to edge, counted on the hexagon grid (H/C falls toward 0)
+  var SHEET = {};
+  function sheetFormula(t) {
+    if (!(t > 0)) return { tiles: 0, C: 0, H: 0 };
+    if (SHEET[t]) return SHEET[t];
+    var n = 4, a = [n, n - 1], b = [-(n - 1), 2 * n - 1], shifts = [], cells = {}, V = {};
+    for (var r = 0; shifts.length < t; r++) for (var i = -r; i <= r && shifts.length < t; i++) for (var j = -r; j <= r && shifts.length < t; j++)
+      if (Math.max(Math.abs(i), Math.abs(j), Math.abs(i + j)) === r) shifts.push([i * a[0] + j * b[0], i * a[1] + j * b[1]]);
+    shifts.forEach(function (sh) { for (var q = -n + 1; q < n; q++) for (var rr = -n + 1; rr < n; rr++) if (Math.abs(q + rr) <= n - 1) cells[(q + sh[0]) + ',' + (rr + sh[1])] = [q + sh[0], rr + sh[1]]; });
+    Object.keys(cells).forEach(function (k) { BZ.Art.hexVerts(cells[k], 10).forEach(function (p, ix, arr) {
+      var key = Math.round(p[0] * 10) + ',' + Math.round(p[1] * 10); V[key] = V[key] || {};
+      [arr[(ix + 1) % 6], arr[(ix + 5) % 6]].forEach(function (q2) { V[key][Math.round(q2[0] * 10) + ',' + Math.round(q2[1] * 10)] = 1; }); }); });
+    var Cn = Object.keys(V).length, Hn = Object.keys(V).filter(function (k) { return Object.keys(V[k]).length === 2; }).length;
+    return (SHEET[t] = { tiles: t, C: Cn, H: Hn, cells: Object.keys(cells).length });
+  }
+  // bulk prestige (after the first tile): when this run already passes k goals in a row, take all k at once
+  function bulkCount(s) {
+    if (!(s.tiles >= 1) || !canPrestige(s)) return 0;
+    var k = 0, n0 = s.prestigeAsc, cap = Math.max(0, C.ascendPrestiges - n0);   // never past the ascension point
+    for (; k < cap; k++) { s.prestigeAsc = n0 + k; if (!(s.runEarned >= prestigeReq(s))) break; }
+    s.prestigeAsc = n0;
+    return k;
+  }
+  function bulkPrestige(s) {
+    var k = bulkCount(s); if (k < 2) return { k: 0, eyes: 0 };
+    var eyes = 0;
+    for (var i = 0; i < k - 1; i++) {
+      var g = C.eyesPerPrestige + dtier(s, 'eyepp') + (hasPerk(s, 'bghip') ? C.perks.bghipEyes : 0);
+      s.eyes += g; s.eyesTotal += g; eyes += g;
+      s.prestigeAsc++; s.prestigeTotal++; s.rings += C.ringsPerPrestige; s.ringsTotal += C.ringsPerPrestige;
+    }
+    eyes += prestige(s); s.bulkPrestiges++;
+    return { k: k, eyes: eyes };
+  }
 
   /* ---------------- coronene crystals: the Lattice ---------------- */
   function nodeDef(id) { for (var i = 0; i < C.lattice.length; i++) if (C.lattice[i].id === id) return C.lattice[i]; return null; }
@@ -1342,7 +1425,7 @@
     (s.fusion.route || []).concat(s.fusionLast && s.fusionLast.length ? [routeMol(s.fusionLast) && routeMol(s.fusionLast).id] : []).concat(s.crystalsTotal > 0 ? ['coronene'] : [])
       .forEach(function (id) { if (id && molById(id) && !s.gallery[id]) s.gallery[id] = now0; });
     if (!Array.isArray(s.fusion.aza)) s.fusion.aza = [];
-    var f = s.fusion, slots = (f.slots || []).filter(function (x) { return x === (x | 0) && x >= 0 && x <= 18; });
+    var f = s.fusion, slots = (f.slots || []).filter(function (x) { return x === (x | 0) && x >= 0 && x <= 36; });
     if (slots.indexOf(0) < 0 || !molOf(slots)) s.fusion = freshFusion(s);
     else {
       f.slots = slots;
@@ -1384,6 +1467,7 @@
   function deserialize(str) {
     var obj = JSON.parse(str);
     if (!obj || typeof obj !== 'object' || typeof obj.benzene === 'undefined') throw new Error('Not a Benzene Clicker save');
+    if (obj && typeof obj === 'object' && obj.ascLayer == null) obj.ascLayer = obj.ascends || 0; // [v5] older saves: every ascension so far counts
     var s = fixup(merge(newState(), obj));
     if (!('numTier' in obj) && s.benzene >= 1e6) s.numTier = Math.floor(Math.log10(s.benzene) / 3 + 1e-9); // pre-v4 save: no number waves for names already passed
     return s;
@@ -1433,6 +1517,7 @@
     plantDef: plantDef, plantPeriod: plantPeriod, plantCap: plantCap, plantCost: plantCost, buyPlant: buyPlant, processPlants: processPlants, reagentOf: reagentOf, hasReagent: hasReagent,
     siteKey: siteKey, isAzaSite: isAzaSite, azaSites: azaSites, azaInfo: azaInfo, toggleAza: toggleAza, heteroInfo: heteroInfo,
     diazoOn: diazoOn, canDiazo: canDiazo, diazotise: diazotise, dyeDef: dyeDef, couple: couple, canCalor: canCalor, measureCalor: measureCalor, tier2Open: tier2Open, nodeCost: nodeCost,
+    canTile: canTile, layTile: layTile, sheetFormula: sheetFormula, bulkCount: bulkCount, bulkPrestige: bulkPrestige, outer2Open: outer2Open,
     fusionBonus: fusionBonus, outerOpen: outerOpen, boardFull: boardFull, ringBankRings: ringBankRings, ascMult: ascMult, modDef: modDef, modChoices: modChoices, nmrFamily: nmrFamily, nmrUnlocked: nmrUnlocked,
     nmrNew: nmrNew, nmrAnswer: nmrAnswer, heatWindow: heatWindow, heatYield: heatYield, makeChoice: makeChoice
   };
