@@ -48,12 +48,14 @@ const SIZES = [
     if (!(tiles >= 0)) problems.push(size.name + ': upgrade list missing');
     const news = await page.textContent('#news');
     if (!news || !news.trim()) problems.push(size.name + ': news line is empty');
+    // unlock the Lab's v4 sections (bench products, syntheses) so they show in the screenshots
+    await page.evaluate(() => { const s = BZ.debug.state(); s.prestigeTotal = 4; s.ringsTotal = 3; s.rings = 3; ['toluene', 'chloro'].forEach(p => { s.bench.active[p] = { until: s.time + 600, y: 0.8 }; }); s.cola = 1; BZ.debug.refresh(); });
     // every tab
     const tabs = await page.$$eval('.tab', ts => ts.map(t => t.dataset.tab));
     for (const t of tabs) {
       await page.evaluate(n => { const b = document.querySelector('.tab[data-tab="' + n + '"]'); b.hidden = false; b.click(); }, t);
       await page.waitForTimeout(150);
-      if (['lab', 'stats'].includes(t)) await shot(page, size.name + '-3-' + t);
+      if (['lab', 'stats', 'ach'].includes(t)) await shot(page, size.name + '-3-' + t, t === 'lab');
     }
     // phone layout: nothing wider than the screen
     const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
