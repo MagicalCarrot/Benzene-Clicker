@@ -7,7 +7,7 @@ var ctx = { console: console, Math: Math, Date: Date, JSON: JSON,
   atob: function (b) { return Buffer.from(b, 'base64').toString('binary'); },
   unescape: unescape, escape: escape, encodeURIComponent: encodeURIComponent, decodeURIComponent: decodeURIComponent };
 ctx.globalThis = ctx; vm.createContext(ctx);
-['config', 'format', 'achievements', 'story', 'art', 'engine', 'scenes', 'i18n'].forEach(function (f) {
+['config', 'format', 'achievements', 'story', 'art', 'engine', 'scenes', 'i18n', 'wiki'].forEach(function (f) {
   vm.runInContext(fs.readFileSync(path.join(dir, f + '.js'), 'utf8'), ctx, { filename: f + '.js' });
 });
 var BZ = ctx.BZ, E = BZ.Engine, C = BZ.CONFIG;
@@ -844,6 +844,51 @@ ok(E.molById('naphthalene').perk.indexOf(C.perks.naphLife + ' s instead of ' + C
   // story
   var ids = {}; BZ.STORY.forEach(function (c) { c.pages.forEach(function (p) { ok(!ids[p.id], 'unique page ' + p.id); ids[p.id] = 1; }); });
   ok(ids.c13p3 && ids.c14p1 && ids.c15p3, 'chapters XIII to XV exist');
+})();
+
+// ---------- v5.4: first-unlock guides and the wiki ----------
+(function () {
+  var W = BZ.Wiki, es = W.entries(C, E), ids = {};
+  es.forEach(function (e) { ok(e.id && e.title && e.group && typeof e.body === 'function' && !ids[e.id], 'wiki entry ' + e.id + ' is complete'); ids[e.id] = 1;
+    if (e.when) ok(e.guide && e.guide.length < 260, 'guide for ' + e.id + ' is short'); });
+  ok(es.length >= 25 && es.filter(function (e) { return e.when; }).length >= 20, 'wiki covers every system (' + es.length + ' pages, ' + es.filter(function (e) { return e.when; }).length + ' guides)');
+  ['store', 'golden', 'orders', 'prestige', 'daniel', 'fusion', 'bench', 'plants', 'aza', 'huckel', 'nmr', 'dyes', 'synth', 'cards', 'ascend', 'panda', 'takeover', 'exams', 'crystals', 'outer', 'tiles'].forEach(function (id) { ok(ids[id], 'wiki has a page for ' + id); });
+  var txt = W.text(C, E);
+  ok(!/undefined|NaN|\[object/.test(txt), 'wiki text has no undefined or NaN');
+  // the numbers in the wiki are the numbers in the code
+  ok(txt.indexOf('price = base × ' + C.costGrowth + '^n') >= 0, 'wiki building price uses costGrowth ' + C.costGrowth);
+  ok(txt.indexOf(C.milestoneMult + '^⌊n/' + C.milestoneEvery + '⌋') >= 0, 'wiki milestone formula');
+  ok(txt.indexOf('× ' + C.prestigeGrowth + '^p × A') >= 0 && txt.indexOf('eyes = ' + C.eyesPerPrestige + ' + ⌊log_' + C.prestigeGrowth) >= 0, 'wiki prestige goal and eyes');
+  ok(txt.indexOf('A = ' + C.ascendReqMult + '^min(a, ' + C.ascendReqSoftAt + ') × ' + C.ascendReqLate + '^max(0, a − ' + C.ascendReqSoftAt + ')') >= 0, 'wiki ascension goal factor');
+  ok(txt.indexOf('bamboo = ' + C.bambooPerAscend + ' + ⌊(min(p, ' + C.bambooBonusCap + ') − ' + C.ascendPrestiges + ') / ' + C.bambooBonusEvery + '⌋') >= 0, 'wiki bamboo formula');
+  ok(txt.indexOf('crystals = ' + C.crystalBase + ' + ⌊max(0, p − 21) / ' + C.crystalExtraEvery + '⌋') >= 0, 'wiki crystal formula');
+  ok(txt.indexOf('price = ' + C.plantCost + ' × R × ' + C.plantGrowth + '^L−1') >= 0, 'wiki plant price');
+  ok(txt.indexOf('bps × ' + C.tile.mult + '^t') >= 0 && txt.indexOf(C.tile.minAsc + ' ascensions since your last tile') >= 0, 'wiki graphene tile');
+  ok(txt.indexOf('π electrons = 4n + 2') >= 0 && txt.indexOf((3 * C.calor.alkene - C.calor.benzene) + ' kJ/mol') >= 0, 'wiki Hückel and calorimeter');
+  // checked against the engine itself, not just the config
+  var s = fresh(); s.prestigeAsc = 3; s.ascLayer = 7;
+  near(E.prestigeReq(s), C.prestigeBase * Math.pow(C.prestigeGrowth, 3) * Math.pow(C.ascendReqMult, C.ascendReqSoftAt) * Math.pow(C.ascendReqLate, 7 - C.ascendReqSoftAt), 'the wiki goal formula is the game\'s goal', 1e-9);
+  s = fresh(); s.prestigeAsc = 40; ok(E.bambooOnAscend(s) === C.bambooPerAscend + Math.floor((Math.min(40, C.bambooBonusCap) - C.ascendPrestiges) / C.bambooBonusEvery), 'the wiki bamboo formula is the game\'s');
+  s = fresh(); s.fusion.slots = [0, 1, 2, 3, 4, 5, 6]; s.prestigeAsc = 26; ok(E.crystalsOnAscend(s) === C.crystalBase + Math.floor((26 - 21) / C.crystalExtraEvery), 'the wiki crystal formula is the game\'s');
+  near(E.fusionBonus(54), Math.pow(4, C.fusionBonusPow) * 54 / 24, 'the wiki fusion formula is the game\'s');
+  s = fresh(); s.items.cursor = 25; var d0 = C.items[0];
+  near(E.derive(s).itemBps.cursor, 25 * d0.bps * Math.pow(C.milestoneMult, 2) * Math.pow(C.starMult, C.stars.filter(function (x) { return x <= 25; }).length), 'the wiki building formula is the game\'s (25 cursors, no upgrades)', 1e-6);
+  // change the constants and the wiki follows
+  var C2 = JSON.parse(JSON.stringify(C)); C2.costGrowth = 1.13; C2.milestoneMult = 1.7; C2.prestigeGrowth = 2.5; C2.tile.mult = 3; C2.aza.per = 0.09; C2.bambooPerAscend = 7;
+  var t2 = W.text(C2, E);
+  ok(t2.indexOf('base × 1.13^n') >= 0 && t2.indexOf('1.7^⌊n/') >= 0 && t2.indexOf('2.5^p') >= 0 && t2.indexOf('bps × 3^t') >= 0 && t2.indexOf('+9% bps') >= 0 && t2.indexOf('bamboo = 7 +') >= 0, 'wiki numbers come from the config, not typed in');
+  // guides
+  s = fresh(); ok(W.pending(s, C, E).length === 0, 'no guides on a new save');
+  s.items.cursor = 1; ok(W.pending(s, C, E)[0] === 'store', 'first building: the store guide');
+  s.guides.store = true; ok(W.pending(s, C, E).indexOf('store') < 0, 'a guide shows once');
+  s.prestigeTotal = 1; s.eyesTotal = 5; s.ringsTotal = 1; var pd = W.pending(s, C, E);
+  ok(['prestige', 'daniel', 'fusion', 'bench', 'plants', 'huckel', 'nmr'].every(function (id) { return pd.indexOf(id) >= 0; }), 'first prestige queues its guides in order: ' + pd.join(', '));
+  s = fresh(); s.tiles = 1; ok(W.pending(s, C, E).indexOf('tiles') >= 0 && W.pending(s, C, E).indexOf('exams') >= 0, 'tile and exam guides');
+  var back = E.deserialize(E.serialize(s)); ok(back.guidesInit === true, 'new saves keep guides on');
+  s = E.deserialize(E.serialize(fresh())); s.guides.store = true; ok(E.deserialize(E.serialize(s)).guides.store === true, 'seen guides save and load');
+  var old = E.deserialize(JSON.stringify({ benzene: 1, prestigeTotal: 3 })); ok(old.guidesInit === false, 'older saves: guides for what they know start as seen');
+  // translated labels
+  ['Wiki', 'New:', 'Read more', 'Got it', 'Search the wiki'].concat(es.map(function (e) { return e.title; })).forEach(function (k) { ok(k in BZ.I18N.T.ja && k in BZ.I18N.T.zh, 'translated: ' + k); });
 })();
 console.log(pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

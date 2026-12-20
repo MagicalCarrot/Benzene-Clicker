@@ -44,7 +44,7 @@
       upg: {}, numTier: 0, smartBuys: 0, stormBest: 0,
       // v4 batch 2
       snacks: {}, huckel: {}, huckelNext: 0, huckelTries: 0, di: { name: '', until: 0, v: 0, major: false }, disubRuns: 0,
-      synth: { id: '', start: 0, end: 0 }, synthDone: {}, cards: {}, loadouts: [{}, {}], refundUsed: false,
+      synth: { id: '', start: 0, end: 0 }, synthDone: {}, cards: {}, guides: {}, guidesInit: true, loadouts: [{}, {}], refundUsed: false,
       streak: 0, streakBest: 0, streakT: -1e9, sparks: 0, ascTime: 0, rec: { fastPrestige: 0, fastAscend: 0, session: 0 },
       // v4 batch 3
       mod: '', modsDone: 0, nmr: { fam: '', ans: -1 }, nmrNext: 0, nmrSolved: 0, choice: '',
@@ -504,7 +504,7 @@
     if (inPaper(s, 'p1')) return 0;
     d = d || derive(s);
     var sm = streakStep(s, !!(opt && opt.resonance), opt && opt.t);
-    var gain = Math.min(MAXN, d.bpc * (opt && opt.resonance ? 1.1 : 1) * sm);
+    var gain = Math.min(MAXN, d.bpc * (opt && opt.resonance ? C.resonanceMult : 1) * sm);
     addBenzene(s, gain);
     C.snacks.forEach(function (sn) { if (sn.sec && (s.snacks[sn.id] || 0) >= 1) s.buffs[sn.id] = s.time + sn.sec; });
     s.clicks++; s.clickEarned = Math.min(MAXN, s.clickEarned + gain);
@@ -1405,8 +1405,8 @@
   function makeChoice(s, c) { if (s.choice || (c !== 'help' && c !== 'shut')) return false; s.choice = c; return true; }
 
   /* ---------------- save / load ---------------- */
-  var MAPS = { items: 1, daniel: 1, ach: 1, flags: 1, lattice: 1, story: 1, papers: 1, upg: 1, snacks: 1, huckel: 1, synthDone: 1, cards: 1, gallery: 1, dyes: 1 };
-  var BOOLMAPS = { ach: 1, flags: 1, lattice: 1, story: 1, huckel: 1, synthDone: 1, cards: 1, dyes: 1 };
+  var MAPS = { items: 1, daniel: 1, ach: 1, flags: 1, lattice: 1, story: 1, papers: 1, upg: 1, snacks: 1, huckel: 1, synthDone: 1, cards: 1, gallery: 1, dyes: 1, guides: 1 };
+  var BOOLMAPS = { ach: 1, flags: 1, lattice: 1, story: 1, huckel: 1, synthDone: 1, cards: 1, dyes: 1, guides: 1 };
   var CLONE = { active: 1, saved: 1 };
   function clone(v) { return JSON.parse(JSON.stringify(v)); }
   function merge(base, src) {
@@ -1481,6 +1481,7 @@
     var obj = JSON.parse(str);
     if (!obj || typeof obj !== 'object' || typeof obj.benzene === 'undefined') throw new Error('Not a Benzene Clicker save');
     if (obj && typeof obj === 'object' && obj.ascLayer == null) obj.ascLayer = obj.ascends || 0; // [v5] older saves: every ascension so far counts
+    if (obj.guidesInit == null) obj.guidesInit = false;   // [v5.4] older saves: guides for what they already know start as seen
     var s = fixup(merge(newState(), obj));
     if (!('numTier' in obj) && s.benzene >= 1e6) s.numTier = Math.floor(Math.log10(s.benzene) / 3 + 1e-9); // pre-v4 save: no number waves for names already passed
     return s;
