@@ -48,6 +48,29 @@ const SIZES = [
     if (!(tiles >= 0)) problems.push(size.name + ': upgrade list missing');
     const news = await page.textContent('#news');
     if (!news || !news.trim()) problems.push(size.name + ': news line is empty');
+    // spin pivot: every molecule the big benzene can become must turn about the middle of its picture
+    await page.evaluate(() => { const s = BZ.debug.state(); s.settings.spin = true; s.settings.reduceMotion = false; BZ.debug.replace(s); });
+    for (const mol of await page.evaluate(() => BZ.CONFIG.mols.map(m => ({ id: m.id, rings: m.rings })))) {
+      await page.evaluate(m => { const s = BZ.debug.state(); s.fusion.slots = m.rings.slice(); s.fusion.route = ['benzene', m.id]; BZ.debug.refresh(); }, mol);
+      for (let k = 0; k < 3; k++) await page.click('#bigBenzene', { force: true });
+      await page.waitForTimeout(180);
+      const r = await page.evaluate(() => {
+        const svg = document.querySelector('#bigBenzene svg.mol'), g = svg.querySelector('g.spin'), tf = g.getAttribute('transform') || '';
+        const m = /rotate\(([-\d.]+) ([-\d.e]+) ([-\d.e]+)\)/.exec(tf); if (!m) return { angle: 0, off: -1 };
+        const pt = svg.createSVGPoint(); pt.x = +m[2]; pt.y = +m[3]; const sp = pt.matrixTransform(svg.getScreenCTM());
+        const rc = svg.getBoundingClientRect();
+        return { angle: +m[1], off: Math.hypot(sp.x - (rc.left + rc.width / 2), sp.y - (rc.top + rc.height / 2)) };
+      });
+      console.log(size.name + ' spin ' + mol.id + ': ' + r.angle.toFixed(0) + '° pivot ' + r.off.toFixed(2) + ' px from the middle');
+      if (r.off < 0) problems.push(size.name + ': ' + mol.id + ' did not spin');
+      else if (r.off > 1.5) problems.push(size.name + ': ' + mol.id + ' spins ' + r.off.toFixed(1) + ' px off centre');
+      if (mol.id === 'bep' || mol.id === 'phenanthrene') {
+        const box = await page.locator('#bigBenzene').boundingBox();
+        const jpg = await page.screenshot({ type: 'jpeg', quality: 50, clip: box });
+        console.log('SHOT-BEGIN ' + size.name + '-spin-' + mol.id + '\n' + jpg.toString('base64') + '\nSHOT-END');
+      }
+    }
+    await page.evaluate(() => { const s = BZ.debug.state(); s.settings.spin = false; s.fusion.slots = [0]; s.fusion.route = ['benzene']; BZ.debug.replace(s); });
     // unlock the Lab's v4 sections (bench products, syntheses) so they show in the screenshots
     await page.evaluate(() => { const s = BZ.debug.state(); s.prestigeTotal = 4; s.ringsTotal = 3; s.rings = 3; ['toluene', 'chloro'].forEach(p => { s.bench.active[p] = { until: s.time + 600, y: 0.8 }; }); s.cola = 1; BZ.debug.refresh(); });
     // every tab

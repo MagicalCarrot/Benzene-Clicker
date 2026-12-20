@@ -592,5 +592,25 @@ SAVES.forEach(function (v) {
   var ls = E.deserialize(fs.readFileSync(path.join(__dirname, 'saves', v + '.json'), 'utf8'));
   ok(Array.isArray(ls.loadouts) && ls.loadouts.length === 2 && ls.streak === 0 && JSON.stringify(ls.cards) === '{}', v + ' save gets batch 2 fields');
 });
+
+// ---------------- spin pivot for every molecule the big benzene can become ----------------
+C.mols.forEach(function (m) {
+  [true, false].forEach(function (lab) {
+    var mm = BZ.Art.molecule(m.rings, { R: 40, labels: lab, both: true, centered: true }), g = BZ.Art.geometry(m.rings, 40);
+    var pts = Object.keys(g.pos).map(function (k) { return g.pos[k]; });
+    if (lab) Object.keys(g.H).forEach(function (k) { pts.push(g.H[k]); });
+    var cx = mm.centre[0], cy = mm.centre[1], box = mm.box.map(Number);
+    var far = function (x, y) { return Math.max.apply(null, pts.map(function (p) { return Math.hypot(p[0] - x, p[1] - y); })); };
+    var tag = m.id + (lab ? ' (letters)' : ' (skeletal)');
+    ok(Math.abs(box[0] + box[2] / 2 - cx) < 0.11 && Math.abs(box[1] + box[3] / 2 - cy) < 0.11, tag + ': spin pivot is the middle of the drawing');
+    var best = far(cx, cy), worse = [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7]].every(function (d) { return far(cx + d[0], cy + d[1]) >= best - 1e-6; });
+    ok(worse, tag + ': spin pivot keeps the molecule in the smallest circle');
+    if (mm.symStep < 360) { // a symmetric molecule turns about its symmetry centre, which is also the atom average
+      var ax = 0, ay = 0, cs = Object.keys(g.pos).map(function (k) { return g.pos[k]; });
+      cs.forEach(function (p) { ax += p[0] / cs.length; ay += p[1] / cs.length; });
+      ok(Math.hypot(ax - cx, ay - cy) < 1e-6, tag + ': symmetric, so the pivot is its symmetry centre');
+    }
+  });
+});
 console.log(pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

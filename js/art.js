@@ -152,6 +152,30 @@
     return (clarCache[ck] = best);
   }
 
+  // smallest enclosing circle [x, y, r] of a point list (incremental, exact; fine for a few dozen points)
+  function minCircle(P) {
+    function c2(a, b) { return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.hypot(a[0] - b[0], a[1] - b[1]) / 2]; }
+    function c3(a, b, c) {
+      var d = 2 * (a[0] * (b[1] - c[1]) + b[0] * (c[1] - a[1]) + c[0] * (a[1] - b[1]));
+      if (Math.abs(d) < 1e-12) return null;
+      var a2 = a[0] * a[0] + a[1] * a[1], b2 = b[0] * b[0] + b[1] * b[1], c2s = c[0] * c[0] + c[1] * c[1];
+      var x = (a2 * (b[1] - c[1]) + b2 * (c[1] - a[1]) + c2s * (a[1] - b[1])) / d, y = (a2 * (c[0] - b[0]) + b2 * (a[0] - c[0]) + c2s * (b[0] - a[0])) / d;
+      return [x, y, Math.hypot(a[0] - x, a[1] - y)];
+    }
+    function inside(c, p) { return c && Math.hypot(p[0] - c[0], p[1] - c[1]) <= c[2] + 1e-7; }
+    var c = null;
+    for (var i = 0; i < P.length; i++) {
+      if (inside(c, P[i])) continue;
+      c = [P[i][0], P[i][1], 0];
+      for (var j = 0; j < i; j++) {
+        if (inside(c, P[j])) continue;
+        c = c2(P[i], P[j]);
+        for (var k = 0; k < j; k++) if (!inside(c, P[k])) c = c3(P[i], P[j], P[k]) || c;
+      }
+    }
+    return c || [0, 0, 0];
+  }
+
   function f1(x) { return Math.round(x * 10) / 10; }
   function shrink(a, b, t) { return [[a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], [b[0] + (a[0] - b[0]) * t, b[1] + (a[1] - b[1]) * t]]; }
   function line(a, b, cls) { return '<line' + (cls ? ' class="' + cls + '"' : '') + ' x1="' + f1(a[0]) + '" y1="' + f1(a[1]) + '" x2="' + f1(b[0]) + '" y2="' + f1(b[1]) + '"/>'; }
@@ -209,6 +233,10 @@
       });
       if (fits) { symStep = kk * 60; break; }
     }
+    // [v4] A molecule with no rotation symmetry (phenanthrene, benzo[e]pyrene C20H12, benzo[ghi]perylene) has no single
+    // symmetric centre, and the atom average sits visibly to one side. Spin it about the centre of the smallest circle
+    // around everything drawn instead, so it turns in place inside the button.
+    if (symStep === 360) { var mc = minCircle(pts); cx = mc[0]; cy = mc[1]; }
     if (opts.centered) { // a square box around the centre, big enough for any rotation
       var rr = 0;
       pts.forEach(function (p) { rr = Math.max(rr, Math.hypot(p[0] - cx, p[1] - cy)); });
@@ -229,5 +257,5 @@
     return out;
   }
 
-  BZ.Art = { icon: icon, molecule: molecule, geometry: geometry, clar: clar, boardCells: boardCells, slotHex: slotHex, hexVerts: hexVerts, center: center };
+  BZ.Art = { icon: icon, molecule: molecule, geometry: geometry, clar: clar, minCircle: minCircle, boardCells: boardCells, slotHex: slotHex, hexVerts: hexVerts, center: center };
 })(typeof window !== 'undefined' ? window : globalThis);
