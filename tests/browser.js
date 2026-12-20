@@ -7,6 +7,12 @@ const fs = require('fs');
 const BASE = process.env.BASE_URL || 'http://localhost:8080/';
 const OUT = 'shots';
 fs.mkdirSync(OUT, { recursive: true });
+// Also print small JPEGs into the log (between markers) so the screenshots can be read without downloading artifacts.
+async function shot(page, name, full) {
+  await page.screenshot({ path: `${OUT}/${name}.png`, fullPage: !!full });
+  const jpg = await page.screenshot({ type: 'jpeg', quality: 40, fullPage: !!full });
+  console.log('SHOT-BEGIN ' + name + '\n' + jpg.toString('base64') + '\nSHOT-END');
+}
 
 const SIZES = [
   { name: 'phone', viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 },
@@ -23,14 +29,17 @@ const SIZES = [
     page.on('console', m => { if (m.type() === 'error' && !/fonts\.g/.test(m.text())) problems.push(size.name + ' console: ' + m.text()); });
     await page.goto(BASE + 'index.html');
     await page.waitForSelector('#modal:not([hidden])');           // first visit shows How to play
-    await page.screenshot({ path: `${OUT}/${size.name}-1-help.png` });
-    await page.click('#modalActions button');
+    await shot(page, size.name + '-1-help');
+    const geo = await page.evaluate(() => { const r = s => { const b = document.querySelector(s).getBoundingClientRect(); return [Math.round(b.top), Math.round(b.bottom)]; }; return { card: r('.modal-card'), body: r('#modalBody'), actions: r('#modalActions'), vh: innerHeight }; });
+    console.log(size.name + ' help dialog (top, bottom): ' + JSON.stringify(geo));
+    try { await page.click('#modalActions button', { timeout: 5000 }); }
+    catch (e) { problems.push(size.name + ': the How to play button cannot be tapped (something covers it)'); await page.click('#modalActions button', { force: true }); }
     // play a bit through the debug hooks so the store has buildings, upgrades and scenes
     await page.evaluate(() => { const s = BZ.debug.state(); s.benzene = 5e8; s.runEarned = 5e8; BZ.debug.refresh(); });
     for (let i = 0; i < 30; i++) await page.click('#bigBenzene', { force: true });
     await page.click('#smartBuy');
     await page.waitForTimeout(300);
-    await page.screenshot({ path: `${OUT}/${size.name}-2-store.png`, fullPage: true });
+    await shot(page, size.name + '-2-store', true);
     const tiles = await page.locator('#upgList .upg').count();
     if (!(tiles >= 0)) problems.push(size.name + ': upgrade list missing');
     const news = await page.textContent('#news');
@@ -40,7 +49,7 @@ const SIZES = [
     for (const t of tabs) {
       await page.evaluate(n => { const b = document.querySelector('.tab[data-tab="' + n + '"]'); b.hidden = false; b.click(); }, t);
       await page.waitForTimeout(150);
-      if (['lab', 'stats', 'ach'].includes(t)) await page.screenshot({ path: `${OUT}/${size.name}-3-${t}.png`, fullPage: true });
+      if (['lab', 'stats'].includes(t)) await shot(page, size.name + '-3-' + t);
     }
     // phone layout: nothing wider than the screen
     const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
@@ -49,14 +58,14 @@ const SIZES = [
     await page.evaluate(() => { const s = BZ.debug.state(); BZ.CONFIG.items.forEach(d => { s.items[d.id] = 200; }); BZ.debug.refresh(); document.querySelector('.tab[data-tab="store"]').click(); });
     const fps = await page.evaluate(() => new Promise(res => { let n = 0; const t0 = performance.now(); (function f() { n++; if (performance.now() - t0 < 2000) requestAnimationFrame(f); else res(n / 2); })(); }));
     console.log(size.name + ' fps with every building at 200: ' + fps.toFixed(0));
-    await page.screenshot({ path: `${OUT}/${size.name}-4-full-store.png` });
+    await shot(page, size.name + '-4-full-store');
     // debug.html: the dev kit and the balance lab
     await page.goto(BASE + 'debug.html');
     await page.waitForSelector('.dbg');
     await page.click('[data-act="sim"]');
     await page.waitForFunction(() => /Ascended after|No ascension/.test(document.getElementById('dbgSim').textContent), null, { timeout: 120000 });
     console.log(size.name + ' balance lab: ' + (await page.textContent('#dbgSim')).slice(0, 160));
-    await page.screenshot({ path: `${OUT}/${size.name}-5-debug.png`, fullPage: true });
+    await shot(page, size.name + '-5-debug');
     await ctx.close();
   }
   await browser.close();
