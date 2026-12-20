@@ -254,10 +254,13 @@
       });
       if (fits) { symStep = kk * 60; break; }
     }
-    // [v4] A molecule with no rotation symmetry (phenanthrene, benzo[e]pyrene C20H12, benzo[ghi]perylene) has no single
-    // symmetric centre, and the atom average sits visibly to one side. Spin it about the centre of the smallest circle
-    // around everything drawn instead, so it turns in place inside the button.
-    if (symStep === 360) { var mc = minCircle(pts); cx = mc[0]; cy = mc[1]; }
+    // [v4] A molecule with no rotation symmetry (phenanthrene, benzo[e]pyrene C20H12, benzo[ghi]perylene, the outer-ring
+    // molecules) has no symmetric centre, and the atom average sits visibly to one side. Spin it about the centre of its
+    // central hexagon: the ring nearest the middle of the smallest circle around everything drawn.
+    if (symStep === 360) {
+      var mc = minCircle(pts), bd = Infinity;
+      slots.forEach(function (k) { var c = center(slotHex(k), R), d = Math.hypot(c[0] - mc[0], c[1] - mc[1]); if (d < bd - 1e-9) { bd = d; cx = c[0]; cy = c[1]; } });
+    }
     if (opts.centered) { // a square box around the centre, big enough for any rotation
       var rr = 0;
       pts.forEach(function (p) { rr = Math.max(rr, Math.hypot(p[0] - cx, p[1] - cy)); });

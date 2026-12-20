@@ -184,7 +184,7 @@
       title.appendChild(name); title.appendChild(owned);
       var snk = E.snackDef(def.id);
       var desc = el('div', 'row-desc', def.id === 'cola'
-        ? 'Clicking the benzene grants Sugar Rush: +1% bps for 30s (does not stack). One-time purchase.'
+        ? 'Clicking the benzene keeps Sugar Rush going: +1% bps for 30s after your last click. One-time purchase.'
         : snk ? snackDesc(snk) : '+' + fmt(def.bps) + ' bps each');
       var quote = el('div', 'row-quote', '“' + esc(def.quote) + '”');
       var meta = el('div', 'row-meta');
@@ -202,8 +202,9 @@
   }
 
   function snackDesc(sn) {
-    return 'Each click keeps it going: ' + (sn.effect === 'bps' ? '+' + Math.round(sn.value * 100) + '% bps' : sn.effect === 'bpc' ? '+' + Math.round(sn.value * 100) + '% benzene per click' : 'golden benzene ' + Math.round(sn.value * 100) + '% more often') +
-      ' for ' + sn.sec + 's. One-time purchase, reset on prestige.';
+    if (!sn.sec) return (sn.effect === 'bpc' ? '+' + Math.round(sn.value * 100) + '% benzene per click' : '+' + Math.round(sn.value * 100) + '% bps') + ', always on. One-time purchase.';
+    return 'Clicking the benzene keeps it going: ' + (sn.effect === 'bps' ? '+' + Math.round(sn.value * 100) + '% bps' : 'golden benzene ' + Math.round(sn.value * 100) + '% more often') +
+      ' for ' + sn.sec + 's after your last click. One-time purchase.';
   }
   function buildDaniel() {
     var list = $('danielList');
@@ -346,7 +347,6 @@
       bump(r.buy); flash(r.row);
       var rect = r.buy.getBoundingClientRect();
       if (id !== 'cola' && E.starsOf(n) > E.starsOf(before)) {
-        floatText(r.def.name + ' ★ ' + E.starsOf(n) + '!', rect.left + rect.width / 2, rect.top - 18, 'gold');
         toast(r.def.name + ': star ' + E.starsOf(n), 'Its scene grows a step and the building makes ×' + C.starMult + ' more.', 'gold');
       } else if (id !== 'cola' && Math.floor(n / C.milestoneEvery) > Math.floor(before / C.milestoneEvery)) {
         floatText(r.def.name + ' ×' + C.milestoneMult + '!', rect.left + rect.width / 2, rect.top, 'gold');
@@ -462,7 +462,7 @@
         toast('Sextet: ' + sd.name + '!', sd.name + ' gives ×' + fmt(r.mult, { small: 1 }) + ' for ' + r.sec + 's (+10% per copy you own)', 'gold');
         floatText('Sextet!', cx, cy, 'gold');
       } else if (r.type === 4) {
-        toast('Kekulé flip!', 'Your next lab order that gives a shard gives two.', 'gold');
+        toast('Kekulé flip!', 'Your next ring shard counts double (from a lab order or a spectrum puzzle).', 'gold');
         floatText('Kekulé flip!', cx, cy, 'gold');
       } else if (r.type === 5) {
         toast('Ring storm!', 'Tap the small golden rings. Each one gives ' + C.goldenRare.stormBpsSec + 's of bps.', 'gold');
@@ -519,12 +519,12 @@
   function showHelp() {
     modal('How to play', '<ul class="help-list">' +
       '<li><b>Click the benzene</b> to make benzene, then buy items in the <b>Store</b> that make it for you. Every 10 copies of an item multiply its output by ' + C.milestoneMult + '. Clicking right on a double bond is a <b>resonance hit</b> for +10%.</li>' +
-      '<li><b>Golden benzene</b> sometimes appears. Grab it (or press G) for a click frenzy or a +200% surge.</li>' +
+      '<li><b>Golden benzene</b> sometimes appears. Grab it (or press G). Most of the time it gives a <b>click frenzy</b> (part of your bps added to every click) or a <b>+200% bps surge</b>. Now and then it is rarer: a <b>Sextet</b> (one building ×(1 + 0.1 per copy) for ' + C.goldenRare.sextetSec + 's), a <b>Kekulé flip</b> (your next ring shard counts double) or a <b>Ring storm</b> (tap ' + C.goldenRare.stormRings + ' small rings, ' + C.goldenRare.stormBpsSec + 's of bps each).</li>' +
       '<li><b>Building upgrades</b> appear above the Store at 1, 5, 25, 50 and 100 copies (×' + C.upgrades.mult + ' each, reset on prestige). Each row shows how fast the next copy <b>pays back</b> its price; <b>Smart buy</b> (or B) keeps buying the fastest payback.</li>' +
       '<li>Each building fills its own <b>scene</b> as you buy. At 25, 50, 100, 150 and 200 copies it earns a <b>star</b> and the scene grows a step.</li>' +
       '<li><b>Lab orders</b> pop up under the benzene now and then. Finish one in time for a rush or a ring shard (three shards make a ring).</li>' +
       '<li><b>Prestige</b> once you have made ' + fmt(C.prestigeBase) + ' benzene in a run. You restart, but earn ' + ic('eye') + ' <b>eyes</b> for the <b>Daniel store</b> and one ' + ic('ring') + ' <b>ring</b> for the <b>Lab</b>. Going past the goal pays an extra eye for every ×' + C.prestigeGrowth + ', and each prestige adds +' + Math.round(C.prestigeAscBps * 100) + '% bps until you ascend.</li>' +
-      '<li>In the <b>Lab</b>, fuse rings onto your molecule. Bigger molecules multiply bps by ' + '(C/6)²' + ' and each one on your route adds a perk. Six fusions make <b>coronene</b>.</li>' +
+      '<li>In the <b>Lab</b>, fuse rings onto your molecule. Bigger molecules multiply bps by (C/6)² for C carbons, up to ×16 at coronene (C = 24); past coronene each carbon adds less, 16 × C/24, so circumcoronene (C = 54) gives ×36. Clar sextets add their own bonus on top, and each molecule on your route adds a perk. Six fusions make <b>coronene</b>.</li>' +
       '<li><b>Ascend</b> after 25 prestiges for ' + ic('bamboo') + ' <b>bamboo</b>. Ascend with coronene to also get ' + ic('crystal') + ' <b>crystals</b> for the Lattice.</li>' +
       '<li>After your first ascend, <b>Exams</b> open: runs with one rule changed that unlock robots and permanent rewards.</li>' +
       '<li>Own a <b>torch</b> and your machines may rebel at ' + fmt(C.takeover.threshold) + ' benzene. Destroy them fast to get back up to 125%.</li>' +
@@ -763,8 +763,10 @@
     card.hidden = !o.kind;
     if (!o.kind) return;
     var left = Math.max(0, Math.ceil(o.until - S.time));
-    setText($('orderTime'), '0:' + (left < 10 ? '0' : '') + left);
-    setText($('orderTitle'), o.from + ' ' + ORDER_TITLE[o.kind]);
+    setText($('orderTime'), Math.floor(left / 60) + ':' + (left % 60 < 10 ? '0' : '') + (left % 60));
+    var ot = ORDER_TITLE[o.kind];
+    if (/^The /.test(o.from)) ot = ot.replace(/^(need|want|say)s\b/, '$1'); // "The red pandas want", not "wants"
+    setText($('orderTitle'), o.from + ' ' + ot);
     setHTML($('orderText'), orderText(o));
     $('orderBar').style.width = Math.round(E.orderProgress(S) * 100) + '%';
     toggleClass(card, 'rush', o.reward === 'rush');
@@ -927,7 +929,7 @@
     if (D.gold1) out.push('<span class="buff buff-gold">' + ic('bolt') + ' Click frenzy +' + fmt(S.buffs.gold1Share * 100) + '% bps/click <b>' + Math.ceil(S.buffs.gold1 - t) + 's</b></span>');
     if (D.gold2) out.push('<span class="buff buff-gold">' + ic('spark') + ' Surge +200% bps <b>' + Math.ceil(S.buffs.gold2 - t) + 's</b></span>');
     if (D.sextet) out.push('<span class="buff buff-gold">' + ic('spark') + ' Sextet: ' + esc(E.itemDef(D.sextetId).name) + ' <b>' + Math.ceil(S.buffs.sextet - t) + 's</b></span>');
-    C.snacks.forEach(function (sn) { if (D.snackOn && D.snackOn[sn.id]) out.push('<span class="buff buff-sugar">' + ic(ITEM_IC[sn.id]) + ' ' + esc(sn.name) + ' <b>' + Math.ceil(S.buffs[sn.id] - t) + 's</b></span>'); });
+    C.snacks.forEach(function (sn) { if (sn.sec && D.snackOn && D.snackOn[sn.id]) out.push('<span class="buff buff-sugar">' + ic(ITEM_IC[sn.id]) + ' ' + esc(sn.name) + ' <b>' + Math.ceil(S.buffs[sn.id] - t) + 's</b></span>'); });
     if (D.diOn) out.push('<span class="buff buff-rx">' + ic('flask') + ' ' + esc(S.di.name) + ' +' + Math.round(S.di.v * 100) + '% <b>' + BZ.fmtTime(Math.ceil(S.di.until - t)) + '</b></span>');
     if (D.antiOn) out.push('<span class="buff buff-bad">' + ic('warn') + ' Antiaromatic fumes −' + Math.round(C.huckel.antiCut * 100) + '% bps <b>' + Math.ceil(S.buffs.anti - t) + 's</b></span>');
     if (S.mod) { var md = E.modDef(S.mod); out.push('<span class="buff buff-rule">' + ic('exam') + ' Rule: ' + esc(md.name) + ' <b>+' + md.bamboo + ' bamboo</b></span>'); }
@@ -967,7 +969,7 @@
     if (to.active) {
       setText($('toStolen'), fmt(to.stolen));
       setText($('toPct'), Math.round(E.takeoverReturn(S) * 100) + '%');
-      setText($('toStolen'), fmt(to.stolen) + (to.cut ? ' (sparks cut the steal to ' + Math.round(E.stealShare(S) * 100) + '%)' : ' · tap the red sparks to slow them'));
+      setText($('toHint'), to.cut ? 'Sparks have cut the theft to ' + Math.round(E.stealShare(S) * 100) + '% of your bps.' : 'Tap sparks to slow the theft.');
     }
   }
 
@@ -1483,10 +1485,11 @@
   /* ---- [v4] heated reactions: hold to heat, keep the needle in the green window ---- */
   function heatGame(id) {
     var rx = E.rxDef(id), win = E.heatWindow(S), dur = C.heat.sec;
-    modal('Heat the ' + rx.name.toLowerCase(), '<p>Hold the button to heat, let go to cool. Keep the needle in the green band for ' + dur + ' seconds: the longer it stays there, the better your yield. Or just run it for a random yield.</p>' +
-      '<div class="heat"><div class="heat-band" style="left:' + (win[0] * 100) + '%;width:' + ((win[1] - win[0]) * 100) + '%"></div><div class="heat-needle" id="heatNeedle"></div></div>' +
+    modal('Heat the ' + rx.name.toLowerCase(), '<p>For ' + (dur === 6 ? 'six' : dur) + ' seconds, keep the needle in the marked zone as much as you can. Hold the button to heat, let go to cool. The share of time in the zone sets your yield. Or just run it for a random yield.</p>' +
+      '<div class="heat-wrap"><div class="heat-target" style="left:' + (win[0] * 100) + '%;width:' + ((win[1] - win[0]) * 100) + '%">Target</div>' +
+      '<div class="heat"><div class="heat-band" style="left:' + (win[0] * 100) + '%;width:' + ((win[1] - win[0]) * 100) + '%"></div><div class="heat-needle" id="heatNeedle"></div></div></div>' +
       '<div class="heat-info" id="heatInfo">Press and hold to start</div><button type="button" class="btn btn-primary heat-btn" id="heatBtn">Hold to heat</button>',
-      [{ label: 'Just run it', fn: function () { if (E.startReaction(S, id)) { sfx('buy'); afterPurchase(); } } }]);
+      [{ label: 'Cancel' }, { label: 'Just run it', fn: function () { if (E.startReaction(S, id)) { sfx('buy'); afterPurchase(); } } }]);
     var T = 0.2, v = 0, inWin = 0, total = 0, hold = false, started = false, last = 0, done = false, btn = $('heatBtn');
     var down = function (e) { if (e) e.preventDefault(); hold = true; if (!started) { started = true; last = performance.now(); requestAnimationFrame(step); } };
     var up = function () { hold = false; };
@@ -1500,12 +1503,12 @@
       if (T <= 0 || T >= 1) v = 0;
       if (T >= win[0] && T <= win[1]) inWin += dt;
       $('heatNeedle').style.left = (T * 100) + '%';
-      setText($('heatInfo'), 'In the band ' + Math.round(inWin / Math.max(total, 1e-9) * 100) + '% · ' + Math.max(0, Math.ceil(dur - total)) + 's left');
+      setText($('heatInfo'), 'In the zone ' + Math.round(inWin / Math.max(total, 1e-9) * 100) + '% · ' + Math.max(0, Math.ceil(dur - total)) + 's left');
       if (total >= dur) {
         done = true;
         var frac = inWin / dur, y = E.heatYield(S, frac);
         closeModal();
-        if (E.startReaction(S, id, null, frac)) { toast(rx.name + ' heated', Math.round(frac * 100) + '% of the time in the band: yield ' + Math.round(y * 100) + '%.', frac > 0.7 ? 'gold' : ''); sfx('buy'); afterPurchase(); }
+        if (E.startReaction(S, id, null, frac)) { toast(rx.name + ' heated', Math.round(frac * 100) + '% of the time in the zone: yield ' + Math.round(y * 100) + '%.', frac > 0.7 ? 'gold' : ''); sfx('buy'); afterPurchase(); }
         return;
       }
       requestAnimationFrame(step);
@@ -2005,7 +2008,13 @@
   }
 
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
-    window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+    window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(function () {}); });
+    // [v4] when a new version takes over, reload once so the new code runs now and not on the next visit
+    var hadSW = !!navigator.serviceWorker.controller, swReloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (!hadSW || swReloaded) return;
+      swReloaded = true; try { if (S) save(); } catch (e) {} location.reload();
+    });
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
