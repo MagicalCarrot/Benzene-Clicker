@@ -644,6 +644,7 @@ C.mols.forEach(function (m) {
   ok(solo.length > 0 && solo.length < 12, 'some outer spots fuse alone, some need a partner (' + solo.join(',') + ')');
   var pv = E.fusePreview(s, [solo[0]]); ok(pv.ok && pv.cost === C.circum.ringCost, 'outer hex costs ' + C.circum.ringCost + ' ring');
   var m1 = E.fuse(s, [solo[0]]); ok(m1 && m1.outer && m1.C > 24 && m1.C % 2 === 0, 'fused an outer ring: ' + (m1 && m1.name));
+  ok(s.fusion.route.every(function (id) { return E.molById(id); }), 'route keeps only molecules with perks');
   // every 19-slot fill is circumcoronene
   var full = []; for (var i = 0; i < 19; i++) full.push(i);
   var mc = E.molOf(full); ok(mc && mc.id === 'circumcoronene' && mc.C === 54 && mc.H === 18, 'circumcoronene is C54H18');

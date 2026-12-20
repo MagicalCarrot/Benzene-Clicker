@@ -656,7 +656,7 @@
     s.rings -= pv.cost;
     s.fusion.slots = s.fusion.slots.concat(pv.adds);
     s.fusion.steps.push(pv.adds.slice());
-    if (s.fusion.route.indexOf(pv.mol.id) < 0) s.fusion.route.push(pv.mol.id);
+    if (!pv.mol.outer && s.fusion.route.indexOf(pv.mol.id) < 0) s.fusion.route.push(pv.mol.id); // outer molecules have no perk of their own
     if (pv.mol.id === 'bep' && s.fusion.bepAt < 0) s.fusion.bepAt = s.prestigeAsc;
     return pv.mol;
   }
