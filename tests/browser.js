@@ -32,6 +32,10 @@ const SIZES = [
     await shot(page, size.name + '-1-help');
     const geo = await page.evaluate(() => { const r = s => { const b = document.querySelector(s).getBoundingClientRect(); return [Math.round(b.top), Math.round(b.bottom)]; }; return { card: r('.modal-card'), body: r('#modalBody'), actions: r('#modalActions'), vh: innerHeight }; });
     console.log(size.name + ' help dialog (top, bottom): ' + JSON.stringify(geo));
+    const wideEls = await page.evaluate(() => { const W = document.documentElement.clientWidth, lim = %d; const out = [];
+      document.querySelectorAll('body *').forEach(e => { const r = e.getBoundingClientRect(); if (r.width && r.right > lim + 1) out.push((e.id ? '#' + e.id : e.tagName.toLowerCase() + '.' + String(e.className && e.className.baseVal != null ? e.className.baseVal : e.className).split(' ').join('.')) + ' right=' + Math.round(r.right)); });
+      return { innerWidth: innerWidth, clientWidth: W, els: out.slice(0, 12) }; });
+    console.log(size.name + ' wider than the screen: ' + JSON.stringify(wideEls));
     try { await page.click('#modalActions button', { timeout: 5000 }); }
     catch (e) { problems.push(size.name + ': the How to play button cannot be tapped (something covers it)'); await page.click('#modalActions button', { force: true }); }
     // play a bit through the debug hooks so the store has buildings, upgrades and scenes
