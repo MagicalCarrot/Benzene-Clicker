@@ -80,10 +80,10 @@
       { from: 'refinery', to: 'cracking', why: 'the refinery feeds the crackers' }
     ],
     synergyPer10: 0.01,
-    // more one-time snacks next to Cola: a click refreshes each one you own (reset on prestige)
+    // more one-time snacks next to Cola: a click refreshes each timed one you own (sec 0 = always on)
     snacks: [
       { id: 'tea', name: 'Lemon tea', cost: 1e6, effect: 'bps', value: 0.03, sec: 30, quote: 'Sweet enough to taste in the fume hood' },
-      { id: 'noodle', name: 'Instant noodles', cost: 1e9, effect: 'bpc', value: 0.25, sec: 30, quote: 'Three minutes, one beaker of hot water' },
+      { id: 'noodle', name: 'Instant noodles', cost: 1e9, effect: 'bpc', value: 0.25, sec: 0, quote: 'Three minutes, one beaker of hot water' },
       { id: 'bun', name: 'Pineapple bun', cost: 1e12, effect: 'gold', value: 0.10, sec: 30, quote: 'No pineapple inside, as usual' }
     ],
     // Hückel bench: build one ring, CnHn with charge q, so it has n - q π electrons
@@ -122,7 +122,7 @@
     mods: [
       { id: 'inflation', name: 'Inflation', rule: 'Each building copy costs 14% more instead of 12%.', bamboo: 2 },
       { id: 'quiet', name: 'Quiet lab', rule: 'Clicks give a quarter as much.', bamboo: 1 },
-      { id: 'closed', name: 'Closed book', rule: 'Daniel upgrades are half as strong.', bamboo: 3 },
+      { id: 'closed', name: 'Closed book', rule: 'Daniel\'s building boosts (the ×(1+k²) tiers) are half as strong.', bamboo: 3 },
       { id: 'practical', name: 'Practical', rule: 'No golden benzene.', bamboo: 1 },
       { id: 'machines', name: 'Machines everywhere', rule: 'A takeover every 5 minutes, torch or not.', bamboo: 2 },
       { id: 'thin', name: 'Thin ring', rule: 'The fusion bonus is C/6 instead of (C/6)².', bamboo: 3 }
@@ -147,15 +147,15 @@
     /* ---------- Daniel store (false perm, bought with eyes, reset on ascend) ---------- */
     daniel: [
       { id: 'keyboard', name: 'Keyboard',           icon: '⌨️', cost: 1, max: 100, boosts: 'cursor',
-        desc: '+100% Cursor output per tier (tier k gives ×(1+k²)). Cursor Buffer: every 10 Cursors add 0.5% of bps to each click.', quote: 'RGB!!' },
+        desc: 'Cursor output ×(1+k²) at tier k: ×2, ×5, ×10, ×17, ×26. Cursor Buffer: every 10 Cursors add 0.5% of bps to each click.', quote: 'RGB!!' },
       { id: 'coat',     name: 'School Coat',        icon: '🧥', cost: 1, max: 100, boosts: 'tshirt',
-        desc: '+100% T-shirt output per tier (tier k gives ×(1+k²)). Ugly T-Shirt challenge: each T-shirt cuts the most expensive item\'s price by 0.1% (max 5%).', quote: 'Coldsy days' },
+        desc: 'T-shirt output ×(1+k²) at tier k: ×2, ×5, ×10, ×17, ×26. Ugly T-Shirt challenge: each T-shirt cuts the most expensive item\'s price by 0.1% (max 5%).', quote: 'Coldsy days' },
       { id: 'laptop',   name: 'Laptop',             icon: '💻', cost: 1, max: 100, boosts: 'ipad',
-        desc: '+100% iPad output per tier (tier k gives ×(1+k²)). CPU heating: each iPad adds +0.06% bps.', quote: 'A straightforward upgrade for ipad unless you are playing rhythm games' },
+        desc: 'iPad output ×(1+k²) at tier k: ×2, ×5, ×10, ×17, ×26. CPU heating: each iPad adds +0.06% bps.', quote: 'A straightforward upgrade for ipad unless you are playing rhythm games' },
       { id: 'dsrole',   name: 'DS role',            icon: '📐', cost: 1, max: 100, boosts: 'dirole',
-        desc: '+100% DI role output per tier (tier k gives ×(1+k²)).', quote: 'Haunt you every day until you do maths' },
+        desc: 'DI role output ×(1+k²) at tier k: ×2, ×5, ×10, ×17, ×26.', quote: 'Haunt you every day until you do maths' },
       { id: 'miner4d',  name: '4D Miner',           icon: '🧊', cost: 1, max: 100, boosts: 'minecraft',
-        desc: '+100% Minecraft output per tier (tier k gives ×(1+k²)).', quote: 'Dizzyland' },
+        desc: 'Minecraft output ×(1+k²) at tier k: ×2, ×5, ×10, ×17, ×26.', quote: 'Dizzyland' },
       { id: 'machine',  name: 'Benzene Machine', icon: '⚙️', cost: 5, max: 40,
         desc: '+0.1 golden benzene per minute per tier.', quote: 'Is macro/micro time' },
       { id: 'mock',     name: 'Mock Paper',         icon: '📝', cost: 5, max: 13,
@@ -163,20 +163,20 @@
       { id: 'robot',    name: 'Robot',              icon: '🤖', cost: 1, max: 100,
         desc: '+5% bps per tier.', quote: 'WRO letssssss goooooo' },
       { id: 'chemlab',  name: 'Chem Lab',           icon: '⚗️', cost: 2, max: 100, boosts: 'formula',
-        desc: '+100% Benzene Formula output per tier (tier k gives ×(1+k²)).', quote: 'Breaking Benzene' },
+        desc: 'Benzene Formula output ×(1+k²) at tier k: ×2, ×5, ×10, ×17, ×26.', quote: 'Breaking Benzene' },
       // [v3.2] boosters for the four v3 buildings
       { id: 'goggles',   name: 'Safety Goggles',   cost: 2, max: 100, boosts: 'hood',
-        desc: '+100% Fume Hood output per tier (tier k gives ×(1+k²)).', quote: 'He wears them to bed now' },
+        desc: 'Fume Hood output ×(1+k²) at tier k: ×2, ×5, ×10, ×17, ×26.', quote: 'He wears them to bed now' },
       { id: 'condenser', name: 'Reflux Condenser', cost: 3, max: 100, boosts: 'column',
-        desc: '+100% Distillation Column output per tier (tier k gives ×(1+k²)).', quote: 'What goes up must come down' },
+        desc: 'Distillation Column output ×(1+k²) at tier k: ×2, ×5, ×10, ×17, ×26.', quote: 'What goes up must come down' },
       { id: 'zeolite',   name: 'Zeolite',          cost: 3, max: 100, boosts: 'cracking',
-        desc: '+100% Cracking Plant output per tier (tier k gives ×(1+k²)).', quote: 'A rock with holes, apparently worth millions' },
+        desc: 'Cracking Plant output ×(1+k²) at tier k: ×2, ×5, ×10, ×17, ×26.', quote: 'A rock with holes, apparently worth millions' },
       { id: 'pipeline',  name: 'Pipeline',         cost: 4, max: 100, boosts: 'refinery',
-        desc: '+100% Aromatics Refinery output per tier (tier k gives ×(1+k²)).', quote: 'Billy wants it to run past the canteen' },
+        desc: 'Aromatics Refinery output ×(1+k²) at tier k: ×2, ×5, ×10, ×17, ×26.', quote: 'Billy wants it to run past the canteen' },
       { id: 'eyepp',    name: 'Eye++',              icon: '👁️', cost: 50, max: 100,
         desc: '+1 extra eye per prestige per tier.', quote: 'Eye = Eye + 1' },
       { id: 'catalyst', name: 'Catalyst',           icon: '⚗', cost: 10, max: 5,
-        desc: 'Reaction bench: the lowest possible yield rises by 7 points per tier (60% → 95% at tier 5).', quote: 'Just add more AlCl3' }
+        desc: 'Reaction bench: the lowest possible yield rises by 7 points per tier (60% → 95% at tier 5), and the heating target zone widens.', quote: 'Just add more AlCl3' }
     ],
     // [v3.2] Tier k costs k times the listed price (tier 1 = price, tier 2 = 2× price, ...).
     // [DOC] "2x … effect". [CHOSEN] reading: tier k multiplies the item by 1 + k² (tier 1 = ×2,
@@ -254,7 +254,7 @@
       { id: 'pyrene',       name: 'Pyrene',             rings: [0, 1, 2, 3],    C: 16, H: 10, perk: 'Golden benzene has a 25% chance to come in pairs. +1 reaction slot.' },
       { id: 'triphenylene', name: 'Triphenylene',       rings: [0, 1, 3, 5],    C: 18, H: 12, perk: 'Takeovers steal nothing up front and give back 10 points more.' },
       { id: 'perylene',     name: 'Perylene',           rings: [0, 1, 2, 4, 5], C: 20, H: 12, perk: 'Sugar Rush becomes +10% bps for 60 s.' },
-      { id: 'bep',          name: 'Benzo[e]pyrene',     rings: [0, 1, 2, 3, 5], C: 20, H: 12, perk: 'Prestige cost grows ×1.5 instead of ×1.6 for the rest of the ascension.' },
+      { id: 'bep',          name: 'Benzo[e]pyrene',     rings: [0, 1, 2, 3, 5], C: 20, H: 12, perk: 'Prestige goals grow ×1.5 instead of ×2.2 for the rest of the ascension.' },
       { id: 'bghip',        name: 'Benzo[ghi]perylene', rings: [0, 1, 2, 3, 4, 5], C: 22, H: 12, perk: '+2 eyes per prestige.' },
       { id: 'coronene',     name: 'Coronene',           rings: [0, 1, 2, 3, 4, 5, 6], C: 24, H: 12, perk: 'Your next ascend also gives coronene crystals.' }
     ],

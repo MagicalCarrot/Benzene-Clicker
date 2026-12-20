@@ -603,8 +603,12 @@ C.mols.forEach(function (m) {
     var far = function (x, y) { return Math.max.apply(null, pts.map(function (p) { return Math.hypot(p[0] - x, p[1] - y); })); };
     var tag = m.id + (lab ? ' (letters)' : ' (skeletal)');
     ok(Math.abs(box[0] + box[2] / 2 - cx) < 0.11 && Math.abs(box[1] + box[3] / 2 - cy) < 0.11, tag + ': spin pivot is the middle of the drawing');
-    var best = far(cx, cy), worse = [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7]].every(function (d) { return far(cx + d[0], cy + d[1]) >= best - 1e-6; });
-    ok(worse, tag + ': spin pivot keeps the molecule in the smallest circle');
+    if (mm.symStep === 360) { // no symmetry: the pivot is the centre of the central hexagon (the ring nearest the smallest circle's centre)
+      var mc = BZ.Art.minCircle(pts), cents = m.rings.map(function (k) { return BZ.Art.center(BZ.Art.slotHex(k), 40); });
+      var dist = cents.map(function (c) { return Math.hypot(c[0] - mc[0], c[1] - mc[1]); }), dmin = Math.min.apply(null, dist);
+      ok(cents.some(function (c) { return Math.hypot(c[0] - cx, c[1] - cy) < 1e-6; }), tag + ': pivot is a hexagon centre');
+      ok(Math.abs(Math.hypot(cents[0][0] - cx, cents[0][1] - cy) - 0) < 1e-6 || dist.some(function (d, i) { return d === dmin && Math.hypot(cents[i][0] - cx, cents[i][1] - cy) < 1e-6; }), tag + ': pivot is the central hexagon');
+    }
     if (mm.symStep < 360) { // a symmetric molecule turns about its symmetry centre, which is also the atom average
       var ax = 0, ay = 0, cs = Object.keys(g.pos).map(function (k) { return g.pos[k]; });
       cs.forEach(function (p) { ax += p[0] / cs.length; ay += p[1] / cs.length; });
@@ -678,6 +682,24 @@ C.mols.forEach(function (m) {
   s.nmrNext = 0; E.nmrNew(s, function () { return 0; }); out = E.nmrAnswer(s, 2);
   ok(!out.right && s.nmrSolved === 1 && s.nmrNext === s.time + C.nmr.wrongCooldown, 'wrong answer: shorter cooldown, no shard');
   s.nmrNext = 0; s.buffs.flip = 1; E.nmrNew(s, function () { return 0; }); sh = s.shards; E.nmrAnswer(s, 0); ok(s.shards === (sh + 2) % C.orders.shardsPerRing || s.rings > 0, 'Kekulé flip doubles the shard');
+})();
+// [v4 review] resonance hits inside an exam don't leak into the paused normal-run order
+(function () {
+  var s = fresh(); s.ascends = 1; s.time = 1000; s.order = { kind: 'hits', base: s.resHits, target: 40, until: 1060, reward: 'rush', from: 'Billy' };
+  var pid = C.papers[1].id; ok(E.startPaper(s, pid), 'paper starts');
+  s.resHits += 3; s.goldenClicks += 2; s.time += 30; E.abandonPaper(s);
+  ok(s.order.kind === 'hits' && E.orderProgress(s) === 0 && s.order.until === 1090, 'order progress stays 0 after hits in the paper, timer paused');
+  s.order = { kind: 'golden', base: s.goldenClicks, target: 2, until: s.time + 60, reward: 'shard', from: 'Daniel' };
+  E.startPaper(s, pid); s.goldenClicks += 2; E.abandonPaper(s); ok(E.orderProgress(s) === 0, 'golden clicks in the paper do not count');
+})();
+// perk text quotes the real numbers
+ok(E.molById('bep').perk.indexOf('×' + C.prestigeGrowth) >= 0 && E.molById('bep').perk.indexOf('×' + C.perks.bepGrowth) >= 0, 'benzo[e]pyrene perk text matches the prestige growth');
+ok(E.molById('naphthalene').perk.indexOf(C.perks.naphLife + ' s instead of ' + C.golden.lifeSec) >= 0, 'naphthalene perk text matches');
+// snacks: noodles are always on, the others last 30 s after your last click
+(function () {
+  var s = fresh(); s.snacks.noodle = 1; var d = E.derive(s);
+  ok(d.snackOn.noodle, 'noodles work without a click');
+  s.snacks.tea = 1; ok(!E.derive(s).snackOn.tea, 'tea needs a click'); E.click(s); ok(E.derive(s).snackOn.tea, 'a click starts tea');
 })();
 // heated reactions + the chapter XII choice
 (function () {

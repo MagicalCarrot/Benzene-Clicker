@@ -270,7 +270,7 @@
     if (gold2) buffAdd += C.golden.bpsBoost;
     var orderRush = s.buffs.order > t;
     if (orderRush) buffAdd += C.orders.rushMult - 1;
-    var snackOn = {}; C.snacks.forEach(function (sn) { snackOn[sn.id] = (s.snacks[sn.id] || 0) >= 1 && s.buffs[sn.id] > t; });
+    var snackOn = {}; C.snacks.forEach(function (sn) { snackOn[sn.id] = (s.snacks[sn.id] || 0) >= 1 && (!sn.sec || s.buffs[sn.id] > t); });
     if (snackOn.tea) buffAdd += snackDef('tea').value;
     var diOn = s.di.until > t && s.di.v > 0;
     if (diOn) buffAdd += s.di.v;
@@ -486,7 +486,7 @@
     var sm = streakStep(s, !!(opt && opt.resonance), opt && opt.t);
     var gain = Math.min(MAXN, d.bpc * (opt && opt.resonance ? 1.1 : 1) * sm);
     addBenzene(s, gain);
-    C.snacks.forEach(function (sn) { if ((s.snacks[sn.id] || 0) >= 1) s.buffs[sn.id] = s.time + sn.sec; });
+    C.snacks.forEach(function (sn) { if (sn.sec && (s.snacks[sn.id] || 0) >= 1) s.buffs[sn.id] = s.time + sn.sec; });
     s.clicks++; s.clickEarned = Math.min(MAXN, s.clickEarned + gain);
     if (opt && opt.resonance) s.resHits++;
     if (s.cola >= 1) s.buffs.sugar = s.time + (hasPerk(s, 'perylene') ? C.perks.perySec : C.cola.buffSeconds);
@@ -761,6 +761,7 @@
     resetRun(s);
     s.bench = { slots: [], active: {} };        // the bench is put aside too: a paper starts with no reaction boosts
     if (id === 'p1') s.benzene = Math.max(s.benzene, itemCost(s, 'cursor', 1)); // no clicks: enough for one Cursor
+    saved.counts = { resHits: s.resHits, goldenClicks: s.goldenClicks, benchRuns: s.benchRuns }; // [v4] lifetime counters the paused order reads
     s.paper = { id: id, start: s.time, target: target, saved: saved };
     return true;
   }
@@ -775,6 +776,9 @@
       if (s.order.kind) s.order.until += away;
       s.orderNext += away;
     }
+    // [v4] hits, golden benzene and reactions made inside the paper don't count toward the paused order
+    var cnt = sv && sv.counts, ok2 = { hits: 'resHits', golden: 'goldenClicks', bench: 'benchRuns' }[s.order.kind];
+    if (cnt && ok2 && ok2 in cnt) s.order.base += s[ok2] - cnt[ok2];
     s.paper = { id: '', start: 0, target: 0, saved: null };
   }
   function abandonPaper(s) { if (!s.paper.id) return false; endPaper(s); return true; }

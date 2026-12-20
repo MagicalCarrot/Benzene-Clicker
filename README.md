@@ -172,3 +172,11 @@ Balance (bot that clicks 5/s and buys best value, no fusion or pandas): prestige
 - **Lab wall:** 12 pieces of glassware, posters and plants appear above the Store as long-term goals are met.
 - **Chapters X to XII,** with a one-time choice in chapter XII (Notes tab) that picks its last page.
 - **Phone:** the tabs sit on the bottom edge; settings for vibration on golden benzene and stars (Android) and a colour-safe palette (blue/orange in place of green/red).
+
+## Changelog: v4.3 (review fixes from SKY and Dots)
+- **Spin:** molecules with no rotation symmetry turn about the centre of their central hexagon. The offline cache now loads the network copy first and reloads once when a new version takes over, so an update shows on the next visit instead of the one after.
+- **Snacks:** instant noodles are a plain +25% per click, always on (a click-triggered click buff was pointless). The other snacks say they last 30 s after your last click; "reset on prestige" is gone.
+- **Exams:** resonance hits, golden benzene and reactions made inside a paper no longer count toward the paused normal-run lab order.
+- **Copy:** Help explains the fusion bonus past coronene ($16 \cdot C/24$, so circumcoronene ×36) and lists every golden benzene outcome; Daniel tiers show ×(1+k²); benzo[e]pyrene's perk quotes the real ×2.2; "The red pandas want"; order timers read 1:00; the takeover line reads "Stolen so far: X. Tap sparks to slow the theft."
+- **Heat bar:** new instructions, a Target label and hatched zone that don't rely on colour, and a Cancel button.
+- **Stars:** the floating star text is gone (the gold outline and the toast stay).
