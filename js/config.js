@@ -69,6 +69,51 @@
     goldenRare: { sextetAt: 0.80, flipAt: 0.90, stormAt: 0.95, sextetSec: 15, sextetPer: 0.1, stormRings: 20, stormSec: 8, stormBpsSec: 3 },
     // [v4] extra lab order kinds
     ordersExtraChance: 0.35, noBuySec: 40,
+    /* ================= v4 Batch 2 ================= */
+    clarBps: 0.08,                 // +8% bps per Clar sextet of your current molecule beyond the first (benzene has 1)
+    // pair bonuses: every 10 copies of `from` add +1% to `to`
+    synergies: [
+      { from: 'ipad', to: 'cursor', why: 'iPads need styluses' }, { from: 'cursor', to: 'tshirt', why: 'clicking is sweaty work' },
+      { from: 'minecraft', to: 'ipad', why: 'Minecraft runs on iPads' }, { from: 'dirole', to: 'minecraft', why: 'redstone is maths' },
+      { from: 'formula', to: 'dirole', why: 'chemistry needs maths' }, { from: 'hood', to: 'formula', why: 'formulas need a safe place' },
+      { from: 'column', to: 'hood', why: 'columns vent into hoods' }, { from: 'cracking', to: 'column', why: 'cracked feed needs separating' },
+      { from: 'refinery', to: 'cracking', why: 'the refinery feeds the crackers' }
+    ],
+    synergyPer10: 0.01,
+    // more one-time snacks next to Cola: a click refreshes each one you own (reset on prestige)
+    snacks: [
+      { id: 'tea', name: 'Lemon tea', cost: 1e6, effect: 'bps', value: 0.03, sec: 30, quote: 'Sweet enough to taste in the fume hood' },
+      { id: 'noodle', name: 'Instant noodles', cost: 1e9, effect: 'bpc', value: 0.25, sec: 30, quote: 'Three minutes, one beaker of hot water' },
+      { id: 'bun', name: 'Pineapple bun', cost: 1e12, effect: 'gold', value: 0.10, sec: 30, quote: 'No pineapple inside, as usual' }
+    ],
+    // Hückel bench: build one ring, CnHn with charge q, so it has n - q π electrons
+    huckel: { sizes: [3, 4, 5, 6, 7, 8, 10, 14, 18], charges: [-2, -1, 0, 1, 2], foundBps: 0.01, antiSec: 60, antiCut: 0.2, cooldown: 15 },
+    // directing groups: second substitution on a product you already have
+    disub: { bases: ['toluene', 'nitro', 'chloro', 'sulfonic'], reagents: ['nitration', 'chlorination'],
+      dir: { toluene: 'op', chloro: 'op', nitro: 'm', sulfonic: 'm' }, major: 0.30, minor: 0.05 },
+    // long syntheses: real time, one at a time, permanent reward
+    synth: [
+      { id: 'aspirin', name: 'Aspirin', hours: 1, reward: '+5% benzene per click', from: 'phenol, from benzene by the cumene process' },
+      { id: 'ferrocene', name: 'Ferrocene', hours: 2, reward: '+3% bps', from: 'two cyclopentadienyl rings around an iron atom' },
+      { id: 'nylon', name: 'Nylon-6,6', hours: 4, reward: 'Golden benzene 5% more often', from: 'adipic acid, from cyclohexane, from benzene' },
+      { id: 'kevlar', name: 'Kevlar', hours: 6, reward: 'Takeovers steal 10% less', from: 'terephthalic acid, from p-xylene' },
+      { id: 'graphene', name: 'Graphene', hours: 8, reward: '+5% bps', from: 'endless fused benzene rings, one atom thick' }
+    ],
+    synthCostShare: 0.1, synthUnlockPrestiges: 3,
+    // chemist cards: +1% bps each
+    cards: [
+      { id: 'faraday', name: 'Michael Faraday', year: 1825, fact: 'Isolated benzene from the oily residue of illuminating gas and called it bicarburet of hydrogen.', how: 'Make 1 M benzene in total' },
+      { id: 'mitscherlich', name: 'Eilhard Mitscherlich', year: 1834, fact: 'Made benzene by heating benzoic acid with lime and named it Benzin.', how: 'Prestige once' },
+      { id: 'kekule', name: 'August Kekulé', year: 1865, fact: 'Proposed that benzene is a ring of six carbons with alternating single and double bonds.', how: 'Own a Benzene Formula' },
+      { id: 'lonsdale', name: 'Kathleen Lonsdale', year: 1929, fact: 'Her X-ray study of hexamethylbenzene showed the benzene ring is flat.', how: 'Fuse your first ring' },
+      { id: 'pauling', name: 'Linus Pauling', year: 1931, fact: 'Described benzene as a resonance hybrid of its two Kekulé structures.', how: 'Land 100 resonance hits' },
+      { id: 'huckel', name: 'Erich Hückel', year: 1931, fact: 'Showed that flat rings with 4n+2 π electrons are especially stable.', how: 'Find an aromatic ring on the Hückel bench' },
+      { id: 'clar', name: 'Erich Clar', year: 1972, fact: 'Explained fused rings with aromatic sextets in his book The Aromatic Sextet.', how: 'Hold a molecule with 3 Clar sextets' }
+    ],
+    cardBps: 0.01,
+    // resonance streak: resonance hits on a 0.5 s beat
+    streak: { beat: 0.5, window: 0.15, per: 0.05, max: 20 },
+    sparkCut: 0.1, sparkMax: 4,    // machine sabotage: each spark cuts the steal by 10 points, up to 4
     cola: {
       id: 'cola', name: 'Cola', icon: '🥤', cost: 6767,     // [DOC] one-time purchase [CHOSEN]
       buffBps: 0.01, buffSeconds: 30,                         // [DOC] Sugar Rush
@@ -123,7 +168,7 @@
 
     /* ---------- Prestige / ascend [DOC] ---------- */
     prestigeBase: 4e14,            // [v4] 400 T (was 10 T in v3.2): upgrades make runs faster, this keeps the bot's first run ~36 min and ascension ~115 min
-    prestigeGrowth: 1.8,           // [v3.2] was 1.6
+    prestigeGrowth: 2.2,           // [v4 batch 2] was 1.8: the chemistry bonuses made an engaged bot ascend in 67 min; 2.2 gives ~97 min (plain bot ~136)
     ascendReqMult: 6,              // [v3.2] each ascension makes every prestige goal 6x higher
     eyesPerPrestige: 5,
     ascendPrestiges: 25,

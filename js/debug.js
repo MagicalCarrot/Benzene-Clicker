@@ -148,6 +148,13 @@
       overflow: function () { var s = S(), R = E.prestigeReq(s); var add = R * Math.pow(C.prestigeGrowth, 3) - s.runEarned; if (add > 0) E.addBenzene(s, add); done('Run earnings at goal ×' + C.prestigeGrowth + '³: 3 overflow eyes.'); },
       wave: function () { var s = S(); s.numTier = 0; done('Number waves reset: the next refresh shows one.'); },
       sim: function () { runSim(); },
+      // [v4 batch 2]
+      synthNow: function () { var s = S(); if (!s.synth.id) { G.toast('Debug', 'Start a synthesis in the Lab first.', 'danger'); return; } s.synth.end = Date.now(); done('Synthesis finishes on the next tick.'); },
+      cardsAll: function () { var s = S(); C.cards.forEach(function (c) { s.cards[c.id] = true; }); done('All chemist cards.'); },
+      aroAll: function () { var s = S(); E.huckelAromatic().forEach(function (h) { s.huckel[h.key] = true; }); done('All aromatic rings found.'); },
+      streak20: function () { var s = S(); s.streak = 20; if (s.streakBest < 20) s.streakBest = 20; done('Streak set to 20 (clicks x2 until you miss).'); },
+      takeover: function () { var s = S(); s.takeover = { active: true, stolen: s.benzene * 0.1, start: s.time, last: s.time, cut: 0 }; s.benzene *= 0.9; done('Takeover started: sparks appear every 2.5 s.'); },
+      products: function () { var s = S(); ['toluene', 'nitro', 'chloro', 'sulfonic'].forEach(function (p) { s.bench.active[p] = { until: s.time + 600, y: 0.8 }; }); if (!s.prestigeTotal) s.prestigeTotal = 1; done('Four bench products active for 10 min.'); },
       backup: function () {
         try { localStorage.setItem(BACKUP, E.serialize(S())); G.toast('Debug', 'Backup saved in this browser.', ''); } catch (e) { G.toast('Debug', 'Could not save the backup.', 'danger'); }
         readout();
@@ -242,6 +249,10 @@
       '<button type="button" data-act="gSextet">Golden: Sextet</button><button type="button" data-act="gFlip">Golden: Kekulé flip</button>' +
       '<button type="button" data-act="gStorm">Golden: Ring storm</button><button type="button" data-act="overflow">3 overflow eyes</button>' +
       '<button type="button" data-act="wave">Reset number waves</button></div></section>' +
+      '<section><h4>v4 batch 2: chemistry</h4><div class="dbg-grid">' +
+      '<button type="button" data-act="products">Bench products now</button><button type="button" data-act="synthNow">Finish synthesis</button>' +
+      '<button type="button" data-act="cardsAll">All chemist cards</button><button type="button" data-act="aroAll">All aromatic rings</button>' +
+      '<button type="button" data-act="streak20">Streak 20</button><button type="button" data-act="takeover">Start takeover</button></div></section>' +
       '<section><h4>Balance lab</h4><p class="dbg-note">A bot plays one ascension from a fresh save: clicks, smart-buys, prestiges at once, fuses rings. Your save is not touched.</p>' +
       '<div class="dbg-line"><span>Clicks per second</span><input id="dbgCps" value="5" inputmode="numeric" style="max-width:60px"><button type="button" data-act="sim">Run</button></div>' +
       '<div id="dbgSim"></div></section>' +
@@ -272,7 +283,9 @@
         '<span>takeover at <b>' + fmt(C.takeover.threshold) + '</b></span>' +
         '<span>ascend keeps <b>' + E.keptOnAscend(s).total + '</b> buildings</span>' +
         '<span>upgrades <b>' + E.upgCount(s) + '</b> / ' + C.items.length * C.upgrades.need.length + '</span>' +
-        '<span>overflow eyes <b>' + E.overflowEyes(s) + '</b></span>';
+        '<span>overflow eyes <b>' + E.overflowEyes(s) + '</b></span>' +
+        '<span>Clar <b>' + E.clarCount(s) + '</b></span><span>cards <b>' + Object.keys(s.cards).length + '</b> / ' + C.cards.length + '</span>' +
+        '<span>aromatic <b>' + Object.keys(s.huckel).length + '</b></span><span>streak <b>' + s.streak + '</b></span>';
     }
 
     panel.addEventListener('click', function (e) {

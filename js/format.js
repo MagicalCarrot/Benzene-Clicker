@@ -5,6 +5,7 @@
 
   var SMALL = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx', 'Sp', 'Oc', 'No'];
   var UNITS = ['', 'U', 'D', 'T', 'Qa', 'Qi', 'Sx', 'Sp', 'O', 'N'];
+  var CJK = ['', '萬', '億', '兆', '京', '垓', '秭', '穰', '溝', '澗', '正', '載', '極'];
   var TENS = ['', 'Dc', 'Vg', 'Tg', 'Qag', 'Qig', 'Sxg', 'Spg', 'Ocg', 'Nog', 'Ce'];
 
   // Suffix for 10^(3k+3): k = 0 → K, 1 → M, … k is also the "-illion" index (M = 1).
@@ -37,6 +38,18 @@
       var m = x / Math.pow(10, e);
       if (m >= 9.995) { m /= 10; e += 1; }
       out = m.toFixed(2) + 'e' + e;
+    } else if (notation === 'eng') { // [v4] engineering: exponent a multiple of 3
+      var e3 = Math.floor(Math.log10(x) / 3) * 3, m3 = x / Math.pow(10, e3);
+      if (m3 >= 999.995) { m3 /= 1000; e3 += 3; }
+      out = (m3 < 10 ? m3.toFixed(2) : m3 < 100 ? m3.toFixed(1) : m3.toFixed(0)) + 'e' + e3;
+    } else if (notation === 'cjk') { // [v4] myriads: 萬 10^4, 億 10^8, 兆 10^12 ... 極 10^48, then scientific
+      var e4 = Math.floor(Math.log10(x) / 4), u = CJK[e4];
+      if (!u) { var e5 = Math.floor(Math.log10(x)); out = (x / Math.pow(10, e5)).toFixed(2) + 'e' + e5; }
+      else {
+        var m4 = x / Math.pow(10, e4 * 4);
+        if (m4 >= 9999.5 && CJK[e4 + 1]) { m4 /= 1e4; u = CJK[e4 + 1]; }
+        out = (m4 < 10 ? m4.toFixed(2) : m4 < 100 ? m4.toFixed(1) : m4.toFixed(0)) + u;
+      }
     } else {
       var k = Math.floor(Math.log10(x) / 3) - 1; // 1e3 → 0
       var sfx = suffix(k);

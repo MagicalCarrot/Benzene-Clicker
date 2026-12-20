@@ -117,6 +117,41 @@
     return (cache[ck] = { V: V, pos: pos, E: E, H: H, kekule: res, R: R });
   }
 
+  // [v4] Clar sextets: the most rings you can circle (no two sharing a carbon) so that the carbons left over
+  // still pair up into double bonds (a perfect matching). Returns { count, slots } for the best choice.
+  var clarCache = {};
+  function clar(slots) {
+    var ck = slots.slice().sort().join();
+    if (clarCache[ck]) return clarCache[ck];
+    var g = geometry(slots, 30), verts = Object.keys(g.V);
+    var ringV = slots.map(function (sl) { return hexVerts(slotHex(sl), 30).map(key); });
+    function matchable(free) {
+      var v = null; for (var i = 0; i < verts.length; i++) if (free[verts[i]]) { v = verts[i]; break; }
+      if (v === null) return true;
+      var nb = Object.keys(g.V[v]);
+      for (var j = 0; j < nb.length; j++) {
+        var w = nb[j]; if (!free[w]) continue;
+        free[v] = free[w] = false;
+        var ok = matchable(free);
+        free[v] = free[w] = true;
+        if (ok) return true;
+      }
+      return false;
+    }
+    var best = { count: 0, slots: [] }, n = slots.length;
+    for (var m = 1; m < (1 << n); m++) {
+      var pick = [], used = {}, clash = false;
+      for (var i = 0; i < n && !clash; i++) if (m & (1 << i)) {
+        pick.push(slots[i]);
+        ringV[i].forEach(function (v) { if (used[v]) clash = true; used[v] = true; });
+      }
+      if (clash || pick.length <= best.count) continue;
+      var free = {}; verts.forEach(function (v) { if (!used[v]) free[v] = true; });
+      if (matchable(free)) best = { count: pick.length, slots: pick };
+    }
+    return (clarCache[ck] = best);
+  }
+
   function f1(x) { return Math.round(x * 10) / 10; }
   function shrink(a, b, t) { return [[a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], [b[0] + (a[0] - b[0]) * t, b[1] + (a[1] - b[1]) * t]]; }
   function line(a, b, cls) { return '<line' + (cls ? ' class="' + cls + '"' : '') + ' x1="' + f1(a[0]) + '" y1="' + f1(a[1]) + '" x2="' + f1(b[0]) + '" y2="' + f1(b[1]) + '"/>'; }
@@ -194,5 +229,5 @@
     return out;
   }
 
-  BZ.Art = { icon: icon, molecule: molecule, geometry: geometry, boardCells: boardCells, slotHex: slotHex, hexVerts: hexVerts, center: center };
+  BZ.Art = { icon: icon, molecule: molecule, geometry: geometry, clar: clar, boardCells: boardCells, slotHex: slotHex, hexVerts: hexVerts, center: center };
 })(typeof window !== 'undefined' ? window : globalThis);

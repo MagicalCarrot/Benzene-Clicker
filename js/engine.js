@@ -19,8 +19,8 @@
       panda: { redPanda: 0, torch: 0, heated: 0, snack: 0, oreo: 0 },
       heatedOn: true,
       ach: {},
-      buffs: { sugar: 0, gold1: 0, gold1Share: 0, gold2: 0, order: 0, sextet: 0, sextetIdx: 0, flip: 0 },
-      takeover: { active: false, stolen: 0, start: 0, last: -1e12 },
+      buffs: { sugar: 0, gold1: 0, gold1Share: 0, gold2: 0, order: 0, sextet: 0, sextetIdx: 0, flip: 0, tea: 0, noodle: 0, bun: 0, anti: 0 },
+      takeover: { active: false, stolen: 0, start: 0, last: -1e12, cut: 0 },
       takeovers: 0,
       clicks: 0, clickEarned: 0, goldenClicks: 0, highestBps: 0,
       time: 0, runTime: 0,
@@ -42,8 +42,12 @@
       orderNext: C.orders.firstAt, ordersDone: 0, ordersMissed: 0, shards: 0, resHits: 0,
       // v4
       upg: {}, numTier: 0, smartBuys: 0, stormBest: 0,
+      // v4 batch 2
+      snacks: {}, huckel: {}, huckelNext: 0, huckelTries: 0, di: { name: '', until: 0, v: 0, major: false }, disubRuns: 0,
+      synth: { id: '', start: 0, end: 0 }, synthDone: {}, cards: {}, loadouts: [{}, {}], refundUsed: false,
+      streak: 0, streakBest: 0, streakT: -1e9, sparks: 0, ascTime: 0, rec: { fastPrestige: 0, fastAscend: 0, session: 0 },
       settings: { buyAmt: 1, notation: 'short', particles: true, sound: false, skeletal: false, spin: false, compact: false, theme: 'lab', orbit: false,
-        reduceMotion: !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches), confirmReset: true }
+        reduceMotion: !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches), confirmReset: true, autoLite: true }
     };
   }
 
@@ -143,6 +147,15 @@
     if (C.danielTierMode === 'pow') return 1 + Math.pow(tier, C.danielTierPow);
     return 1 + (C.danielTierMult - 1) * tier;
   }
+  function countTrue(m) { var n = 0; for (var k in m) if (m[k]) n++; return n; }
+  // [v4] synergy: every 10 copies of a partner building add +1% to this one
+  function synergyMult(s, id) {
+    var m = 1;
+    for (var i = 0; i < C.synergies.length; i++) { var sy = C.synergies[i]; if (sy.to === id) m *= 1 + C.synergyPer10 * Math.floor((s.items[sy.from] || 0) / 10); }
+    return m;
+  }
+  function clarCount(s) { return inPaper(s, 'p5') || !BZ.Art || !BZ.Art.clar ? 0 : BZ.Art.clar(s.fusion.slots).count; }
+  function snackDef(id) { for (var i = 0; i < C.snacks.length; i++) if (C.snacks[i].id === id) return C.snacks[i]; return null; }
   function upgMult(s, id) { var k = s.upg ? (s.upg[id] || 0) : 0; return k ? Math.pow(C.upgrades.mult, k) : 1; }
   function milestoneMult(n) { return Math.pow(C.milestoneMult, Math.floor(n / C.milestoneEvery)); }
   function starsOf(n) { var k = 0; for (var i = 0; i < C.stars.length; i++) if (n >= C.stars[i]) k++; return k; }
@@ -187,7 +200,10 @@
       var def = C.items[i], n = s.items[def.id] || 0;
       var tier = BOOSTER[def.id] ? dtier(s, BOOSTER[def.id]) : 0;
       var v = def.bps * n * milestoneMult(n) * Math.pow(C.starMult, starsOf(n)) * (tier ? tierMult(tier) * ph : 1) * upgMult(s, def.id);
-      itemBps[def.id] = v; base += v;
+      itemBps[def.id] = v;
+    }
+    for (var si = 0; si < C.items.length; si++) { // [v4] building synergies
+      var sid = C.items[si].id; itemBps[sid] *= synergyMult(s, sid); base += itemBps[sid];
     }
     if (p.redPanda >= 3) base += P.up2FlatBps * p.snack;
 
@@ -211,6 +227,10 @@
     var latticeMult = s.lattice.stacking ? Math.pow(C.stackingMult, s.crystalsTotal) : 1;
     var p7 = inPaper(s, 'p7');
     var ringMult = 1 + C.prestigeAscBps * s.prestigeAsc;   // [v4] +2% bps per prestige this ascension
+    // [v4 batch 2] Clar sextets, Hückel finds, chemist cards and finished syntheses (all permanent)
+    var clarN = clarCount(s), chemMult = (1 + C.clarBps * Math.max(0, clarN - 1)) * (1 + C.huckel.foundBps * countTrue(s.huckel)) * (1 + C.cardBps * countTrue(s.cards)) *
+      (s.synthDone.ferrocene ? 1.03 : 1) * (s.synthDone.graphene ? 1.05 : 1);
+    ringMult *= chemMult;
 
     var globalMult = danielMult * (1 + pandaBps) * torchMult * achMult * branchMult * fusionMult * storyMult * examMult * latticeMult * ringMult * (p7 ? C.p7Bps : 1);
     var permBps = base * danielMult * (1 + pandaBps) * torchMult * achMult * branchMult * fusionMult * storyMult * examMult * latticeMult * ringMult;
@@ -221,11 +241,16 @@
     if (gold2) buffAdd += C.golden.bpsBoost;
     var orderRush = s.buffs.order > t;
     if (orderRush) buffAdd += C.orders.rushMult - 1;
+    var snackOn = {}; C.snacks.forEach(function (sn) { snackOn[sn.id] = (s.snacks[sn.id] || 0) >= 1 && s.buffs[sn.id] > t; });
+    if (snackOn.tea) buffAdd += snackDef('tea').value;
+    var diOn = s.di.until > t && s.di.v > 0;
+    if (diOn) buffAdd += s.di.v;
     // [v4] Sextet golden benzene: one building gives x(1 + 0.1 n) while it lasts (counted as a boost, not in offline bps)
     var sextet = s.buffs.sextet > t, sextetDef = C.items[s.buffs.sextetIdx | 0];
     if (sextet && sextetDef && base > 0) buffAdd += C.goldenRare.sextetPer * (s.items[sextetDef.id] || 0) * itemBps[sextetDef.id] / base;
     var benchBps = (1 + productBoost(s, 'toluene')) * (1 + productBoost(s, 'aniline'));
-    var bps = Math.min(MAXN, permBps * (1 + buffAdd) * benchBps);
+    var antiOn = s.buffs.anti > t;
+    var bps = Math.min(MAXN, permBps * (1 + buffAdd) * benchBps * (antiOn ? 1 - C.huckel.antiCut : 1));
     if (!isFinite(bps)) bps = MAXN;
 
     var bpcMult = 1 + pb * P.ferocityBpc + p.snack * P.snackBpc + s.bamboo * P.passiveBpc;
@@ -234,11 +259,13 @@
     var buffer = 0;
     if (dtier(s, 'keyboard') >= 1) buffer = Math.floor((s.items.cursor || 0) / 10) * C.cursorBufferPer10 * bps;
     if (hasPerk(s, 'anthracene')) buffer += C.perks.anthClick * bps;
-    var bpcNoGold = Math.min(MAXN, (C.baseBpc * bpcMult * benchBpc + buffer) * (p7 ? C.p7Bpc : 1));
+    var bpcNoGold = Math.min(MAXN, (C.baseBpc * bpcMult * benchBpc + buffer) * (p7 ? C.p7Bpc : 1) * (snackOn.noodle ? 1 + snackDef('noodle').value : 1) * (s.synthDone.aspirin ? 1.05 : 1));
     var bpc = bpcNoGold + (gold1 ? s.buffs.gold1Share * bps : 0);
     if (!isFinite(bpc)) bpc = MAXN;
 
     var goldPerMin = (C.golden.basePerMin + C.machineGoldPerMin * dtier(s, 'machine')) * (1 + productBoost(s, 'chloro'));
+    if (snackOn.bun) goldPerMin *= 1 + snackDef('bun').value;
+    if (s.synthDone.nylon) goldPerMin *= 1.05;
     if (inPaper(s, 'p6')) goldPerMin = 0;
 
     return {
@@ -247,6 +274,7 @@
       branchMult: branchMult, branches: br, fusionMult: fusionMult, mol: mol,
       storyMult: storyMult, chapters: ch, examMult: examMult, latticeMult: latticeMult, ringMult: ringMult, globalMult: globalMult,
       sextet: sextet, sextetId: sextet && sextetDef ? sextetDef.id : '',
+      clar: clarN, chemMult: chemMult, snackOn: snackOn, diOn: diOn, antiOn: antiOn,
       buffMult: (1 + buffAdd) * benchBps * (p7 ? C.p7Bps : 1),
       permBps: Math.min(MAXN, permBps), bps: bps, bpc: bpc, bpcNoGold: bpcNoGold, buffer: buffer,
       pandaBase: pb, sugar: sugar, gold1: gold1, gold2: gold2, orderRush: orderRush,
@@ -259,7 +287,7 @@
   function breakdown(d) {
     var parts = [['Daniel', d.danielMult], ['Red pandas', d.pandaMult], ['Torches', d.torchMult],
       ['Achievements', d.achMult * d.branchMult], ['Ring fusion', d.fusionMult], ['Notebook', d.storyMult],
-      ['Exams', d.examMult], ['Lattice', d.latticeMult], ['Prestiges this ascension', d.ringMult || 1], ['Boosts', d.buffMult]];
+      ['Exams', d.examMult], ['Lattice', d.latticeMult], ['Prestiges and chemistry', d.ringMult || 1], ['Boosts', d.buffMult]];
     var tot = 0;
     parts.forEach(function (x) { if (x[1] > 1) tot += Math.log(x[1]); });
     return parts.filter(function (x) { return x[1] > 1; })
@@ -332,7 +360,7 @@
   }
   function itemBpsAt(s, def, n, upg) {
     var tier = BOOSTER[def.id] ? dtier(s, BOOSTER[def.id]) : 0, ph = hasPerk(s, 'phenanthrene') ? C.perks.phenDaniel : 1;
-    return def.bps * n * milestoneMult(n) * Math.pow(C.starMult, starsOf(n)) * (tier ? tierMult(tier) * ph : 1) * (upg ? Math.pow(C.upgrades.mult, upg) : 1);
+    return def.bps * n * milestoneMult(n) * Math.pow(C.starMult, starsOf(n)) * (tier ? tierMult(tier) * ph : 1) * (upg ? Math.pow(C.upgrades.mult, upg) : 1) * synergyMult(s, def.id);
   }
   // permanent bps that one more copy (or the next upgrade) adds
   function itemGain(s, d, id) {
@@ -426,12 +454,26 @@
   function click(s, d, opt) {
     if (inPaper(s, 'p1')) return 0;
     d = d || derive(s);
-    var gain = Math.min(MAXN, d.bpc * (opt && opt.resonance ? 1.1 : 1));
+    var sm = streakStep(s, !!(opt && opt.resonance), opt && opt.t);
+    var gain = Math.min(MAXN, d.bpc * (opt && opt.resonance ? 1.1 : 1) * sm);
     addBenzene(s, gain);
+    C.snacks.forEach(function (sn) { if ((s.snacks[sn.id] || 0) >= 1) s.buffs[sn.id] = s.time + sn.sec; });
     s.clicks++; s.clickEarned = Math.min(MAXN, s.clickEarned + gain);
     if (opt && opt.resonance) s.resHits++;
     if (s.cola >= 1) s.buffs.sugar = s.time + (hasPerk(s, 'perylene') ? C.perks.perySec : C.cola.buffSeconds);
     return gain;
+  }
+  // [v4] resonance streak: resonance hits that land on a 0.5 s beat (one or two beats after the last) build a streak.
+  // t is the click time in seconds (any clock); without it the streak is left alone. Returns the click multiplier.
+  function streakStep(s, res, t) {
+    var K = C.streak;
+    if (t == null) return 1 + K.per * Math.min(s.streak, K.max);
+    if (!res) { s.streak = 0; return 1; }
+    var dt = t - s.streakT, k = Math.round(dt / K.beat);
+    s.streak = s.streak > 0 && k >= 1 && k <= 2 && Math.abs(dt - k * K.beat) <= K.window ? s.streak + 1 : 1;
+    s.streakT = t;
+    if (s.streak > s.streakBest) s.streakBest = s.streak;
+    return 1 + K.per * Math.min(s.streak, K.max);
   }
   function goldenLife(s) { return hasPerk(s, 'naphthalene') ? C.perks.naphLife : C.golden.lifeSec; }
   function goldenPair(s) { return hasPerk(s, 'pyrene') ? C.perks.pyrenePair : 0; }
@@ -484,10 +526,18 @@
     var p4 = inPaper(s, 'p4');
     if (to.active || (!p4 && (s.panda.torch < 1 || s.benzene < T.threshold)) || !(s.benzene > 0)) return false;
     if (s.time - to.last < takeoverCooldown(s)) return false;
-    var grab = hasPerk(s, 'triphenylene') ? 0 : s.benzene * T.instantSteal;
+    var grab = hasPerk(s, 'triphenylene') ? 0 : s.benzene * T.instantSteal * (s.synthDone.kevlar ? 0.9 : 1);
+    to.cut = 0;
     s.benzene -= grab;
     to.active = true; to.stolen = grab; to.start = s.time;
     s.takeovers++;
+    return true;
+  }
+  // [v4] share of bps the machines divert: 50%, minus 10 points per spark you tapped, 10% less with Kevlar
+  function stealShare(s) { return C.takeover.bpsSteal * Math.max(0, 1 - C.sparkCut * (s.takeover.cut || 0)) * (s.synthDone.kevlar ? 0.9 : 1); }
+  function sparkHit(s) {
+    if (!s.takeover.active || (s.takeover.cut || 0) >= C.sparkMax) return false;
+    s.takeover.cut = (s.takeover.cut || 0) + 1; s.sparks++;
     return true;
   }
   function takeoverCooldown(s) {
@@ -500,7 +550,7 @@
     s.benzene = Math.min(MAXN, s.benzene + back);
     var extra = back - to.stolen;
     if (extra > 0) { s.runEarned = Math.min(MAXN, s.runEarned + extra); s.totalEarned = Math.min(MAXN, s.totalEarned + extra); }
-    to.active = false; to.stolen = 0; to.last = s.time;
+    to.active = false; to.stolen = 0; to.last = s.time; to.cut = 0;
     return back;
   }
 
@@ -658,7 +708,7 @@
   }
 
   /* ---------------- exam papers ---------------- */
-  var RUN_KEYS = ['benzene', 'runEarned', 'items', 'upg', 'cola', 'buffs', 'takeover', 'runBought', 'runTime', 'bench', 'order', 'orderNext'];
+  var RUN_KEYS = ['benzene', 'runEarned', 'items', 'upg', 'snacks', 'cola', 'buffs', 'takeover', 'runBought', 'runTime', 'bench', 'order', 'orderNext'];
   function paperDef(id) { for (var i = 0; i < C.papers.length; i++) if (C.papers[i].id === id) return C.papers[i]; return null; }
   function papersUnlocked(s) { return s.ascends >= 1; }
   function gradeFor(def, t) {
@@ -707,7 +757,7 @@
     var d = derive(s);
     var prod = d.bps * dt;
     if (s.takeover.active) {
-      var st = prod * C.takeover.bpsSteal;
+      var st = prod * stealShare(s);
       s.takeover.stolen = Math.min(MAXN, s.takeover.stolen + st);
       // stolen benzene still counts as earned (the machines made it)
       s.runEarned = Math.min(MAXN, s.runEarned + st);
@@ -715,7 +765,7 @@
       prod -= st;
     }
     addBenzene(s, prod);
-    s.time += dt; s.runTime += dt;
+    s.time += dt; s.runTime += dt; s.ascTime += dt;
     if (d.bps > s.highestBps) s.highestBps = d.bps;
     var events = { takeover: maybeTakeover(s), heated: heatedBuy(s) + autoBuyItems(s), bench: processBench(s) };
     if (s.takeover.active && autoOn(s, 'destroy') && s.time - s.takeover.start >= 1) {
@@ -824,9 +874,9 @@
 
   function resetRun(s) {
     s.benzene = 0; s.runEarned = 0; s.items = {}; s.cola = 0;
-    s.buffs = { sugar: 0, gold1: 0, gold1Share: 0, gold2: 0, order: 0, sextet: 0, sextetIdx: 0, flip: 0 };
+    s.buffs = { sugar: 0, gold1: 0, gold1Share: 0, gold2: 0, order: 0, sextet: 0, sextetIdx: 0, flip: 0, tea: 0, noodle: 0, bun: 0, anti: s.buffs.anti || 0 };
     s.order = emptyOrder(); s.orderNext = s.time + C.orders.firstAt; s.upg = {};
-    s.takeover = { active: false, stolen: 0, start: 0, last: -1e12 };
+    s.takeover = { active: false, stolen: 0, start: 0, last: -1e12, cut: 0 }; s.snacks = {};
     s.runBought = false; s.runTime = 0;
     if (s.panda.redPanda >= 1) addBenzene(s, C.panda.luckBenzene * pandaBase(s));
   }
@@ -840,6 +890,7 @@
     s.rings += C.ringsPerPrestige; s.ringsTotal += C.ringsPerPrestige;
     s.hist.marks.push(Math.round(s.time)); if (s.hist.marks.length > 100) s.hist.marks.shift();
     s.hist.runs.push(Math.round(s.runTime)); if (s.hist.runs.length > 30) s.hist.runs.shift();
+    if (!s.paper.id && s.runTime > 0 && (!s.rec.fastPrestige || s.runTime < s.rec.fastPrestige)) s.rec.fastPrestige = s.runTime;
     resetRun(s);
     return gain;
   }
@@ -865,6 +916,8 @@
     if (!s.ascBought) s.flags.hardcore = true;
     s.bamboo += gain; s.bambooTotal += gain; s.ascends++;
     s.crystals += cr; s.crystalsTotal += cr;
+    if (s.ascTime > 0 && (!s.rec.fastAscend || s.ascTime < s.rec.fastAscend)) s.rec.fastAscend = s.ascTime;
+    s.ascTime = 0; s.refundUsed = false;
     s.eyes = 0; s.daniel = {}; s.prestigeAsc = 0; s.ascBought = false;
     s.rings = s.lattice.memory ? Math.min(1, s.rings) : 0;
     recordRoute(s);
@@ -931,9 +984,146 @@
     return { sec: sec, gain: gain };
   }
 
+  /* ================= v4 batch 2 systems ================= */
+  // snacks
+  function snackCost(s, id) { var sn = snackDef(id); return sn ? sn.cost * (1 - C.mockCut * dtier(s, 'mock')) * (1 - productBoost(s, 'sulfonic')) : Infinity; }
+  function buySnack(s, id) {
+    var c = snackCost(s, id);
+    if ((s.snacks[id] || 0) >= 1 || !(c <= s.benzene)) return false;
+    s.benzene -= c; s.snacks[id] = 1; s.runBought = s.ascBought = true;
+    return true;
+  }
+  // Hückel bench: CnHn with charge q has n - q π electrons
+  function huckelKey(n, q) { return n + ',' + q; }
+  function huckelInfo(n, q) {
+    var pi = n - q, out = { n: n, q: q, pi: pi, key: huckelKey(n, q), name: huckelName(n, q) };
+    if (n >= 10 && q !== 0) { out.kind = 'none'; out.why = 'This bench only makes the big rings neutral.'; return out; }
+    if (pi < 0) { out.kind = 'none'; out.why = 'Not enough electrons for that charge.'; return out; }
+    if (pi % 2) { out.kind = 'radical'; out.why = pi + ' π electrons is an odd number, so one is unpaired: a radical, not a stable ring.'; return out; }
+    if (n === 8 && q === 0) { out.kind = 'non'; out.why = 'With 8 π electrons it would be antiaromatic if flat, so it folds into a tub. Not flat, so not aromatic: just non-aromatic.'; return out; }
+    if (n === 10) { out.kind = 'non'; out.why = 'It has 10 π electrons, but the hydrogens inside the ring bump into each other, so it cannot lie flat. Non-aromatic.'; return out; }
+    if (pi % 4 === 2) { out.kind = 'aromatic'; out.why = 'Flat ring with ' + pi + ' π electrons = 4n + 2 for n = ' + (pi - 2) / 4 + '. Aromatic!'; return out; }
+    out.kind = 'anti'; out.why = 'Flat ring with ' + pi + ' π electrons = 4n for n = ' + pi / 4 + '. Antiaromatic: very unstable.';
+    return out;
+  }
+  var HNAMES = { '3,1': 'cyclopropenyl cation', '3,-1': 'cyclopropenyl anion', '4,0': 'cyclobutadiene', '4,2': 'cyclobutadiene dication', '4,-2': 'cyclobutadiene dianion',
+    '5,-1': 'cyclopentadienyl anion', '5,1': 'cyclopentadienyl cation', '6,0': 'benzene', '6,2': 'benzene dication', '6,-2': 'benzene dianion',
+    '7,1': 'tropylium cation', '7,-1': 'cycloheptatrienyl anion', '8,0': 'cyclooctatetraene', '8,-2': 'cyclooctatetraenide dianion', '8,2': 'cyclooctatetraene dication',
+    '10,0': '[10]annulene', '14,0': '[14]annulene', '18,0': '[18]annulene' };
+  function huckelName(n, q) { return HNAMES[huckelKey(n, q)] || ('C' + n + 'H' + n + (q ? ' with charge ' + (q > 0 ? '+' : '') + q : '')); }
+  function huckelAromatic() {
+    var out = [];
+    C.huckel.sizes.forEach(function (n) { C.huckel.charges.forEach(function (q) { var h = huckelInfo(n, q); if (h.kind === 'aromatic') out.push(h); }); });
+    return out;
+  }
+  function tryRing(s, n, q) {
+    if (C.huckel.sizes.indexOf(n) < 0 || C.huckel.charges.indexOf(q) < 0) return null;
+    if (s.time < s.huckelNext) return { wait: s.huckelNext - s.time };
+    var h = huckelInfo(n, q);
+    s.huckelNext = s.time + C.huckel.cooldown; s.huckelTries++;
+    if (h.kind === 'aromatic') { h.isNew = !s.huckel[h.key]; s.huckel[h.key] = true; }
+    if (h.kind === 'anti') s.buffs.anti = s.time + C.huckel.antiSec;
+    return h;
+  }
+  // directing groups: a second substitution on a product that is active on the bench
+  var PARENT = { toluene: 'toluene', nitro: 'nitrobenzene', chloro: 'chlorobenzene', sulfonic: 'benzenesulfonic acid' };
+  var GROUP = { toluene: 'methyl', nitro: 'nitro', chloro: 'chloro', sulfonic: 'sulfo', nitration: 'nitro', chlorination: 'chloro' };
+  var POSN = { o: 2, m: 3, p: 4 };
+  function disubName(base, rx, pos) {
+    var g = GROUP[rx], k = POSN[pos];
+    if (GROUP[base] === g) return '1,' + k + '-di' + g + 'benzene';
+    if (base === 'nitro' || base === 'chloro') { var a = [GROUP[base], g].sort(); return '1-' + a[0] + '-' + k + '-' + a[1] + 'benzene'; }
+    return k + '-' + g + PARENT[base];
+  }
+  function disubMajor(base, pos) { return (C.disub.dir[base] || '').indexOf(pos) >= 0; }
+  function canDisub(s, base) {
+    var a = s.bench.active[base];
+    return benchUnlocked(s) && C.disub.bases.indexOf(base) >= 0 && !!a && a.until > s.time && !(s.di.until > s.time) && s.benzene > 0;
+  }
+  function disub(s, base, rx, pos, rng) {
+    if (!canDisub(s, base) || C.disub.reagents.indexOf(rx) < 0 || !POSN[pos]) return null;
+    s.benzene -= reactionCost(s);
+    var yr = yieldRange(s), y = yr[0] + (rng || Math.random)() * (yr[1] - yr[0]), major = disubMajor(base, pos);
+    var v = (major ? C.disub.major : C.disub.minor) * y / C.bench.yRef;
+    s.di = { name: disubName(base, rx, pos), until: s.time + C.bench.dur, v: v, major: major };
+    s.disubRuns++;
+    return { name: s.di.name, major: major, y: y, v: v };
+  }
+  // long syntheses (wall-clock ms)
+  function synthDef(id) { for (var i = 0; i < C.synth.length; i++) if (C.synth[i].id === id) return C.synth[i]; return null; }
+  function synthUnlocked(s) { return s.prestigeTotal >= C.synthUnlockPrestiges || s.ascends > 0; }
+  function startSynth(s, id, now) {
+    var def = synthDef(id);
+    if (!def || !synthUnlocked(s) || s.synth.id || s.synthDone[id]) return false;
+    s.benzene -= s.benzene * C.synthCostShare;
+    s.synth = { id: id, start: now, end: now + def.hours * 3600e3 };
+    return true;
+  }
+  function checkSynth(s, now) {
+    if (!s.synth.id || now < s.synth.end) return null;
+    var def = synthDef(s.synth.id);
+    if (def) s.synthDone[def.id] = true;
+    s.synth = { id: '', start: 0, end: 0 };
+    return def;
+  }
+  // chemist cards
+  var CARD_TEST = {
+    faraday: function (s) { return s.totalEarned >= 1e6; },
+    mitscherlich: function (s) { return s.prestigeTotal >= 1; },
+    kekule: function (s) { return (s.items.formula || 0) >= 1; },
+    lonsdale: function (s) { return s.ringsTotal >= 1 && s.fusion.slots.length >= 2; },
+    pauling: function (s) { return s.resHits >= 100; },
+    huckel: function (s) { return countTrue(s.huckel) >= 1; },
+    clar: function (s) { return clarCount(s) >= 3; }
+  };
+  function checkCards(s) {
+    var got = [];
+    C.cards.forEach(function (c) { if (!s.cards[c.id] && CARD_TEST[c.id] && CARD_TEST[c.id](s)) { s.cards[c.id] = true; got.push(c); } });
+    return got;
+  }
+  // Daniel loadouts and the once-per-ascension refund
+  function danielSpent(s) {
+    var tot = 0;
+    C.daniel.forEach(function (d) { var k = s.daniel[d.id] || 0; tot += d.cost * k * (k + 1) / 2; });
+    return tot;
+  }
+  function refundDaniel(s) {
+    if (s.refundUsed || !danielSpent(s)) return 0;
+    var back = danielSpent(s);
+    s.eyes += back; s.daniel = {}; s.refundUsed = true;
+    return back;
+  }
+  function saveLoadout(s, i) { if (i !== 0 && i !== 1) return false; s.loadouts[i] = clone(s.daniel); return true; }
+  // buy toward a saved build, cheapest missing tier first, until eyes run out
+  function loadLoadout(s, i) {
+    var want = s.loadouts[i] || {}, n = 0;
+    for (var guard = 0; guard < 5000; guard++) {
+      var pick = null, pc = Infinity;
+      for (var id in want) {
+        var d = danielDef(id); if (!d) continue;
+        if ((s.daniel[id] || 0) < Math.min(want[id], d.max)) { var c = danielCost(s, id); if (c <= s.eyes && c < pc) { pc = c; pick = id; } }
+      }
+      if (!pick || !buyDaniel(s, pick)) break;
+      n++;
+    }
+    return n;
+  }
+  // undo the last purchase: makeUndo(before, s) right after buying, applyUndo(s, u) to take it back
+  function buySnapshot(s) { return { benzene: s.benzene, eyes: s.eyes, items: clone(s.items), upg: clone(s.upg), daniel: clone(s.daniel), cola: s.cola, snacks: clone(s.snacks) }; }
+  function makeUndo(before, s) {
+    var u = before; u.spentB = Math.max(0, before.benzene - s.benzene); u.spentE = Math.max(0, before.eyes - s.eyes);
+    return (u.spentB > 0 || u.spentE > 0) ? u : null;
+  }
+  function applyUndo(s, u) {
+    if (!u) return false;
+    s.benzene = Math.min(MAXN, s.benzene + u.spentB); s.eyes += u.spentE;
+    s.items = clone(u.items); s.upg = clone(u.upg); s.daniel = clone(u.daniel); s.cola = u.cola; s.snacks = clone(u.snacks);
+    return true;
+  }
+
   /* ---------------- save / load ---------------- */
-  var MAPS = { items: 1, daniel: 1, ach: 1, flags: 1, lattice: 1, story: 1, papers: 1, upg: 1 };
-  var BOOLMAPS = { ach: 1, flags: 1, lattice: 1, story: 1 };
+  var MAPS = { items: 1, daniel: 1, ach: 1, flags: 1, lattice: 1, story: 1, papers: 1, upg: 1, snacks: 1, huckel: 1, synthDone: 1, cards: 1 };
+  var BOOLMAPS = { ach: 1, flags: 1, lattice: 1, story: 1, huckel: 1, synthDone: 1, cards: 1 };
   var CLONE = { active: 1, saved: 1 };
   function clone(v) { return JSON.parse(JSON.stringify(v)); }
   function merge(base, src) {
@@ -977,6 +1167,9 @@
       if (rxByProduct(k) && a && isFinite(a.until) && a.y > 0 && a.y <= 1) act[k] = { until: +a.until, y: +a.y };
     }
     s.bench.active = act;
+    if (!Array.isArray(s.loadouts) || s.loadouts.length !== 2) s.loadouts = [{}, {}];
+    s.loadouts = s.loadouts.map(function (l) { var o = {}; if (l && typeof l === 'object') for (var k in l) { var v = Math.floor(num(l[k])); if (v > 0 && danielDef(k)) o[k] = v; } return o; });
+    if (s.synth.id && !synthDef(s.synth.id)) s.synth = { id: '', start: 0, end: 0 };
     if (s.paper.id && !(paperDef(s.paper.id) && s.paper.saved && typeof s.paper.saved === 'object')) s.paper = { id: '', start: 0, target: 0, saved: null };
     if (s.paper.saved && !s.paper.saved.bench) s.paper.saved.bench = clone(s.bench); // v2.1 shared the bench
     if (!autoUnlocked(s, 'items')) s.auto.items = false;
@@ -1033,6 +1226,12 @@
     // v4
     upgCost: upgCost, upgTier: upgTier, upgName: upgName, upgCount: upgCount, upgUnlocked: upgUnlocked, availableUpgrades: availableUpgrades,
     buyUpgrade: buyUpgrade, itemGain: itemGain, upgGain: upgGain, payback: payback, bestBuy: bestBuy, smartBuy: smartBuy,
-    stormHit: stormHit, overflowEyes: overflowEyes, nextEyeAt: nextEyeAt, buyCount: buyCount
+    stormHit: stormHit, overflowEyes: overflowEyes, nextEyeAt: nextEyeAt, buyCount: buyCount,
+    // v4 batch 2
+    synergyMult: synergyMult, clarCount: clarCount, snackDef: snackDef, snackCost: snackCost, buySnack: buySnack,
+    huckelInfo: huckelInfo, huckelAromatic: huckelAromatic, tryRing: tryRing, disubName: disubName, disubMajor: disubMajor, canDisub: canDisub, disub: disub,
+    synthDef: synthDef, synthUnlocked: synthUnlocked, startSynth: startSynth, checkSynth: checkSynth, checkCards: checkCards,
+    danielSpent: danielSpent, refundDaniel: refundDaniel, saveLoadout: saveLoadout, loadLoadout: loadLoadout,
+    buySnapshot: buySnapshot, makeUndo: makeUndo, applyUndo: applyUndo, streakStep: streakStep, sparkHit: sparkHit, stealShare: stealShare
   };
 })(typeof window !== 'undefined' ? window : globalThis);

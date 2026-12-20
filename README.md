@@ -7,7 +7,7 @@ Play it on https://magicalcarrot.github.io/Benzene-Clicker/.
 - **Click the benzene** and buy items in the **Store** (Cursor → Benzene Formula, plus Cola). Every 10 copies of an item double its output.
 - **Golden benzene** appears now and then: a click frenzy (+50% of bps per click for 10s) or a surge (+200% bps for 20s), and rarely a Sextet (one building ×(1 + 0.1n) for 15s), a Kekulé flip (next lab order shard ×2) or a Ring storm (20 small rings, 3s of bps each). Press **G** to grab one.
 - **Building upgrades** (v4): one-time buys at 1, 5, 25, 50 and 100 copies of each building, ×1.25 each, reset on prestige. Each Store row shows how long the next copy takes to pay back its price, and **Smart buy** (or B) keeps buying the fastest payback.
-- **Prestige** at 400T benzene earned in a run (×1.8 each time, ×6 per ascension) for eyes → **Daniel store** (kept through prestige, lost on ascend). Going past the goal gives one extra eye per ×1.8, and each prestige adds +2% bps until you ascend.
+- **Prestige** at 400T benzene earned in a run (×2.2 each time, ×6 per ascension) for eyes → **Daniel store** (kept through prestige, lost on ascend). Going past the goal gives one extra eye per ×2.2, and each prestige adds +2% bps until you ascend.
 - **Ascend** after 25 prestiges for bamboo (4, +1 per 5 prestiges above 25, counted up to 65) → **Red Panda store** (kept forever).
 - **Machinery takeover**: with a torch, reaching 200T benzene makes your machines rebel. Destroy them quickly to get 125% / 120% / 105% back.
 - **Lab (v2):** every prestige gives a ring. Fuse rings onto your molecule on a 7-hexagon board. Only real molecules (ones with a Kekulé structure) are allowed, and the k-th fusion costs k rings, so benzene to coronene costs $1+2+\dots+6=21$ rings. The fusion bonus is bps $\times (N_C/6)^2$, and every molecule on your route adds a perk.
@@ -150,3 +150,15 @@ Balance (bot that clicks 5/s and buys best value, no fusion or pandas): prestige
 - **Install as an app:** web manifest and icons.
 - **Developer kit:** Balance lab (bot plays one ascension, flags any source over 50%) and v4 test buttons.
 - **Tests:** saves from four older versions, upgrade/payback/smart buy/overflow/golden/order tests, a bot run; plus the real-browser check.
+
+## Changelog: v4 Batch 2 (chemistry)
+- **Clar sextets:** the Lab computes your molecule's Clar number (most rings you can circle, no shared carbon, the rest still a perfect matching) and draws the circles. +8% bps per sextet past the first (triphenylene and coronene: 3).
+- **Hückel bench:** build C<sub>n</sub>H<sub>n</sub> rings with a charge. Flat with $4n+2$ π electrons: aromatic, +1% bps forever each (10 to find). Flat with $4n$: antiaromatic, −20% bps for 60 s. Cyclooctatetraene folds into a tub and [10]annulene is too crowded to be flat, so both are non-aromatic.
+- **Second substitution:** put a second group on toluene, nitrobenzene, chlorobenzene or benzenesulfonic acid. CH₃ and Cl direct ortho/para, NO₂ and SO₃H direct meta. The main product gives +30% bps for 10 min (scaled by yield), a side product +5%.
+- **Long syntheses:** aspirin, ferrocene, nylon-6,6, Kevlar and graphene take 1 to 8 real hours (they run while the game is closed) and give permanent rewards.
+- **Building synergies** (every 10 copies of a partner building: +1%), **three more snacks** (lemon tea, instant noodles, pineapple bun), **Daniel builds A/B** and one full refund per ascension.
+- **Chemist cards:** Faraday, Mitscherlich, Kekulé, Lonsdale, Pauling, Hückel and Clar, +1% bps each.
+- **Resonance streak:** resonance hits one or two 0.5 s beats apart build a streak, +5% click power each, up to ×2. A gold ring pulses on the beat.
+- **Machine sabotage:** tap the red sparks during a takeover; each cuts the steal by 10 points (up to 4).
+- **Undo** for 5 s after any purchase, **number styles** (short, scientific, engineering, 萬/億), **save history** (last 5 hourly saves in Settings), **records** in Stats, and a **scene budget** that pauses scene motion if the game drops below 50 fps.
+- **Rebalance:** prestige goals grow ×2.2 per prestige (was ×1.8). The bot that uses every chemistry system ascends in ~97 min; one that ignores them in ~136 min.

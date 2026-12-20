@@ -40,8 +40,10 @@
       <div class="buffs" id="buffs" aria-label="Active boosts"></div>
       <div class="molecule-wrap">
         <button id="bigBenzene" class="big-benzene" type="button" aria-label="Click the benzene"></button>
+        <span class="beat-ring" id="beatRing" aria-hidden="true"></span>
       </div>
       <div class="mol-caption" id="molCaption"></div>
+      <div class="streak-tag" id="streakTag" hidden></div>
       <div id="paperBanner" class="paper-banner" hidden></div>
 
       <div id="takeover" class="takeover" hidden>
@@ -112,6 +114,7 @@
       <div class="tab-body" id="tab-daniel" role="tabpanel" aria-labelledby="tabbtn-daniel" hidden>
         <div class="panel-head"><h2>Daniel store</h2><div class="pill pill-eye"><i data-icon="eye"></i><span id="eyes2">0</span></div></div>
         <p class="hint" id="danielHint">Bought with eyes. Kept through prestige, lost on ascend.</p>
+        <div id="loadoutBar" class="loadout-bar"></div>
         <div id="danielList" class="list"></div>
       </div>
 
@@ -132,6 +135,9 @@
         <div id="routeBox" class="route"></div>
         <section id="latticeBox" class="sub" hidden></section>
         <section id="benchBox" class="sub"></section>
+        <section id="disubBox" class="sub" hidden></section>
+        <section id="huckelBox" class="sub" hidden></section>
+        <section id="synthBox" class="sub" hidden></section>
       </div>
 
       <div class="tab-body" id="tab-exams" role="tabpanel" aria-labelledby="tabbtn-exams" hidden>
@@ -150,6 +156,7 @@
       <div class="tab-body" id="tab-ach" role="tabpanel" aria-labelledby="tabbtn-ach" hidden>
         <div class="panel-head"><h2>Achievements</h2><div class="pill" id="achCount">0 / 47</div></div>
         <p class="hint" id="achBonus">Each achievement gives +0.5% bps. Secret ones give +10%.</p>
+        <section id="cardsBox" class="cards-box"></section>
         <div id="achGrid" class="ach-tree"></div>
       </div>
 
@@ -162,7 +169,7 @@
       <div class="tab-body" id="tab-settings" role="tabpanel" aria-labelledby="tabbtn-settings" hidden>
         <div class="panel-head"><h2>Settings</h2></div>
         <div class="settings">
-          <label class="setting"><span>Scientific notation</span><input type="checkbox" id="setSci"></label>
+          <label class="setting"><span>Number style</span><select id="setNotation"><option value="short">Short names (1.5 M)</option><option value="sci">Scientific (1.50e6)</option><option value="eng">Engineering (1.50e6, 15.0e6)</option><option value="cjk">萬 / 億 (150萬)</option></select></label>
           <label class="setting"><span>Skeletal formula (hide C and H letters)</span><input type="checkbox" id="setSkeletal"></label>
           <label class="setting"><span>Spin the molecule when you click</span><input type="checkbox" id="setSpin"></label>
           <label class="setting"><span>Compact store (hide building scenes)</span><input type="checkbox" id="setCompact"></label>
@@ -172,6 +179,7 @@
           <label class="setting"><span>Sound effects</span><input type="checkbox" id="setSound"></label>
           <label class="setting"><span>Reduce motion</span><input type="checkbox" id="setMotion"></label>
           <label class="setting"><span>Ask before prestige / ascend</span><input type="checkbox" id="setConfirm" checked></label>
+          <label class="setting"><span>Simplify scenes if the game slows down</span><input type="checkbox" id="setAutoLite" checked></label>
           <div class="setting-buttons">
             <button class="btn" id="saveBtn" type="button">Save now</button>
             <button class="btn" id="exportBtn" type="button">Export save</button>
@@ -179,6 +187,7 @@
             <button class="btn btn-danger" id="resetBtn" type="button">Wipe save</button>
           </div>
           <p class="hint" id="saveInfo">Saves to this browser automatically.</p>
+          <div id="saveHistory" class="save-history"></div>
         </div>
       </div>
     </section>
@@ -208,5 +217,6 @@
 <script src="js/news.js"></script>
 <script src="js/ui.js"></script>
 <div id="numWave" class="num-wave" hidden aria-hidden="true"></div>
+<div id="undoPill" class="undo-pill" hidden><span id="undoText"></span><button id="undoBtn" type="button">Undo</button></div>
 </body>
 </html>

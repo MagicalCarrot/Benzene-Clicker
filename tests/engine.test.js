@@ -511,5 +511,86 @@ var simR = BZ.Sim.run({ cps: 5, maxSec: 6 * 3600 });
 ok(simR.ascendedAt > 0 && simR.runs.length === C.ascendPrestiges, 'bot ascends within 6 h (' + Math.round(simR.ascendedAt / 60) + ' min)');
 ok(simR.runs[0] > 20 * 60 && simR.runs[0] < 60 * 60, 'bot first run between 20 and 60 min (' + Math.round(simR.runs[0] / 60) + ' min)');
 ok(simR.firstBuy.refinery < simR.runs[0], 'the 10th building is reached in the first run');
+
+// ---------------- v4 batch 2 ----------------
+// Clar sextets: computed, not typed in
+var CLAR = { benzene: 1, naphthalene: 1, anthracene: 1, phenanthrene: 2, pyrene: 2, triphenylene: 3, perylene: 2, coronene: 3 };
+C.mols.forEach(function (m) { if (CLAR[m.id]) ok(BZ.Art.clar(m.rings).count === CLAR[m.id], 'Clar number of ' + m.id + ' = ' + CLAR[m.id]); });
+s = fresh(); s.items.cursor = 10; var cb = E.derive(s).bps; s.fusion.slots = [0, 1, 3, 5];
+near(E.derive(s).bps / cb, Math.pow(18 / 6, 2) * (1 + 2 * C.clarBps), 'triphenylene: fusion bonus and +8% per extra sextet');
+// synergies
+s = fresh(); s.items.ipad = 5; var ib = E.derive(s).itemBps.ipad; s.items.minecraft = 25;
+near(E.derive(s).itemBps.ipad, ib * 1.02, '25 Minecraft give iPads +2%');
+// snacks
+s = fresh(); s.benzene = 2e6; s.items.cursor = 10; var sb = E.derive(s).bps;
+ok(E.buySnack(s, 'tea') && !E.buySnack(s, 'tea'), 'lemon tea is a one-time buy');
+E.click(s); near(E.derive(s).bps, sb * (1 + 0.03), 'a click starts the lemon tea boost');
+s.runEarned = E.prestigeReq(s); E.prestige(s); ok(!s.snacks.tea, 'snacks reset on prestige');
+// Hückel
+var HK = function (n, q) { return E.huckelInfo(n, q).kind; };
+ok(HK(6, 0) === 'aromatic' && HK(5, -1) === 'aromatic' && HK(7, 1) === 'aromatic' && HK(3, 1) === 'aromatic' && HK(8, -2) === 'aromatic' && HK(18, 0) === 'aromatic', 'aromatic rings: 4n+2, flat');
+ok(HK(4, 0) === 'anti' && HK(5, 1) === 'anti' && HK(7, -1) === 'anti', 'antiaromatic rings: 4n, flat');
+ok(HK(8, 0) === 'non' && HK(10, 0) === 'non', 'cyclooctatetraene (tub) and [10]annulene (crowded) are non-aromatic');
+ok(HK(5, 0) === 'radical' && HK(14, 1) === 'none', 'odd electron count is a radical; big rings only neutral');
+ok(E.huckelAromatic().length === 10, 'ten aromatic rings to find');
+s = fresh(); s.items.cursor = 10; var hb = E.derive(s).bps;
+var h1 = E.tryRing(s, 6, 0); ok(h1.kind === 'aromatic' && h1.isNew && s.huckel['6,0'], 'finding benzene');
+near(E.derive(s).bps, hb * 1.01, 'each aromatic find +1% bps');
+ok(E.tryRing(s, 4, 0).wait > 0, 'bench cooldown'); s.time += C.huckel.cooldown;
+var h2 = E.tryRing(s, 4, 0); ok(h2.kind === 'anti' && E.derive(s).antiOn, 'antiaromatic fumes');
+near(E.derive(s).bps, hb * 1.01 * (1 - C.huckel.antiCut), 'fumes cost 20% bps'); near(E.derive(s).permBps, hb * 1.01, 'fumes do not touch offline bps');
+// directing groups
+ok(E.disubName('toluene', 'nitration', 'p') === '4-nitrotoluene' && E.disubName('nitro', 'nitration', 'm') === '1,3-dinitrobenzene', 'disubstituted names');
+ok(E.disubName('chloro', 'nitration', 'p') === '1-chloro-4-nitrobenzene' && E.disubName('sulfonic', 'chlorination', 'm') === '3-chlorobenzenesulfonic acid', 'disubstituted names (2)');
+ok(E.disubMajor('toluene', 'o') && E.disubMajor('toluene', 'p') && !E.disubMajor('toluene', 'm'), 'methyl directs ortho/para');
+ok(E.disubMajor('nitro', 'm') && !E.disubMajor('nitro', 'p') && E.disubMajor('chloro', 'p') && E.disubMajor('sulfonic', 'm'), 'nitro and sulfo direct meta, chloro ortho/para');
+s = fresh(); s.prestigeTotal = 1; s.benzene = 1000; s.items.cursor = 10;
+ok(!E.canDisub(s, 'toluene'), 'needs the product on the bench');
+s.bench.active.toluene = { until: 600, y: 0.8 }; var db = E.derive(s).bps;
+var dr = E.disub(s, 'toluene', 'nitration', 'p', function () { return 0.5; });
+ok(dr && dr.major && s.benzene === 800 && E.derive(s).diOn, 'second substitution, main product, costs 20%');
+ok(!E.canDisub(s, 'toluene'), 'one second substitution at a time');
+// long syntheses
+s = fresh(); ok(!E.startSynth(s, 'aspirin', 0), 'syntheses locked at first'); s.prestigeTotal = 3; s.benzene = 100;
+ok(E.startSynth(s, 'aspirin', 1000) && s.benzene === 90 && !E.startSynth(s, 'ferrocene', 1000), 'one synthesis at a time, 10% of bank');
+ok(!E.checkSynth(s, 1000 + 3599e3) && E.checkSynth(s, 1000 + 3600e3).id === 'aspirin' && s.synthDone.aspirin, 'aspirin takes 1 h of real time');
+var cpb = E.derive(s).bpc; delete s.synthDone.aspirin; near(cpb, E.derive(s).bpc * 1.05, 'aspirin +5% per click');
+// chemist cards
+s = fresh(); s.totalEarned = 2e6; s.prestigeTotal = 1; var cc = E.checkCards(s);
+ok(cc.length === 2 && s.cards.faraday && s.cards.mitscherlich, 'cards unlock from milestones');
+ok(E.checkCards(s).length === 0, 'cards unlock once');
+// loadouts and refund
+s = fresh(); s.eyes = 20; E.buyDaniel(s, 'robot'); E.buyDaniel(s, 'robot'); E.buyDaniel(s, 'keyboard');
+ok(E.danielSpent(s) === 4 && s.eyes === 16, 'eyes spent: tier k costs k x price');
+E.saveLoadout(s, 1); ok(E.refundDaniel(s) === 4 && s.eyes === 20 && !Object.keys(s.daniel).length, 'full refund');
+ok(E.refundDaniel(s) === 0, 'one refund per ascension');
+ok(E.loadLoadout(s, 1) === 3 && s.daniel.robot === 2 && s.daniel.keyboard === 1, 'load a saved build');
+s.prestigeAsc = 25; E.ascend(s); ok(!s.refundUsed, 'refund comes back after ascend');
+// undo
+s = fresh(); s.benzene = 1000; var snapU = E.buySnapshot(s); E.buyItem(s, 'cursor', 2); var u = E.makeUndo(snapU, s);
+s.benzene += 5; ok(E.applyUndo(s, u) && !s.items.cursor && s.benzene === 1005, 'undo gives back what the buy cost and keeps later earnings');
+ok(E.makeUndo(E.buySnapshot(s), s) === null, 'nothing to undo without a purchase');
+// resonance streak
+s = fresh(); var m1 = E.streakStep(s, true, 10), m2 = E.streakStep(s, true, 10.5), m3 = E.streakStep(s, true, 11.52);
+ok(s.streak === 3 && m3 > m2 && m2 > m1, 'hits on the beat build the streak');
+E.streakStep(s, true, 11.8); ok(s.streak === 1, 'an off-beat hit restarts it');
+E.streakStep(s, false, 12); ok(s.streak === 0 && s.streakBest === 3, 'a miss drops it; best is kept');
+s.streak = 50; s.streakT = 12; near(E.streakStep(s, true, 12.5) , 1 + C.streak.per * C.streak.max, 'streak bonus caps at x2', 1e-9);
+// sabotage sparks
+s = fresh(); ok(!E.sparkHit(s), 'no sparks without a takeover'); s.takeover.active = true;
+for (var sp = 0; sp < 6; sp++) E.sparkHit(s);
+ok(s.takeover.cut === C.sparkMax && near_ok(E.stealShare(s), C.takeover.bpsSteal * (1 - C.sparkCut * C.sparkMax)), 'sparks cut the steal, up to 4');
+function near_ok(a, b) { return Math.abs(a - b) < 1e-12; }
+E.destroyMachines(s); ok(s.takeover.cut === 0, 'cut resets after the takeover');
+// records
+s = fresh(); s.items.cursor = 10; E.tick(s, 30); s.runEarned = E.prestigeReq(s); E.prestige(s);
+ok(s.rec.fastPrestige === 30, 'fastest prestige recorded');
+// number styles
+ok(BZ.fmt(1.5e12, { notation: 'cjk' }) === '1.50兆' && BZ.fmt(1234567, { notation: 'eng' }) === '1.23e6' && BZ.fmt(9.9e7, { notation: 'eng' }) === '99.0e6', 'number styles');
+// old saves still load with the batch 2 fields
+SAVES.forEach(function (v) {
+  var ls = E.deserialize(fs.readFileSync(path.join(__dirname, 'saves', v + '.json'), 'utf8'));
+  ok(Array.isArray(ls.loadouts) && ls.loadouts.length === 2 && ls.streak === 0 && JSON.stringify(ls.cards) === '{}', v + ' save gets batch 2 fields');
+});
 console.log(pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
