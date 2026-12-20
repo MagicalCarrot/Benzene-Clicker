@@ -206,6 +206,8 @@
   function molecule(slots, opts) {
     opts = opts || {};
     var R = opts.R || 30, labels = !!opts.labels, g = geometry(slots, R);
+    // [v5] opts.aza: corners [slot, k] where N takes the place of CH (drawn as N, with no H)
+    var NK = {}; (opts.aza || []).forEach(function (a) { var p = hexVerts(slotHex(a[0]), R)[a[1]]; if (p) NK[key(p)] = true; });
     // opts.both: draw both Kekulé structures (classes k0 / k1) so CSS can crossfade between them
     var sets = (opts.both ? [0, 1] : [opts.res || 0]).map(function (r) {
       var mm = g.kekule[r % Math.max(1, g.kekule.length)] || [], o = {};
@@ -213,7 +215,7 @@
       return o;
     });
     var pts = Object.keys(g.pos).map(function (k) { return g.pos[k]; });
-    if (labels) for (var hk in g.H) pts.push(g.H[hk]);
+    if (labels) for (var hk in g.H) if (!NK[hk]) pts.push(g.H[hk]);
     var pad = opts.pad != null ? opts.pad : (labels ? R * 0.55 : R * 0.35);
     var x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     pts.forEach(function (p) { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); });
@@ -238,10 +240,10 @@
       }
     }
     if (labels) {
-      for (var vk in g.H) { var sh = shrink(g.pos[vk], g.H[vk], 0.27); out.push(line(sh[0], sh[1], 'ch')); }
-      for (var ck in g.pos) out.push('<text class="atom-c" x="' + f1(g.pos[ck][0]) + '" y="' + f1(g.pos[ck][1]) + '">C</text>');
-      for (var hk2 in g.H) out.push('<text class="atom-h" x="' + f1(g.H[hk2][0]) + '" y="' + f1(g.H[hk2][1]) + '">H</text>');
-    }
+      for (var vk in g.H) { if (NK[vk]) continue; var sh = shrink(g.pos[vk], g.H[vk], 0.27); out.push(line(sh[0], sh[1], 'ch')); }
+      for (var ck in g.pos) out.push('<text class="' + (NK[ck] ? 'atom-n' : 'atom-c') + '" x="' + f1(g.pos[ck][0]) + '" y="' + f1(g.pos[ck][1]) + '">' + (NK[ck] ? 'N' : 'C') + '</text>');
+      for (var hk2 in g.H) if (!NK[hk2]) out.push('<text class="atom-h" x="' + f1(g.H[hk2][0]) + '" y="' + f1(g.H[hk2][1]) + '">H</text>');
+    } else for (var nk in NK) if (g.pos[nk]) out.push('<circle class="atom-n-bg" cx="' + f1(g.pos[nk][0]) + '" cy="' + f1(g.pos[nk][1]) + '" r="' + f1(R * 0.3) + '"/><text class="atom-n" x="' + f1(g.pos[nk][0]) + '" y="' + f1(g.pos[nk][1]) + '">N</text>');
     // centre of the carbon skeleton and its in-plane rotation symmetry (the smallest angle that maps it onto itself)
     var C0 = Object.keys(g.pos).map(function (k) { return g.pos[k]; }), cx = 0, cy = 0;
     C0.forEach(function (p) { cx += p[0] / C0.length; cy += p[1] / C0.length; });

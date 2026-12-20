@@ -126,6 +126,15 @@
       { id: 'c12p3', when: function (s) { return s.choice === 'shut'; }, title: 'Lights out',
         text: 'I pulled the plug. The hum stopped, the crates stopped moving, and the lab was quiet for the first time since Practical 3.\n\nIn the morning there was one small benzene ring on my desk that I did not put there.' }
     ] },
+    // [v5 batch 2] side notes from the bench (no chapter bonus)
+    { id: 'bench5', title: 'Bench notes', bonus: false, pages: [
+      { id: 'b5p1', when: function (s) { return !!s.calorim; }, title: '152',
+        text: 'Hydrogenated cyclohexene in the calorimeter: about 120 kJ/mol out. Three double bonds should give 360.\n\nBenzene gave 208.\n\nThe missing 152 is the ring refusing to be three ordinary double bonds. Kekulé drew two structures; the molecule is neither, it is both at once, and it is calmer for it.' },
+      { id: 'b5p2', when: function (s) { return (s.azaPlaced || 0) > 0; }, title: 'One N',
+        text: 'Swapped one CH for a nitrogen. Still flat, still six π electrons, still aromatic. The N\'s lone pair points out of the ring instead of into it.\n\nDaniel smelled it and left the room. Pyridine does that.' },
+      { id: 'b5p3', when: function (s) { return (s.dyesMade || 0) > 0; }, title: 'Ice bath',
+        text: 'Aniline, sodium nitrite and acid, in an ice bath. The diazonium salt has to stay below 5 °C or it falls apart into nitrogen gas.\n\nPoured in the partner and the beaker went orange in a second. Billy wants to sell T-shirts in it.' }
+    ] },
     { id: 'epi', title: 'Epilogue · Graphene', bonus: false, pages: [
       { id: 'e1', when: function (s) { return nLattice(s) >= 3; }, title: 'Lattice',
         text: 'Crystals grow into a lattice if you let them. Each node remembers something from the last ascension.' },

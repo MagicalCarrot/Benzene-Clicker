@@ -1,6 +1,6 @@
 /* Offline support. Network first, so a new version shows on the next load; the cache is only used offline.
    (It used to serve the cached copy first, so the first load after an update still ran the old code.) */
-var CACHE = 'benzene-clicker-v5.1';
+var CACHE = 'benzene-clicker-v5.2';
 var FILES = ['./', 'index.html', 'css/style.css', 'js/config.js', 'js/format.js', 'js/achievements.js', 'js/story.js', 'js/art.js', 'js/engine.js', 'js/scenes.js', 'js/news.js', 'js/ui.js', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES); }).then(function () { return self.skipWaiting(); }));

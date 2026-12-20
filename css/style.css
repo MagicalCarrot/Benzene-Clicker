@@ -747,3 +747,29 @@ body.color-safe .heat { background: linear-gradient(90deg, #2a6fd6, #d9d9d9 55%,
   padding: 8px 18px; border-radius: 99px; background: rgba(15, 23, 48, .94); border: 1px solid #ffcc4d66; font-size: clamp(18px, 4.6vw, 28px); z-index: 55; }
 .num-wave.go { animation: numBanner 2.6s ease-out forwards; }
 @keyframes numBanner { 0% { opacity: 0; transform: translate(-50%, -14px); } 15% { opacity: 1; transform: translate(-50%, 0); } 80% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; transform: translate(-50%, -8px); } }
+
+/* ================= v5 batch 2 ================= */
+.mol text.atom-n { fill: #8fb8ff; font-weight: 700; }
+.mol .atom-n-bg { fill: var(--bg2, #0f1730); stroke: none; }
+.board .aza-site { fill: #8fb8ff33; stroke: #8fb8ff; stroke-width: 1.5; cursor: pointer; }
+.board .aza-site.on { fill: #8fb8ff88; }
+.aza-box { margin-top: 8px; display: grid; gap: 6px; justify-items: start; }
+.plants-h { margin: 14px 0 2px; display: flex; align-items: center; gap: 6px; }
+.plants { display: grid; gap: 8px; }
+.plant { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg2); }
+.plant .btn small { display: block; font-size: 11px; color: var(--muted); }
+.plant-stock { font-size: 13px; margin-top: 2px; }
+.dye-go { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.dye-list { display: grid; gap: 6px; margin-top: 10px; }
+.dye { display: flex; gap: 8px; align-items: center; opacity: .6; } .dye.made { opacity: 1; }
+.sw { display: inline-block; width: 16px; height: 16px; border-radius: 5px; vertical-align: -3px; margin-right: 4px; flex: none; }
+.calor { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+.lat2 { margin: 12px 0 6px; }
+.gallery-box { margin: 10px 0 14px; }
+.gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+.gal { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 6px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg2); text-align: center; font-size: 12px; }
+.gal svg { width: 100%; height: 48px; } .gal svg line { stroke: var(--accent); }
+.gal small { color: var(--muted); font-size: 11px; }
+.gal.lock { opacity: .45; }
+.gal-q { display: grid; place-items: center; height: 48px; font: 700 20px var(--font-num); color: var(--muted); }
+.gal-n { color: #8fb8ff; } .gal-sw { width: 40px; height: 40px; margin: 4px 0; }

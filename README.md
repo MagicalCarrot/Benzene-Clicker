@@ -194,3 +194,12 @@ From the v5 plan. A bot played 14 ascensions on v4.3 and found long ascensions f
 - **Movable clicker button:** long-press the phone clicker button to move it; it snaps to the nearer bottom corner.
 - **Number wave** is now a banner under the top bar instead of running across Store rows.
 - Not in this batch: bulk prestige (SKY: only behind a third reset layer, planned for later).
+
+## Changelog: v5 Batch 2 (chemistry and crystals)
+- **Reagent plants:** reactions and the second substitution use one unit of reagent instead of 20% of your bank. Ammonia (Haber), nitric acid (Ostwald, uses NH₃), contact (SO₃) and chlor-alkali (Cl₂) plants make them over time, also while you are away. Level 1 is free; level $L \to L+1$ costs $0.02 \cdot R \cdot 4^{L-1}$ of the current prestige goal $R$. Kept forever.
+- **N rings:** in Fusion, Place N swaps a CH for nitrogen (1 NH₃ each, at most 2, +8% bps each until ascend). An N can't sit on a carbon shared by two rings (that would be the quinolizinium cation). Names (pyridine, the diazines, quinoline, isoquinoline, quinoxaline, quinazoline, cinnoline, phthalazine, acridine, phenazine, phenanthridine, 1,10-phenanthroline) come from `tests/aza_table.py`, which builds every placement with RDKit; others get "aza"/"diaza" names.
+- **Hückel bench:** one ring atom can be N, NH, O or S: pyridine, pyrrole, furan, thiophene and the pyrylium cation are aromatic finds (15 in all), 2H-pyran is not aromatic. A calorimeter measures benzene's resonance energy, $3 \times 120 - 208 = 152$ kJ/mol (+1% bps).
+- **Azo dyes:** diazotise aniline (1 HNO₃), then couple within 60 s with phenol, N,N-dimethylaniline or 2-naphthol: 4-hydroxyazobenzene, butter yellow, Sudan I. A new dye is +2% bps forever and a scene colour in Settings; another batch is +10% bps for 5 min.
+- **Lattice second row** (opens with 5 first-row nodes): High pressure, Nitrogen doping, Seed crystal, Twinning, and Annealing (+5% bps per level, cost $2 + \ell$).
+- **Molecule gallery** on the Awards tab, **Download file / Open file** for saves, and three bench pages in the notebook.
+- `tests/chem_check.py` checks every formula, aromaticity, balanced equation and the aza name table against RDKit, and runs in CI. Bot (no rule cards, 14 ascensions): 22.6 h on main, 20.3 h here, with crystals spent instead of piling up.

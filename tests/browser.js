@@ -124,8 +124,41 @@ const SIZES = [
     const subs = await page.evaluate(() => ({ btns: [...document.querySelectorAll('#labSubs button')].map(b => b.dataset.subGo),
       shown: [...document.querySelectorAll('#tab-lab section[data-sub]')].filter(n => !n.hidden && getComputedStyle(n).display !== 'none').map(n => n.id) }));
     console.log(size.name + ' lab sub-tabs: ' + JSON.stringify(subs));
-    if (subs.btns.length < 4 || subs.shown.some(id => !/bench|disub/i.test(id))) problems.push(size.name + ': Lab sub-tabs wrong ' + JSON.stringify(subs));
+    if (subs.btns.length < 4 || subs.shown.some(id => !/bench|disub|dye/i.test(id))) problems.push(size.name + ': Lab sub-tabs wrong ' + JSON.stringify(subs));
+    // [v5 batch 2] reagent plants, azo dye, N on the board, hetero ring, gallery
+    await page.evaluate(() => { const s = BZ.debug.state(); s.bench.active.aniline = { until: s.time + 600, y: 0.8 }; s.reag.hno3 = 5; s.reag.nh3 = 5; BZ.debug.refresh(); document.querySelector('[data-sub-go="bench"]').click(); });
+    await page.waitForTimeout(150);
+    const plants = await page.$$eval('#plantList .plant', x => x.length);
+    if (plants !== 4) problems.push(size.name + `: ${plants} reagent plants shown, want 4`);
+    await page.evaluate(() => document.querySelector('[data-diazo]').click());
+    await page.waitForSelector('[data-dye="hab"]');
+    await page.evaluate(() => document.querySelector('[data-dye="hab"]').click());
+    if (!(await page.evaluate(() => BZ.debug.state().dyes.hab))) problems.push(size.name + ': azo dye was not made');
+    { const db = await page.$('#dyeBox'); await db.scrollIntoViewIfNeeded(); const box = await db.boundingBox(); const jpg = await page.screenshot({ type: 'jpeg', quality: 50, clip: box }); console.log('SHOT-BEGIN ' + size.name + '-12-dyes\n' + jpg.toString('base64') + '\nSHOT-END'); }
+    { const pb = await page.$('#plantList'); await pb.scrollIntoViewIfNeeded(); const box = await pb.boundingBox(); const jpg = await page.screenshot({ type: 'jpeg', quality: 50, clip: box }); console.log('SHOT-BEGIN ' + size.name + '-13-plants\n' + jpg.toString('base64') + '\nSHOT-END'); }
     await page.evaluate(() => document.querySelector('[data-sub-go="fusion"]').click());
+    await page.evaluate(() => document.querySelector('[data-act="azaMode"]').click());
+    const sites = await page.$$eval('#board .aza-site', x => x.length);
+    if (!(sites > 0)) problems.push(size.name + ': no N sites on the board');
+    else {
+      await page.evaluate(() => document.querySelector('#board .aza-site').dispatchEvent(new MouseEvent('click', { bubbles: true })));
+      const az = await page.evaluate(() => ({ n: BZ.debug.state().fusion.aza.length, label: document.querySelectorAll('#board text.atom-n').length, side: document.getElementById('fusionSide').textContent.slice(0, 80) }));
+      console.log(size.name + ' N on the board: ' + JSON.stringify(az));
+      if (az.n !== 1 || az.label < 1) problems.push(size.name + ': N not placed ' + JSON.stringify(az));
+      const bb2 = await page.$('#board'); await bb2.scrollIntoViewIfNeeded(); const box = await bb2.boundingBox(); const jpg = await page.screenshot({ type: 'jpeg', quality: 50, clip: box }); console.log('SHOT-BEGIN ' + size.name + '-14-n-board\n' + jpg.toString('base64') + '\nSHOT-END');
+      await page.evaluate(() => document.querySelector('[data-act="azaMode"]').click());
+    }
+    await page.evaluate(() => { const s = BZ.debug.state(); s.huckelNext = 0; document.querySelector('[data-sub-go="huckel"]').click(); });
+    for (const sel of ['[data-hkn="5"]', '[data-hkq="0"]', '[data-hkx="S"]', '[data-hkgo]']) await page.evaluate(q => document.querySelector(q).click(), sel);
+    if (!(await page.evaluate(() => BZ.debug.state().huckel['h:thiophene']))) problems.push(size.name + ': thiophene not found on the Hückel bench');
+    await page.evaluate(() => document.querySelector('[data-sub-go="fusion"]').click());
+    await page.evaluate(() => { const b = document.querySelector('.tab[data-tab="ach"]'); b.hidden = false; b.click(); });
+    await page.waitForTimeout(150);
+    const gal = await page.$$eval('#galleryBox .gal', x => x.length);
+    console.log(size.name + ' gallery cards: ' + gal);
+    if (gal < 12) problems.push(size.name + `: gallery shows ${gal} cards`);
+    { const gb = await page.$('#galleryBox'); await gb.scrollIntoViewIfNeeded(); const box = await gb.boundingBox(); const jpg = await page.screenshot({ type: 'jpeg', quality: 50, clip: box }); console.log('SHOT-BEGIN ' + size.name + '-15-gallery\n' + jpg.toString('base64') + '\nSHOT-END'); }
+    await page.evaluate(() => document.querySelector('.tab[data-tab="lab"]').click());
     // [v5] toast queue: at most 2 on screen, same titles merge
     await page.waitForFunction(() => !document.querySelector('#toasts .toast'), null, { timeout: 40000 }).catch(() => {});
     const tq = await page.evaluate(async () => { for (let i = 0; i < 5; i++) BZ.debug.toast('Test ' + i, 'x', ''); for (let i = 0; i < 3; i++) BZ.debug.toast('Test 0', 'y', '');

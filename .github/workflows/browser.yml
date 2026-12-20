@@ -14,6 +14,10 @@ jobs:
           node-version: 20
       - name: Engine tests
         run: node tests/engine.test.js
+      - name: Chemistry check (RDKit)
+        run: |
+          pip install --quiet rdkit
+          python3 tests/chem_check.py
       - name: Install Chrome for Playwright
         run: |
           npm i --no-save playwright@1.49.1 http-server@14.1.1

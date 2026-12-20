@@ -225,7 +225,7 @@ E.tick(s, 0.05); ok(E.curMol(s).id === 'phenanthrene', 'auto-fuse follows last r
 s = fresh(); s.benzene = 1000;
 ok(!E.canReact(s, 'nitration'), 'bench locked before first prestige');
 s.prestigeTotal = 1;
-ok(E.startReaction(s, 'nitration', function () { return 1; }) && s.benzene === 800, 'reaction uses 20% of benzene');
+var hn0 = s.reag.hno3; ok(E.startReaction(s, 'nitration', function () { return 1; }) && s.benzene === 1000 && s.reag.hno3 === hn0 - 1, '[v5] reaction uses one HNO3, not benzene');
 ok(!E.startReaction(s, 'fc'), 'one slot at first');
 E.tick(s, 61); s.items.cursor = 1;
 near(E.derive(s).bpc, 1 + 0.95 / 0.8, 'nitrobenzene +100% x Y/0.8');
@@ -272,7 +272,7 @@ s2 = E.deserialize(JSON.stringify({ benzene: 5, items: { cursor: 2 } }));
 ok(s2.fusion.slots.join() === '0' && s2.rings === 0 && s2.bench.slots.length === 0 && !s2.paper.id, 'v1 save loads with fresh v2 fields');
 s = fresh(); s.rings = 3; E.fuse(s, [1]); s.prestigeTotal = 1; s.benzene = 50; E.startReaction(s, 'fc'); s.ascends = 1; E.startPaper(s, 'p2');
 s2 = E.deserialize(E.serialize(s));
-ok(s2.fusion.slots.join() === '0,1' && s2.bench.slots.length === 0 && s2.paper.saved.bench.slots.length === 1 && s2.paper.id === 'p2' && s2.paper.saved.benzene === 40, 'v2 fields round trip');
+ok(s2.fusion.slots.join() === '0,1' && s2.bench.slots.length === 0 && s2.paper.saved.bench.slots.length === 1 && s2.paper.id === 'p2' && s2.paper.saved.benzene === 50, 'v2 fields round trip');
 s2 = E.deserialize(JSON.stringify({ benzene: 1, fusion: { slots: [0, 1, 2] }, bench: { slots: [{ rx: 'boom' }], active: { x: 1 } }, paper: { id: 'p9' } }));
 ok(s2.fusion.slots.join() === '0' && !s2.bench.slots.length && !Object.keys(s2.bench.active).length && !s2.paper.id, 'broken v2 fields are cleaned');
 
@@ -532,7 +532,7 @@ ok(HK(6, 0) === 'aromatic' && HK(5, -1) === 'aromatic' && HK(7, 1) === 'aromatic
 ok(HK(4, 0) === 'anti' && HK(5, 1) === 'anti' && HK(7, -1) === 'anti', 'antiaromatic rings: 4n, flat');
 ok(HK(8, 0) === 'non' && HK(10, 0) === 'non', 'cyclooctatetraene (tub) and [10]annulene (crowded) are non-aromatic');
 ok(HK(5, 0) === 'radical' && HK(14, 1) === 'none', 'odd electron count is a radical; big rings only neutral');
-ok(E.huckelAromatic().length === 10, 'ten aromatic rings to find');
+ok(E.huckelAromatic().length === 15, 'ten carbon rings and five hetero rings to find');
 s = fresh(); s.items.cursor = 10; var hb = E.derive(s).bps;
 var h1 = E.tryRing(s, 6, 0); ok(h1.kind === 'aromatic' && h1.isNew && s.huckel['6,0'], 'finding benzene');
 near(E.derive(s).bps, hb * 1.01, 'each aromatic find +1% bps');
@@ -547,8 +547,8 @@ ok(E.disubMajor('nitro', 'm') && !E.disubMajor('nitro', 'p') && E.disubMajor('ch
 s = fresh(); s.prestigeTotal = 1; s.benzene = 1000; s.items.cursor = 10;
 ok(!E.canDisub(s, 'toluene'), 'needs the product on the bench');
 s.bench.active.toluene = { until: 600, y: 0.8 }; var db = E.derive(s).bps;
-var dr = E.disub(s, 'toluene', 'nitration', 'p', function () { return 0.5; });
-ok(dr && dr.major && s.benzene === 800 && E.derive(s).diOn, 'second substitution, main product, costs 20%');
+var hnd = s.reag.hno3, dr = E.disub(s, 'toluene', 'nitration', 'p', function () { return 0.5; });
+ok(dr && dr.major && s.benzene === 1000 && s.reag.hno3 === hnd - 1 && E.derive(s).diOn, 'second substitution, main product, uses one HNO3');
 ok(!E.canDisub(s, 'toluene'), 'one second substitution at a time');
 // long syntheses
 s = fresh(); ok(!E.startSynth(s, 'aspirin', 0), 'syntheses locked at first'); s.prestigeTotal = 3; s.benzene = 100;
@@ -728,6 +728,63 @@ ok(E.molById('naphthalene').perk.indexOf(C.perks.naphLife + ' s instead of ' + C
   ok(back.settings.labSub === 'nmr' && back.settings.miniLeft === true, 'new settings save');
   var r3 = BZ.Sim.run({ cps: 5, ascensions: 3, maxSec: 20 * 3600 });
   ok(r3.ascs.length === 3 && r3.ascs.every(function (a) { return a.sec > 0 && a.slots >= 7; }), 'bot plays 3 ascensions and reaches coronene in each (' + r3.ascs.map(function (a) { return Math.round(a.sec / 60); }).join(', ') + ' min)');
+})();
+// [v5 batch 2] reagent plants, N rings, hetero rings, azo dyes, calorimeter, Lattice tier 2, gallery
+(function () {
+  var s = fresh(); s.prestigeTotal = 1; s.reag.hno3 = 0;
+  ok(!E.canReact(s, 'nitration'), 'no HNO3, no nitration');
+  var per = E.plantPeriod(s, 'hno3'); s.reag.nh3 = 1; E.processPlants(s, per + 0.1);
+  ok(s.reag.hno3 === 1 && s.reag.nh3 <= 1, 'the Ostwald plant turns NH3 into HNO3');
+  s = fresh(); s.reag.nh3 = 0; s.reag.hno3 = 0; s.reagT.nh3 = 0; s.reagT.hno3 = 0; s.plants.nh3 = 1;
+  E.processPlants(s, E.plantPeriod(s, 'hno3') * 0.99); ok(s.reag.hno3 === 0, 'no NH3, no HNO3');
+  s = fresh(); E.processPlants(s, 1e6); ok(s.reag.so3 === E.plantCap(s, 'so3'), 'stock stops at the cap');
+  s = fresh(); var c0 = E.plantCost(s, 'cl2'); s.benzene = c0; ok(E.buyPlant(s, 'cl2') && s.plants.cl2 === 2 && s.benzene === 0, 'plant level 2 costs ' + c0);
+  near(E.plantPeriod(s, 'cl2'), C.plantSec / 2, 'level 2 makes reagent twice as fast');
+  s.lattice.pressure = true; near(E.plantPeriod(s, 'cl2'), C.plantSec / 2 / C.pressureMult, 'High pressure node');
+  s = fresh(); s.reag.so3 = 0; var off = E.offlineGain(s, 3 * C.plantSec); ok(s.reag.so3 === 3, 'plants work while you are away');
+  // N rings
+  s = fresh(); s.prestigeTotal = 1; s.items.cursor = 10; s.reag.nh3 = 6; var b0 = E.derive(s).bps;
+  ok(E.azaSites(s).length === 6, 'benzene has 6 CH sites');
+  var r = E.toggleAza(s, 0, 0); ok(r.ok && r.info.name === 'Pyridine' && r.first && s.gallery['aza:Pyridine'], 'one N in benzene is pyridine, new for the gallery');
+  near(E.derive(s).bps / b0, 1 + C.aza.per, 'an N gives +8% bps');
+  var dz = E.azaInfo(s); ok(dz.C === 5 && dz.H === 5 && dz.N === 1, 'pyridine is C5H5N');
+  ok(E.toggleAza(s, 0, 3).info.name === 'Pyrazine', 'N opposite: pyrazine');
+  ok(!E.toggleAza(s, 0, 1).ok, 'three N is too many');
+  ok(E.toggleAza(s, 0, 3).removed && E.toggleAza(s, 0, 1).info.name === 'Pyridazine', 'N next door: pyridazine');
+  s = fresh(); s.rings = 9; E.fuse(s, [1]); var sites = E.azaSites(s); ok(sites.length === 8, 'naphthalene has 8 CH sites');
+  var names = {}; sites.forEach(function (a) { var t = fresh(); t.rings = 9; E.fuse(t, [1]); names[E.toggleAza(t, a[0], a[1]).info.name] = 1; });
+  ok(names.Quinoline && names.Isoquinoline && Object.keys(names).length === 2, 'one N on naphthalene is quinoline or isoquinoline');
+  s = fresh(); s.rings = 9; s.reag.nh3 = 5; var a0 = E.azaSites(s)[0]; E.toggleAza(s, a0[0], a0[1]);
+  var before = s.fusion.aza.length; E.fuse(s, [1]); ok(s.fusion.aza.every(function (a) { return E.isAzaSite(s, a[0], a[1]); }), 'an N buried by a fusion is dropped (' + before + ' -> ' + s.fusion.aza.length + ')');
+  s.prestigeAsc = C.ascendPrestiges; E.ascend(s, ''); ok(s.fusion.aza.length === 0, 'N rings reset on ascend');
+  s = fresh(); s.reag.nh3 = 0; ok(E.toggleAza(s, 0, 0).why === 'nh3', 'an N needs NH3');
+  // hetero rings
+  ['pyridine', 'pyrrole', 'furan', 'thiophene', 'pyrylium'].forEach(function (id) { var e = C.hetero.filter(function (h) { return h.id === id; })[0]; ok(E.heteroInfo(e.n, e.q, e.x).kind === 'aromatic', id + ' is aromatic'); });
+  ok(E.heteroInfo(6, 0, 'O').kind === 'non' && E.heteroInfo(5, 0, 'N').kind === 'none', '2H-pyran is not aromatic; other hetero rings are not on this bench');
+  s = fresh(); var hr = E.tryRing(s, 5, 0, 'S'); ok(hr.kind === 'aromatic' && hr.isNew && s.huckel['h:thiophene'], 'thiophene counts as a find');
+  // dyes
+  s = fresh(); s.prestigeTotal = 1; s.items.cursor = 10; s.reag.hno3 = 5; ok(!E.canDiazo(s), 'diazotising needs aniline');
+  s.bench.active.aniline = { until: 1e9, y: 0.8 }; var hn = s.reag.hno3;
+  ok(E.diazotise(s) && s.reag.hno3 === hn - 1 && E.diazoOn(s), 'diazotise uses one HNO3');
+  var bb = E.derive(s).bps; var cp = E.couple(s, 'sudan'); ok(cp && cp.first && s.dyes.sudan && !E.diazoOn(s), 'couple with 2-naphthol: Sudan I');
+  near(E.derive(s).bps / bb, 1 + C.dyeBps, 'a new dye gives +2% bps');
+  E.diazotise(s); s.time += C.diazoSec + 1; ok(!E.couple(s, 'hab'), 'the diazonium salt falls apart after 60 s');
+  E.diazotise(s); ok(!E.couple(s, 'sudan').first && s.buffs.dye > s.time, 'a second batch gives the dye boost');
+  // calorimeter
+  s = fresh(); ok(!E.canCalor(s), 'calorimeter needs benzene found aromatic'); E.tryRing(s, 6, 0); ok(E.measureCalor(s) && s.calorim && !E.canCalor(s), 'measure once');
+  near(3 * C.calor.alkene - C.calor.benzene, 152, 'resonance energy 152 kJ/mol');
+  // Lattice tier 2
+  s = fresh(); s.crystals = 100; ok(!E.buyNode(s, 'seed'), 'second row is locked at first');
+  ['nucleation', 'memory', 'bench', 'stacking', 'heated'].forEach(function (id) { E.buyNode(s, id); });
+  ok(E.tier2Open(s) && E.buyNode(s, 'seed'), 'five first-row nodes open the second row');
+  var cr = s.crystals; ok(E.buyNode(s, 'anneal') && E.buyNode(s, 'anneal') && s.anneal === 2 && s.crystals === cr - 2 - 3, 'Annealing levels cost 2, then 3');
+  s.prestigeAsc = C.ascendPrestiges; E.ascend(s, ''); ok(s.rings >= C.seedRings, 'Seed crystal: rings at the start of an ascension');
+  s = fresh(); s.fusion.slots = [0, 1, 2, 3, 4, 5, 6]; s.prestigeAsc = 25; var c1 = E.crystalsOnAscend(s); s.lattice.twin = true; ok(E.crystalsOnAscend(s) === c1 + 1, 'Twinning: +1 crystal');
+  // save round trip for the new fields
+  s = fresh(); s.plants.nh3 = 3; s.reag.cl2 = 5; s.dyes.hab = true; s.gallery['aza:Quinoline'] = 5; s.anneal = 2; s.fusion.aza = [[0, 2]]; s.calorim = true; s.settings.dye = 'hab';
+  var back = E.deserialize(E.serialize(s));
+  ok(back.plants.nh3 === 3 && back.reag.cl2 === 5 && back.dyes.hab && back.gallery['aza:Quinoline'] === 5 && back.anneal === 2 && back.fusion.aza[0][1] === 2 && back.calorim && back.settings.dye === 'hab', 'Batch 2 fields save and load');
+  var old = E.deserialize(JSON.stringify({ benzene: 5 })); ok(old.plants.nh3 === 1 && old.reag.hno3 === C.plantStart && old.fusion.aza.length === 0, 'old saves get starter plants');
 })();
 console.log(pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
