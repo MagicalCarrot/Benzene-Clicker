@@ -184,7 +184,7 @@
   "streak lost": "連続がとぎれた"
  },
  "zh": {
-  "Benzene Clicker": "苯點擊器",
+  "Benzene Clicker": "苯環工坊",
   "benzene": "苯",
   "per click": "每次點擊",
   "Machinery takeover!": "機器叛變!",

@@ -942,6 +942,7 @@ ok(E.molById('naphthalene').perk.indexOf(C.perks.naphLife + ' s instead of ' + C
   var intro = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8").match(/data-sub="fusion">([^<]*)</)[1];
   ok(/k-th fusion costs k rings/.test(intro) && /past coronene, each new hexagon costs 1 ring/.test(intro), 'the Lab intro gives both ring prices');
   I.set('zh'); ok(/k 次融合要 k 個環/.test(I.t(intro)) && /1 個環/.test(I.t(intro)), 'and so does its Chinese');
+  I.set('zh'); ok(I.t('Benzene Clicker') === '苯環工坊' && I.f('{0} benzene · {1}', '5', I.t('Benzene Clicker')) === '5 苯 · 苯環工坊', 'the Chinese name is 苯環工坊, in the tab title too');
   I.set('ja'); ok(I.t('Buy 50 T-shirts') === 'Tシャツを50枚買う' && I.t('Reach 3 prestiges') === '転生3回に届く', 't() finds a key with the numbers taken out');
   ok(I.t('Ready in 2 h, even if you close the game.') === 'ゲームを閉じていても2時間で完成します。', 'templates fill numbers back in');
   I.set('en');

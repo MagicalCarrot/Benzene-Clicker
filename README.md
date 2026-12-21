@@ -223,6 +223,7 @@ From the v5 plan. A bot played 14 ascensions on v4.3 and found long ascensions f
 
 - The spectrum puzzle now reads fully in 日本語 and 繁體中文: the question, the hint, the hydrogen counts under each drawing, the answer review and the drawing labels.
 - The fusion board's labels (Fused, Can fuse on its own, Needs a partner hexagon) and its status lines are translated too, and pictures' own labels are now translated by the page.
+- The 繁體中文 name of the game is now **苯環工坊** (title bar, browser tab and save-file messages). The browser tab's title is translated too.
 - The Lab intro gives both prices: up to coronene the $k$-th fusion costs $k$ rings; past coronene each new hexagon costs 1 ring. A Fuse button you can't afford says "Need 1 more ring" (or "Need 2 more rings").
 
 ## Changelog: v5.6 (full Japanese and Chinese)

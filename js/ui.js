@@ -2033,7 +2033,7 @@
     if (Math.random() < E.goldenChance(S, dt * sp, D)) { spawnGolden(); if (Math.random() < E.goldenPair(S)) spawnGolden(); }
     if (now - lastAch > 500) { lastAch = now; checkAch(); }
     if (now - lastSave > C.autosaveSeconds * 1000) save();
-    if (now - lastTitle > 1000) { lastTitle = now; document.title = (titleAlert && document.hidden && Math.floor(now / 1000) % 2 ? '★ ' + titleAlert + ' · ' : '') + fmt(Math.floor(S.benzene)) + ' benzene · Benzene Clicker'; }
+    if (now - lastTitle > 1000) { lastTitle = now; document.title = (titleAlert && document.hidden && Math.floor(now / 1000) % 2 ? '★ ' + titleAlert + ' · ' : '') + LF('{0} benzene · {1}', fmt(Math.floor(S.benzene)), L('Benzene Clicker')); }   // [v5.6.1] the tab title in the player's language
   }
 
   // [v4] machine sabotage: sparks pop up during a takeover; each one tapped cuts what the machines divert
@@ -2055,7 +2055,7 @@
 
   // [v4] when the tab is in the background, the title flashes for golden benzene, orders and takeovers
   var titleAlert = '', sessionStart = performance.now();
-  function alertTitle(msg) { if (document.hidden) titleAlert = msg; }
+  function alertTitle(msg) { if (document.hidden) titleAlert = L(msg); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) titleAlert = ''; });
 
   // [v4] scene budget: if frames drop below 50 fps for 3 s on the Store, freeze scene motion and redraw less often
