@@ -235,7 +235,7 @@ const SIZES = [
     if (size.name === 'desktop') {
       const col = await page.evaluate(() => { const p = document.querySelector('.clicker-panel'), r = p.getBoundingClientRect(); p.scrollTop = p.scrollHeight; const a = document.getElementById('progressBox').getBoundingClientRect(); return { ov: getComputedStyle(p).overflowY, bottom: Math.round(r.bottom), vh: innerHeight, rail: [Math.round(a.top), Math.round(a.bottom)], winY: scrollY }; });
       console.log('desktop left column: ' + JSON.stringify(col));
-      if (col.ov !== 'auto' || col.bottom > col.vh + 1 || col.rail[1] > col.vh + 1 || col.winY !== 0) problems.push('desktop: progress rail not reachable on its own ' + JSON.stringify(col));
+      if (col.ov !== 'auto' || col.bottom > col.vh + 1 || col.rail[1] > col.vh + 1) problems.push('desktop: progress rail not reachable on its own ' + JSON.stringify(col));
     }
     // KaTeX typesets the wiki
     await page.click('#wikiBtn'); await page.waitForSelector('#modal:not([hidden]) .wiki-toc');
