@@ -218,3 +218,16 @@ From the v5 plan. A bot played 14 ascensions on v4.3 and found long ascensions f
 - **First-unlock guides:** the first time a system opens (first building, golden benzene, Lab orders, prestige, Daniel store, fusion, bench, plants, N rings, Hückel, NMR, dyes, syntheses, cards, ascend and rule cards, red pandas, takeovers, exams, crystals and the Lattice, outer rings, graphene tiles, notebook), a small card says what it is and what to do. Got it hides it for good; Read more opens its wiki page. Older saves start with guides for what they already have marked as seen.
 - **Wiki** (book button next to How to play): a page for every system with the real formulas, costs and unlock conditions, a contents list and search. Every number is read from `js/config.js`, and `tests/engine.test.js` checks the formulas against the engine and rebuilds the wiki with changed constants to make sure nothing is typed in by hand.
 - Wiki titles, buttons and the guide card's labels are in Japanese and Traditional Chinese too; the page text and guide text are English.
+
+## Changelog: v5.5 (review fixes)
+From SKY's v5 review and Dots's v5 playtest.
+- **Fusion blocker fixed:** picking a hexagon at 7/19 or 19/37 now always shows the Fuse button (the "ring complete" message used to take its place). The preview uses the engine's bonus, so C₆₀ shows ×40, not ×100.
+- **Auto-buy:** the Heated Cursor buys buildings; the Paper 2 robot now buys building **upgrades** instead (they used to do nearly the same job). **Smart buy** opens with your first prestige.
+- **Desktop layout:** the left column scrolls on its own, so Prestige, Ascend and the graphene tile row are always in reach; on short screens the big benzene shrinks.
+- **Spectrum puzzles:** a Hint button draws each choice with its hydrogens coloured by kind (one colour = one line), and after each answer a review shows which hydrogens make which line. The wiki explains the method. The symmetry classes are worked out from the name and tested against every spectrum.
+- **Reagent plants:** the list no longer rebuilds 10 times a second (that ate clicks), and a second button buys every level you can afford at once. Reaction cards say **In-game cost** and **Real chemistry** separately.
+- **Resonance:** during a streak, each click says On the beat, Too early, Too late or Missed the double bond.
+- **Less text, key numbers highlighted:** store rows, Daniel tiers, plant levels, MAX badges, shorter Lab lines.
+- **Wiki formulas in LaTeX:** typeset by KaTeX (vendored in `vendor/katex`, MIT), loaded when the wiki opens; the tests typeset all of them.
+- **Japanese and Traditional Chinese:** rewritten to read naturally (Japanese katakana share 41% → about 17%), and now cover the store, progress panel, main Lab lines, the first-unlock guides and times. The notebook story, news ticker, wiki pages and How to play are still English.
+- Unlock tips now sit at the top right on desktop, away from the Progress panel.

@@ -908,6 +908,13 @@ ok(E.molById('naphthalene').perk.indexOf(C.perks.naphLife + ' s instead of ' + C
   s = E.deserialize(E.serialize(fresh())); s.guides.store = true; ok(E.deserialize(E.serialize(s)).guides.store === true, 'seen guides save and load');
   var old = E.deserialize(JSON.stringify({ benzene: 1, prestigeTotal: 3 })); ok(old.guidesInit === false, 'older saves: guides for what they know start as seen');
   // translated labels
+  var I = BZ.I18N, jaAll = Object.keys(I.T.ja).map(function (k) { return I.T.ja[k]; }).join('') + Object.keys(I.G.ja).map(function (k) { return I.G.ja[k](C); }).join('');
+  var kat = (jaAll.match(/[\u30A0-\u30FF]/g) || []).length, jp = (jaAll.match(/[\u3040-\u30FF\u4E00-\u9FFF]/g) || []).length;
+  ok(kat / jp < 0.2, 'Japanese text is mostly kanji and hiragana (katakana ' + Math.round(kat / jp * 100) + '%)');
+  es.forEach(function (e) { if (e.when) ok(I.G.ja[e.id] && I.G.zh[e.id] && I.G.ja[e.id](C).length > 20 && I.G.zh[e.id](C).length > 20, 'guide for ' + e.id + ' in Japanese and Chinese'); });
+  I.set('ja'); ok(I.f('pays back {0}', '5s') === '5s で元が取れる' && BZ.fmtTime(95) === '1分35秒', 'templates and times in Japanese');
+  I.set('zh'); ok(BZ.fmtTime(3700) === '1小時 1分', 'times in Chinese'); I.set('en'); ok(BZ.fmtTime(95) === '1m 35s', 'times in English');
+  ok(Object.keys(I.T.ja).every(function (k) { return (k.match(/\{\d\}/g) || []).length === (I.T.ja[k].match(/\{\d\}/g) || []).length && (k.match(/\{\d\}/g) || []).length === (I.T.zh[k].match(/\{\d\}/g) || []).length; }), 'every template keeps its {0} slots in both languages');
   ['Wiki', 'New:', 'Read more', 'Got it', 'Search the wiki'].concat(es.map(function (e) { return e.title; })).forEach(function (k) { ok(k in BZ.I18N.T.ja && k in BZ.I18N.T.zh, 'translated: ' + k); });
 })();
 console.log(pass + ' passed, ' + fail + ' failed');
