@@ -39,9 +39,11 @@ const SIZES = [
     try { await page.click('#modalActions button', { timeout: 5000 }); }
     catch (e) { problems.push(size.name + ': the How to play button cannot be tapped (something covers it)'); await page.click('#modalActions button', { force: true }); }
     // play a bit through the debug hooks so the store has buildings, upgrades and scenes
-    await page.evaluate(() => { const s = BZ.debug.state(); s.benzene = 5e8; s.runEarned = 5e8; BZ.debug.refresh(); });
+    // [v5.5] Smart buy waits for the first prestige
+    if (await page.isVisible('#smartBuy')) problems.push(size.name + ': Smart buy shows on a new save');
+    await page.evaluate(() => { const s = BZ.debug.state(); s.benzene = 5e8; s.runEarned = 5e8; s.prestigeTotal = 1; s.items.cursor = (s.items.cursor || 0) + 1; BZ.debug.refresh(); }); // a building in the same tick, so its guide comes before the prestige one
     for (let i = 0; i < 30; i++) await page.click('#bigBenzene', { force: true });
-    await page.click('#smartBuy');
+    await page.click('#smartBuy', { force: true });   // the store guide card may sit over it on a phone
     await page.waitForTimeout(300);
     await shot(page, size.name + '-2-store', true);
     // [v5.4] the first building brings up its guide card; Read more opens the wiki on that page
@@ -200,6 +202,47 @@ const SIZES = [
     const nm = await page.$$eval('.mod', x => x.length); if (nm !== 4) problems.push(size.name + `: ascend shows ${nm} rule rows, want 4`);
     await shot(page, size.name + '-9-ascend-rules');
     await page.evaluate(() => document.querySelector('#modalActions button').click());
+    // [v5.5] Dots's blocker: a picked hexagon always shows Fuse, also at 7/19 and 19/37
+    for (const at of [7, 19]) {
+      await page.evaluate(n => { const s = BZ.debug.state(); s.paper = {}; s.lattice.circum = true; s.lattice.circum2 = true; s.fusion.slots = Array.from({ length: n }, (_, i) => i); s.fusion.aza = []; s.rings = 30; s.settings.labSub = 'fusion'; BZ.debug.refresh(); const b = document.querySelector('.tab[data-tab="lab"]'); b.hidden = false; b.click(); }, at);
+      await page.waitForTimeout(300);
+      const solo = await page.evaluate(() => { const c = document.querySelector('#board polygon.cell.can'); return c ? +c.dataset.slot : -1; });
+      if (solo < 0) { problems.push(size.name + ': no solo hexagon offered at ' + at); continue; }
+      await page.evaluate(x => document.querySelector('#board polygon[data-slot="' + x + '"]').dispatchEvent(new MouseEvent('click', { bubbles: true })), solo);
+      await page.waitForTimeout(250);
+      const fb = await page.evaluate(() => { const b = document.querySelector('#fusionSide [data-act="fuse"]'); return b ? { txt: b.textContent, off: b.disabled } : null; });
+      console.log(size.name + ' fuse at ' + at + ': ' + JSON.stringify(fb));
+      if (!fb || fb.off) { problems.push(size.name + ': no Fuse button after picking a hexagon at ' + at); continue; }
+      const r0 = await page.evaluate(() => BZ.debug.state().rings);
+      await page.evaluate(() => document.querySelector('#fusionSide [data-act="fuse"]').click());
+      await page.waitForTimeout(250);
+      const after = await page.evaluate(() => ({ n: BZ.debug.state().fusion.slots.length, rings: BZ.debug.state().rings }));
+      if (after.n !== at + 1 || after.rings !== r0 - 1) problems.push(size.name + ': fusing at ' + at + ' gave ' + JSON.stringify(after));
+      if (at === 7) { const shot7 = await page.$('#fusionSide'); if (shot7) { const box = await shot7.boundingBox(); if (box) { const jpg = await page.screenshot({ type: 'jpeg', quality: 50, clip: box }); console.log('SHOT-BEGIN ' + size.name + '-21-fusion-side\n' + jpg.toString('base64') + '\nSHOT-END'); } } }
+    }
+    // spectrum hint and review
+    await page.evaluate(() => { const s = BZ.debug.state(); s.nmrNext = 0; BZ.Engine.nmrNew(s); s.settings.labSub = 'nmr'; BZ.debug.refresh(); const b = document.querySelector('[data-sub-go="nmr"]'); if (b) b.click(); });
+    await page.waitForTimeout(300);
+    await page.evaluate(() => document.querySelector('[data-nmr="hint"]').click());
+    await page.waitForTimeout(250);
+    const hint = await page.evaluate(() => document.querySelectorAll('#nmrBox .iso-svg').length);
+    if (hint < 3) problems.push(size.name + ': spectrum hint shows ' + hint + ' drawings');
+    { const nb2 = await page.$('#nmrBox'); await nb2.scrollIntoViewIfNeeded(); const box = await nb2.boundingBox(); const jpg = await page.screenshot({ type: 'jpeg', quality: 50, clip: box }); console.log('SHOT-BEGIN ' + size.name + '-22-nmr-hint\n' + jpg.toString('base64') + '\nSHOT-END'); }
+    await page.evaluate(() => { const s = BZ.debug.state(); document.querySelector('[data-nmr="' + s.nmr.ans + '"]').click(); });
+    await page.waitForTimeout(250);
+    if (!(await page.evaluate(() => !!document.querySelector('#nmrBox .nmr-review')))) problems.push(size.name + ': no answer review after a spectrum');
+    // desktop: the left column scrolls on its own, so the progress rail is reachable without scrolling the store
+    if (size.name === 'desktop') {
+      const col = await page.evaluate(() => { const p = document.querySelector('.clicker-panel'), r = p.getBoundingClientRect(); p.scrollTop = p.scrollHeight; const a = document.getElementById('progressBox').getBoundingClientRect(); return { ov: getComputedStyle(p).overflowY, bottom: Math.round(r.bottom), vh: innerHeight, rail: [Math.round(a.top), Math.round(a.bottom)], winY: scrollY }; });
+      console.log('desktop left column: ' + JSON.stringify(col));
+      if (col.ov !== 'auto' || col.bottom > col.vh + 1 || col.rail[1] > col.vh + 1) problems.push('desktop: progress rail not reachable on its own ' + JSON.stringify(col));
+    }
+    // KaTeX typesets the wiki
+    await page.click('#wikiBtn'); await page.waitForSelector('#modal:not([hidden]) .wiki-toc');
+    await page.waitForFunction(() => document.querySelectorAll('.tex.typeset').length > 30, null, { timeout: 8000 }).catch(() => problems.push(size.name + ': wiki formulas were not typeset'));
+    await page.evaluate(() => { const st = document.getElementById('wiki-prestige'); st.scrollIntoView(); });
+    await shot(page, size.name + '-23-wiki-latex');
+    await page.evaluate(() => { const b = document.querySelectorAll('#modalActions button'); b[b.length - 1].click(); });
     // [v5 batch 3] the third ring, a graphene tile, bulk prestige, the December skin and the language switch
     await page.evaluate(() => { const s = BZ.debug.state(); s.paper = {}; s.lattice.circum = true; s.lattice.circum2 = true; s.fusion.slots = Array.from({ length: 37 }, (_, i) => i); s.fusion.aza = [];
       s.ascLayer = 5; s.prestigeAsc = 3; s.settings.labSub = 'fusion'; BZ.debug.refresh(); const b = document.querySelector('.tab[data-tab="lab"]'); b.hidden = false; b.click(); });
@@ -234,15 +277,39 @@ const SIZES = [
     await page.evaluate(() => { document.getElementById('toasts').innerHTML = ''; const r = document.querySelector('.scene-svg'); if (r) r.scrollIntoView({ block: 'center' }); });
     await page.waitForTimeout(300);
     { const row = await page.$('.scene-svg'); if (row) { const box = await row.boundingBox(); const jpg = await page.screenshot({ type: 'jpeg', quality: 50, clip: box }); console.log('SHOT-BEGIN ' + size.name + '-16-snake\n' + jpg.toString('base64') + '\nSHOT-END'); } }
-    for (const [lang, want] of [['ja', 'プレステージ'], ['zh', '轉生']]) {
-      await page.evaluate(l => { const sel = document.getElementById('setLang'); sel.value = l; sel.dispatchEvent(new Event('change')); }, lang);
+    // [v5.6] a language change from Japanese or Chinese reloads the page (the save is written first)
+    const setLang = async (l, reload) => {
+      const nav = reload ? page.waitForNavigation({ waitUntil: 'load', timeout: 15000 }) : null;
+      await page.evaluate(x => { const sel = document.getElementById('setLang'); sel.value = x; sel.dispatchEvent(new Event('change')); }, l);
+      if (nav) { await nav; await page.waitForTimeout(1500); await page.evaluate(() => { const m = document.getElementById('modal'); if (m && !m.hidden) { const b = document.querySelectorAll('#modalActions button'); if (b.length) b[0].click(); } }); }
+      await page.waitForTimeout(400);
+    };
+    let prevLang = 'en';
+    for (const [lang, want] of [['ja', '転生'], ['zh', '轉生']]) {
+      await setLang(lang, prevLang !== 'en'); prevLang = lang;
+      // nothing on the visible page should still be an English sentence
+      for (const tab of ['store', 'lab', 'notes', 'ach', 'settings']) {
+        await page.evaluate(t => { const b = document.querySelector('.tab[data-tab="' + t + '"]'); if (b) b.click(); }, tab);
+        await page.waitForTimeout(250);
+        const eng = await page.evaluate(() => {
+          const out = []; const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n;
+          while ((n = w.nextNode())) {
+            const p = n.parentElement; if (!p || p.closest('script,style,svg,.tex,.katex,[hidden]') || !p.offsetParent) continue;
+            const t = n.nodeValue.trim(); if (/\b(the|and|your|you|Buy|Next|with|for|from|each|until)\b/.test(t) && !/bicarburet|Aromatic Sextet|a xylene/.test(t)) out.push(t.slice(0, 80));
+          }
+          return out;
+        });
+        if (eng.length) problems.push(size.name + ' ' + lang + ' ' + tab + ': English left: ' + eng.slice(0, 3).join(' | '));
+      }
+      await page.evaluate(() => document.querySelector('.tab[data-tab="store"]').click());
       await page.waitForTimeout(300);
       const txt = await page.evaluate(() => ({ btn: document.getElementById('prestigeBtn').textContent.trim(), lang: document.documentElement.lang, store: document.querySelector('.tab[data-tab="store"]').textContent.trim() }));
       console.log(size.name + ' ' + lang + ': ' + JSON.stringify(txt));
       if (txt.btn !== want) problems.push(size.name + ': ' + lang + ' prestige button reads ' + txt.btn);
       await shot(page, size.name + '-17-lang-' + lang);
     }
-    await page.evaluate(() => { const sel = document.getElementById('setLang'); sel.value = 'en'; sel.dispatchEvent(new Event('change')); const s = BZ.debug.state(); s.settings.season = 'auto'; BZ.debug.replace(s); });
+    await setLang('en', true);
+    await page.evaluate(() => { const s = BZ.debug.state(); s.settings.season = 'auto'; BZ.debug.replace(s); });
     await page.waitForTimeout(300);
     if (await page.evaluate(() => document.getElementById('prestigeBtn').textContent.trim()) !== 'Prestige') problems.push(size.name + ': switching back to English failed');
     // phone: tabs sit on the bottom edge

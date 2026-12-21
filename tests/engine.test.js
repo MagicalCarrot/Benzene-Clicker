@@ -7,7 +7,7 @@ var ctx = { console: console, Math: Math, Date: Date, JSON: JSON,
   atob: function (b) { return Buffer.from(b, 'base64').toString('binary'); },
   unescape: unescape, escape: escape, encodeURIComponent: encodeURIComponent, decodeURIComponent: decodeURIComponent };
 ctx.globalThis = ctx; vm.createContext(ctx);
-['config', 'format', 'achievements', 'story', 'art', 'engine', 'scenes', 'i18n', 'wiki'].forEach(function (f) {
+['config', 'format', 'achievements', 'story', 'art', 'engine', 'scenes', 'news', 'i18n', 'lang/ja', 'lang/zh', 'wiki'].forEach(function (f) {
   vm.runInContext(fs.readFileSync(path.join(dir, f + '.js'), 'utf8'), ctx, { filename: f + '.js' });
 });
 var BZ = ctx.BZ, E = BZ.Engine, C = BZ.CONFIG;
@@ -253,7 +253,10 @@ s = fresh(); s.papers.p8 = 1; ok(E.checkAchievements(s).some(function (a) { retu
 s = fresh(); s.panda.heated = 1; s.papers.p2 = 4; s.papers.p4 = 4; s.auto.items = true;
 ok(E.machineLoad(s) === 3, 'machine load counts robots');
 near(E.takeoverCooldown(s), 600 / 2.5, 'cooldown 600/(1+0.5L)');
-s.benzene = 1e6; s.heatedOn = false; E.tick(s, 0.05); ok((s.items.cursor || 0) > 0, 'store auto-buy works');
+s.benzene = 1e6; s.heatedOn = false; s.items.cursor = 5; E.tick(s, 0.05); ok((s.upg.cursor || 0) > 0 && s.items.cursor === 5, 'the upgrade robot buys upgrades, not buildings');
+s = fresh(); s.panda.heated = 1; s.heatedOn = true; s.benzene = 1e6; E.tick(s, 0.05); ok((s.items.cursor || 0) > 0 && !(s.upg.cursor > 0), 'the Heated Cursor buys buildings, not upgrades');
+s = fresh(); ok(!E.smartBuyUnlocked(s), 'Smart buy is locked on a new save'); s.prestigeTotal = 1; ok(E.smartBuyUnlocked(s), 'and opens with the first prestige');
+s = fresh(); s.panda.heated = 1; s.papers.p2 = 4; s.papers.p4 = 4; s.auto.items = true;
 s = fresh(); s.papers.p4 = 4; s.panda.torch = 1; s.benzene = 3e15; E.tick(s, 0.05); s.time += 1; var ev = E.tick(s, 0.05);
 ok(ev.destroyed && !s.takeover.active, 'auto-destroy robot');
 
@@ -846,6 +849,14 @@ ok(E.molById('naphthalene').perk.indexOf(C.perks.naphLife + ' s instead of ' + C
   ok(ids.c13p3 && ids.c14p1 && ids.c15p3, 'chapters XIII to XV exist');
 })();
 
+// ---------- v5.5 review fixes ----------
+(function () {
+  C.nmr.families.forEach(function (f) { f.isomers.forEach(function (iso) { var k = E.nmrClasses(iso.name);
+    ok(JSON.stringify(k.ringH.map(function (o) { return o.length; })) === JSON.stringify(iso.ar) && JSON.stringify(f.group === 'CH₃' ? k.groups.map(function (o) { return 3 * o.length; }) : []) === JSON.stringify(iso.me), 'symmetry classes give the spectrum of ' + iso.name); }); });
+  var s = fresh(); s.benzene = 1e300; var n = E.plantMaxLevels(s, 'nh3'); ok(n === C.plantMax - 1 && E.buyPlantMax(s, 'nh3') === n && s.plants.nh3 === C.plantMax, 'buy a plant to max level in one go');
+  s = fresh(); s.benzene = E.plantCost(s, 'nh3') * 1.5; ok(E.plantMaxLevels(s, 'nh3') === 1, 'max levels counts only what you can afford');
+  near(E.fusionBonus(60), 40, 'C60 bonus is x40 (the preview uses the same function)');
+})();
 // ---------- v5.4: first-unlock guides and the wiki ----------
 (function () {
   var W = BZ.Wiki, es = W.entries(C, E), ids = {};
@@ -856,15 +867,23 @@ ok(E.molById('naphthalene').perk.indexOf(C.perks.naphLife + ' s instead of ' + C
   var txt = W.text(C, E);
   ok(!/undefined|NaN|\[object/.test(txt), 'wiki text has no undefined or NaN');
   // the numbers in the wiki are the numbers in the code
-  ok(txt.indexOf('price = base × ' + C.costGrowth + '^n') >= 0, 'wiki building price uses costGrowth ' + C.costGrowth);
-  ok(txt.indexOf(C.milestoneMult + '^⌊n/' + C.milestoneEvery + '⌋') >= 0, 'wiki milestone formula');
-  ok(txt.indexOf('× ' + C.prestigeGrowth + '^p × A') >= 0 && txt.indexOf('eyes = ' + C.eyesPerPrestige + ' + ⌊log_' + C.prestigeGrowth) >= 0, 'wiki prestige goal and eyes');
-  ok(txt.indexOf('A = ' + C.ascendReqMult + '^min(a, ' + C.ascendReqSoftAt + ') × ' + C.ascendReqLate + '^max(0, a − ' + C.ascendReqSoftAt + ')') >= 0, 'wiki ascension goal factor');
-  ok(txt.indexOf('bamboo = ' + C.bambooPerAscend + ' + ⌊(min(p, ' + C.bambooBonusCap + ') − ' + C.ascendPrestiges + ') / ' + C.bambooBonusEvery + '⌋') >= 0, 'wiki bamboo formula');
-  ok(txt.indexOf('crystals = ' + C.crystalBase + ' + ⌊max(0, p − 21) / ' + C.crystalExtraEvery + '⌋') >= 0, 'wiki crystal formula');
-  ok(txt.indexOf('price = ' + C.plantCost + ' × R × ' + C.plantGrowth + '^L−1') >= 0, 'wiki plant price');
-  ok(txt.indexOf('bps × ' + C.tile.mult + '^t') >= 0 && txt.indexOf(C.tile.minAsc + ' ascensions since your last tile') >= 0, 'wiki graphene tile');
-  ok(txt.indexOf('π electrons = 4n + 2') >= 0 && txt.indexOf((3 * C.calor.alkene - C.calor.benzene) + ' kJ/mol') >= 0, 'wiki Hückel and calorimeter');
+  var F = W.formulas(C, E), has = function (s) { return F.indexOf(s) >= 0; };
+  ok(has('\\text{price} = \\text{base} \\times ' + C.costGrowth + '^{n}'), 'wiki building price uses costGrowth ' + C.costGrowth);
+  ok(has('\\text{bps} = n \\times \\text{base} \\times ' + C.milestoneMult + '^{\\lfloor n/' + C.milestoneEvery + ' \\rfloor} \\times ' + C.starMult + '^{s} \\times ' + C.upgrades.mult + '^{u}'), 'wiki building output formula');
+  ok(has('R = 4 \\times 10^{14} \\times ' + C.prestigeGrowth + '^{p} \\times A') && C.prestigeBase === 4e14, 'wiki prestige goal');
+  ok(has('\\text{eyes} = ' + C.eyesPerPrestige + ' + \\left\\lfloor \\log_{' + C.prestigeGrowth + '} \\frac{\\text{earned}}{R} \\right\\rfloor'), 'wiki eyes');
+  ok(has('A = ' + C.ascendReqMult + '^{\\min(a,\\,' + C.ascendReqSoftAt + ')} \\times ' + C.ascendReqLate + '^{\\max(0,\\,a - ' + C.ascendReqSoftAt + ')}'), 'wiki ascension goal factor');
+  ok(has('\\text{bamboo} = ' + C.bambooPerAscend + ' + \\left\\lfloor \\frac{\\min(p, ' + C.bambooBonusCap + ') - ' + C.ascendPrestiges + '}{' + C.bambooBonusEvery + '} \\right\\rfloor + \\text{rule card}'), 'wiki bamboo formula');
+  ok(F.some(function (f) { return f.indexOf('\\text{crystals} = ' + C.crystalBase + ' + ') === 0; }), 'wiki crystal formula');
+  ok(has('\\text{price} = ' + C.plantCost + ' \\times R \\times ' + C.plantGrowth + '^{L-1}'), 'wiki plant price');
+  ok(has('\\text{bps} \\times ' + C.tile.mult + '^{t} \\quad (t \\text{ tiles})') && txt.indexOf(C.tile.minAsc + ' ascensions since your last tile') >= 0, 'wiki graphene tile');
+  ok(has('\\pi\\text{ electrons} = 4n + 2') && has('3 \\times ' + C.calor.alkene + ' - ' + C.calor.benzene + ' = ' + (3 * C.calor.alkene - C.calor.benzene)), 'wiki Hückel and calorimeter');
+  // every formula is valid LaTeX: KaTeX typesets it without an error
+  var kctx = { console: console, Math: Math, Date: Date, JSON: JSON, String: String, Object: Object, Array: Array, Error: Error, RegExp: RegExp, Number: Number, Symbol: Symbol, Map: Map, Set: Set, WeakMap: WeakMap };
+  kctx.globalThis = kctx; kctx.window = kctx; vm.createContext(kctx);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'vendor', 'katex', 'katex.min.js'), 'utf8'), kctx);
+  var bad = F.filter(function (f) { try { kctx.katex.renderToString(f, { throwOnError: true, displayMode: true }); return false; } catch (e) { return true; } });
+  ok(F.length >= 40 && bad.length === 0, 'KaTeX typesets all ' + F.length + ' wiki formulas' + (bad.length ? ': failed ' + bad.join(' | ') : ''));
   // checked against the engine itself, not just the config
   var s = fresh(); s.prestigeAsc = 3; s.ascLayer = 7;
   near(E.prestigeReq(s), C.prestigeBase * Math.pow(C.prestigeGrowth, 3) * Math.pow(C.ascendReqMult, C.ascendReqSoftAt) * Math.pow(C.ascendReqLate, 7 - C.ascendReqSoftAt), 'the wiki goal formula is the game\'s goal', 1e-9);
@@ -876,7 +895,8 @@ ok(E.molById('naphthalene').perk.indexOf(C.perks.naphLife + ' s instead of ' + C
   // change the constants and the wiki follows
   var C2 = JSON.parse(JSON.stringify(C)); C2.costGrowth = 1.13; C2.milestoneMult = 1.7; C2.prestigeGrowth = 2.5; C2.tile.mult = 3; C2.aza.per = 0.09; C2.bambooPerAscend = 7;
   var t2 = W.text(C2, E);
-  ok(t2.indexOf('base × 1.13^n') >= 0 && t2.indexOf('1.7^⌊n/') >= 0 && t2.indexOf('2.5^p') >= 0 && t2.indexOf('bps × 3^t') >= 0 && t2.indexOf('+9% bps') >= 0 && t2.indexOf('bamboo = 7 +') >= 0, 'wiki numbers come from the config, not typed in');
+  var F2 = W.formulas(C2, E).join('\n');
+  ok(F2.indexOf('\\text{base} \\times 1.13^{n}') >= 0 && F2.indexOf('1.7^{\\lfloor n/') >= 0 && F2.indexOf('2.5^{p}') >= 0 && F2.indexOf('\\times 3^{t}') >= 0 && t2.indexOf('+9% bps') >= 0 && F2.indexOf('\\text{bamboo} = 7 +') >= 0, 'wiki numbers come from the config, not typed in');
   // guides
   s = fresh(); ok(W.pending(s, C, E).length === 0, 'no guides on a new save');
   s.items.cursor = 1; ok(W.pending(s, C, E)[0] === 'store', 'first building: the store guide');
@@ -888,7 +908,35 @@ ok(E.molById('naphthalene').perk.indexOf(C.perks.naphLife + ' s instead of ' + C
   s = E.deserialize(E.serialize(fresh())); s.guides.store = true; ok(E.deserialize(E.serialize(s)).guides.store === true, 'seen guides save and load');
   var old = E.deserialize(JSON.stringify({ benzene: 1, prestigeTotal: 3 })); ok(old.guidesInit === false, 'older saves: guides for what they know start as seen');
   // translated labels
+  var I = BZ.I18N, jaAll = Object.keys(I.T.ja).map(function (k) { return I.T.ja[k]; }).join('') + Object.keys(I.G.ja).map(function (k) { return I.G.ja[k](C); }).join('');
+  var kat = (jaAll.match(/[\u30A0-\u30FF]/g) || []).length, jp = (jaAll.match(/[\u3040-\u30FF\u4E00-\u9FFF]/g) || []).length;
+  ok(kat / jp < 0.2, 'Japanese text is mostly kanji and hiragana (katakana ' + Math.round(kat / jp * 100) + '%)');
+  es.forEach(function (e) { if (e.when) ok(I.G.ja[e.id] && I.G.zh[e.id] && I.G.ja[e.id](C).length > 20 && I.G.zh[e.id](C).length > 20, 'guide for ' + e.id + ' in Japanese and Chinese'); });
+  I.set('ja'); ok(I.f('pays back {0}', '5s') === '5s で元が取れる' && BZ.fmtTime(95) === '1分35秒', 'templates and times in Japanese');
+  I.set('zh'); ok(BZ.fmtTime(3700) === '1小時 1分', 'times in Chinese'); I.set('en'); ok(BZ.fmtTime(95) === '1m 35s', 'times in English');
+  ok(Object.keys(I.T.ja).every(function (k) { return (k.match(/\{\d\}/g) || []).length === (I.T.ja[k].match(/\{\d\}/g) || []).length && (k.match(/\{\d\}/g) || []).length === (I.T.zh[k].match(/\{\d\}/g) || []).length; }), 'every template keeps its {0} slots in both languages');
   ['Wiki', 'New:', 'Read more', 'Got it', 'Search the wiki'].concat(es.map(function (e) { return e.title; })).forEach(function (k) { ok(k in BZ.I18N.T.ja && k in BZ.I18N.T.zh, 'translated: ' + k); });
+  // [v5.6] full translation: every line of the story, news and achievements, with tags and {0} slots kept
+  var tags = function (x) { return (x.match(/<\/?[a-z]+[^>]*>/g) || []).sort().join(''); };
+  ok(Object.keys(I.T.ja).every(function (k) { return tags(k) === tags(I.T.ja[k]) && tags(k) === tags(I.T.zh[k]); }), 'every translation keeps the same HTML tags');
+  var slots = function (x) { return (x.match(/\{\d+\}/g) || []).sort().join(''); };
+  ok(Object.keys(I.T.ja).every(function (k) { return slots(k) === slots(I.T.ja[k]) && slots(k) === slots(I.T.zh[k]); }), 'every translation keeps the same {n} slots (to {10} and past)');
+  var lines = [];
+  BZ.STORY.forEach(function (c) { lines.push(c.title); c.pages.forEach(function (p) { lines.push(p.title, p.text); }); });
+  BZ.NEWS.forEach(function (n) { lines.push(n[1]); });
+  BZ.ACHIEVEMENTS.forEach(function (a) { lines.push(a.name, a.desc); });
+  C.items.forEach(function (d) { lines.push(d.name, d.desc); });
+  ['ja', 'zh'].forEach(function (lang) {
+    I.set(lang);
+    var left = lines.filter(function (x) { return typeof x === 'string' && /[a-z]{3}/.test(x) && I.t(x) === x && !(x in I.T[lang]) && !/^[A-Z][a-z]+(\[[a-z,]+\][a-z]+)?$/.test(x) && ['iPad', 'Minecraft', 'Benzene!'].indexOf(x) < 0; });
+    ok(left.length === 0, lang + ': notebook, news, achievements and buildings all translated' + (left.length ? ' (missing: ' + left.slice(0, 3).join(' | ') + ')' : ''));
+  });
+  // [v5.6] outer molecules (circumcoronene and up) have no perk, so they never join the route (the Lab's route list crashed on them)
+  var so = fresh(); so.fusion.slots = []; for (var q = 0; q < 37; q++) so.fusion.slots.push(q);
+  var back2 = E.deserialize(E.serialize(so)); ok(back2.fusion.route.every(function (id) { return !!E.molById(id); }), 'a saved 37-ring board keeps only real route steps: ' + back2.fusion.route.join(','));
+  I.set('ja'); ok(I.t('Buy 50 T-shirts') === 'Tシャツを50枚買う' && I.t('Reach 3 prestiges') === '転生3回に届く', 't() finds a key with the numbers taken out');
+  ok(I.t('Ready in 2 h, even if you close the game.') === 'ゲームを閉じていても2時間で完成します。', 'templates fill numbers back in');
+  I.set('en');
 })();
 console.log(pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

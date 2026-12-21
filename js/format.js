@@ -69,10 +69,11 @@
     sec = Math.max(0, Math.floor(sec));
     var d = Math.floor(sec / 86400), h = Math.floor(sec % 86400 / 3600),
         m = Math.floor(sec % 3600 / 60), s = sec % 60;
-    if (d) return d + 'd ' + h + 'h';
-    if (h) return h + 'h ' + m + 'm';
-    if (m) return m + 'm ' + s + 's';
-    return s + 's';
+    var U = BZ.I18N && BZ.I18N.units ? BZ.I18N.units() : ['d', 'h', 'm', 's', ' '];   // [v5.5] 1m 30s, 1分30秒, 1分30秒
+    if (d) return d + U[0] + U[4] + h + U[1];
+    if (h) return h + U[1] + U[4] + m + U[2];
+    if (m) return m + U[2] + U[4] + s + U[3];
+    return s + U[3];
   };
 
   BZ.fmtPct = function (x) { return BZ.fmt(x * 100, { small: 1 }) + '%'; };

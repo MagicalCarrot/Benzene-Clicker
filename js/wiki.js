@@ -9,8 +9,11 @@
 
   function num(x) { return BZ.fmt ? BZ.fmt(x) : String(x); }
   function pct(x) { return (Math.round(x * 1000) / 10) + '%'; }
-  function M(s) { return '<span class="math">' + s + '</span>'; }       // inline formula
-  function D(s) { return '<div class="math-block">' + s + '</div>'; }   // formula on its own line
+  // formulas are LaTeX, typeset by KaTeX when the wiki opens (vendor/katex); until then the TeX source shows
+  function texEsc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function M(s) { return '<span class="tex" data-tex="' + texEsc(s) + '">' + texEsc(s) + '</span>'; }        // inline formula
+  function D(s) { return '<div class="tex tex-block" data-tex="' + texEsc(s) + '">' + texEsc(s) + '</div>'; } // display formula
+  function sci(x) { var e = Math.floor(Math.log10(x)), m = x / Math.pow(10, e); return (Math.abs(m - 1) < 1e-9 ? '' : (Math.round(m * 1000) / 1000) + ' \\times ') + '10^{' + e + '}'; }
   function time(sec) { return BZ.fmtTime ? BZ.fmtTime(sec) : sec + ' s'; }
   function list(a) { return '<ul>' + a.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>'; }
   function table(head, rows) {
@@ -26,20 +29,21 @@
         when: null,
         guide: '',
         body: function () {
-          return '<p>Click the big benzene ring to make benzene. Each click gives ' + M('b<sub>click</sub>') + ', which starts at ' + C.baseBpc + ' and grows with upgrades, red pandas and buffs. Benzene per second (bps) is what your buildings make.</p>' +
+          return '<p>Click the big benzene ring to make benzene. Each click gives ' + M('b_{\\text{click}}') + ', which starts at ' + C.baseBpc + ' and grows with upgrades, red pandas and buffs. Benzene per second (bps) is what your buildings make.</p>' +
             '<p>A <b>resonance hit</b> is a click right on a double bond: ×' + C.resonanceMult + ' for that click. Your game saves every ' + C.autosaveSeconds + ' s and keeps earning for up to ' + C.offlineCapHours + ' h while you are away.</p>';
         } },
       { id: 'store', group: 'Start', title: 'Store and buildings',
         when: function (s) { return any(s.items); },
-        guide: 'Buildings make benzene for you. Every ' + C.milestoneEvery + ' copies of one building multiply its output by ' + C.milestoneMult + ', and upgrades above the list add more. Smart buy (B) always buys whatever pays back fastest.',
+        guide: 'Buildings make benzene for you. Every ' + C.milestoneEvery + ' copies of one building multiply its output by ' + C.milestoneMult + ', and the upgrades above the list add more.',
         body: function () {
           return '<p>The ' + C.items.length + ' buildings, from ' + C.items[0].name + ' to ' + C.items[C.items.length - 1].name + ':</p>' +
             table(['Building', 'Base price', 'Base bps'], C.items.map(function (d) { return [d.name, num(d.cost), num(d.bps)]; })) +
-            '<p>The price of copy ' + M('n + 1') + ' (when you own ' + M('n') + '):</p>' + D('price = base &times; ' + C.costGrowth + '<sup>n</sup>') +
+            '<p>The price of copy ' + M('n + 1') + ' (when you own ' + M('n') + '):</p>' + D('\\text{price} = \\text{base} \\times ' + C.costGrowth + '^{n}') +
             '<p>Output of one building with ' + M('n') + ' copies, ' + M('s') + ' stars and ' + M('u') + ' upgrades:</p>' +
-            D('bps = n &times; base &times; ' + C.milestoneMult + '<sup>&lfloor;n/' + C.milestoneEvery + '&rfloor;</sup> &times; ' + C.starMult + '<sup>s</sup> &times; ' + C.upgrades.mult + '<sup>u</sup>') +
+            D('\\text{bps} = n \\times \\text{base} \\times ' + C.milestoneMult + '^{\\lfloor n/' + C.milestoneEvery + ' \\rfloor} \\times ' + C.starMult + '^{s} \\times ' + C.upgrades.mult + '^{u}') +
             '<p><b>Stars</b> come at ' + C.stars.join(', ') + ' copies (×' + C.starMult + ' each) and grow the building\'s scene. <b>Upgrades</b> show up at ' + C.upgrades.need.join(', ') + ' copies and cost ' + C.upgrades.costMult.map(num).join(', ') + ' times the base price (×' + C.upgrades.mult + ' each, reset on prestige).</p>' +
-            '<p><b>Synergies:</b> some buildings help others: +' + pct(C.synergyPer10) + ' for every 10 copies of the helper. "Pays back" is how long the next copy takes to earn its own price.</p>';
+            '<p><b>Synergies:</b> some buildings help others: +' + pct(C.synergyPer10) + ' for every 10 copies of the helper. "Pays back" is how long the next copy takes to earn its own price.</p>' +
+            '<p><b>Smart buy</b> (B) opens after your first prestige: it keeps buying whatever pays back fastest. Two robots can help too: the <b>Heated Cursor</b> (Red Panda store) buys buildings, and the <b>upgrade robot</b> (Paper 2) buys building upgrades.</p>';
         } },
       { id: 'golden', group: 'Start', title: 'Golden benzene',
         when: function (s) { return s.goldenClicks >= 1; },
@@ -70,19 +74,19 @@
         } },
       { id: 'prestige', group: 'Resets', title: 'Prestige and eyes',
         when: function (s, E) { return s.prestigeTotal >= 1 || E.canPrestige(s); },
-        guide: 'You have reached the prestige goal. Prestige restarts the run but gives eyes for the Daniel store and one ring for the Lab, and each prestige adds +' + pct(C.prestigeAscBps) + ' bps until you ascend.',
+        guide: 'You have reached the prestige goal. Prestige restarts the run but gives eyes for the Daniel store and one ring for the Lab. After your first one, Smart buy (B) opens in the Store.',
         body: function () {
           return '<p>The goal for your ' + M('p') + '-th prestige of this ascension (' + M('p') + ' counts from 0):</p>' +
-            D('R = ' + num(C.prestigeBase) + ' &times; ' + C.prestigeGrowth + '<sup>p</sup> &times; A') +
+            D('R = ' + sci(C.prestigeBase) + ' \\times ' + C.prestigeGrowth + '^{p} \\times A') +
             '<p>where ' + M('A') + ' grows with ascensions (see Ascend). Prestiging gives <b>' + C.eyesPerPrestige + ' eyes</b>, plus one <b>overflow eye</b> for every extra ×' + C.prestigeGrowth + ' you earned past the goal:</p>' +
-            D('eyes = ' + C.eyesPerPrestige + ' + &lfloor;log<sub>' + C.prestigeGrowth + '</sub>(earned / R)&rfloor;') +
+            D('\\text{eyes} = ' + C.eyesPerPrestige + ' + \\left\\lfloor \\log_{' + C.prestigeGrowth + '} \\frac{\\text{earned}}{R} \\right\\rfloor') +
             '<p>You also get ' + C.ringsPerPrestige + ' ring and +' + pct(C.prestigeAscBps) + ' bps (until you ascend). Benzene, buildings and upgrades reset; eyes, Daniel items and achievements stay.</p>';
         } },
       { id: 'daniel', group: 'Resets', title: 'Daniel store',
         when: function (s) { return s.eyesTotal > 0; },
         guide: 'Eyes buy Daniel items: boosts for each building, clicks and more. They stay through prestige but go away when you ascend.',
         body: function () {
-          return '<p>Bought with eyes. Each item has tiers; tier ' + M('k + 1') + ' costs ' + M('(k + 1)') + ' times the first. Building boosts grow as ' + M('1 + k<sup>' + C.danielTierPow + '</sup>') + ' for ' + M('k') + ' tiers.</p>' +
+          return '<p>Bought with eyes. Each item has tiers; tier ' + M('k + 1') + ' costs ' + M('(k + 1)') + ' times the first. Building boosts grow as ' + M('1 + k^{' + C.danielTierPow + '}') + ' for ' + M('k') + ' tiers.</p>' +
             table(['Item', 'First tier'], C.daniel.map(function (d) { return [d.name, d.cost + ' eye' + (d.cost === 1 ? '' : 's')]; })) +
             '<p><b>Loadouts</b> (A/B) save and restore a set of Daniel tiers. Kept through prestige, lost on ascend.</p>';
         } },
@@ -92,7 +96,7 @@
         body: function () {
           return '<p>Tap empty hexagons on the board. Some only work with a partner (a double fusion), so no carbon is left without a double bond. The ' + M('k') + '-th fusion costs ' + M('k') + ' rings; past coronene each hexagon costs ' + C.circum.ringCost + '.</p>' +
             '<p>Fusion bonus for a molecule with ' + M('C') + ' carbons:</p>' +
-            D('&times;(C/6)<sup>' + C.fusionBonusPow + '</sup> for C &le; 24, &nbsp; &times;' + Math.pow(4, C.fusionBonusPow) + ' &middot; C/24 after that') +
+            D('\\text{bonus} = \\begin{cases} (C/6)^{' + C.fusionBonusPow + '} & C \\le 24 \\\\ ' + Math.pow(4, C.fusionBonusPow) + ' \\cdot C/24 & C > 24 \\end{cases}') +
             '<p>So coronene (C = 24) gives ×' + Math.pow(4, C.fusionBonusPow) + ' and circumcoronene (C = 54) ×' + Math.round(Math.pow(4, C.fusionBonusPow) * 54 / 24) + '. Each molecule on your route also adds a <b>perk</b>.</p>' +
             '<p><b>Clar sextets:</b> the most rings you can circle with no two sharing a carbon. Each one past the first gives +' + pct(C.clarBps) + ' bps.</p>';
         } },
@@ -103,7 +107,7 @@
           var H2 = C.heat;
           return '<p>Reactions: ' + B.reactions.map(function (r) { return r.name; }).join(', ') + '. Each one uses one unit of its reagent and lasts ' + time(B.dur) + '. Yield is between ' + pct(B.yMin) + ' and ' + pct(B.yMax) + '; catalyst tiers in the Daniel store raise the low end by ' + pct(B.catalystStep) + ' each.</p>' +
             '<p><b>Heating:</b> hold the button for ' + H2.sec + ' s and keep the needle in the zone (' + pct(H2.lo) + ' to ' + pct(H2.hi) + ' of the scale, wider with catalyst). The share of time in the zone sets the yield:</p>' +
-            D('yield = y<sub>min</sub> + (y<sub>max</sub> &minus; y<sub>min</sub>) &times; (time in zone / ' + H2.sec + ' s)') +
+            D('\\text{yield} = y_{\\min} + (y_{\\max} - y_{\\min}) \\cdot \\frac{t_{\\text{zone}}}{' + H2.sec + '\\,\\text{s}}') +
             '<p><b>Second substitution:</b> put a second group on a substituted ring. Toluene sends it ortho/para, nitro and sulfonic acid send it meta.</p>';
         } },
       { id: 'plants', group: 'Lab', title: 'Reagent plants',
@@ -111,8 +115,8 @@
         guide: 'Reactions use reagents (HNO₃, SO₃, Cl₂, NH₃). The plants on the Bench tab make them over time, also while you are away; upgrade a plant to make them faster.',
         body: function () {
           return '<p>Plants: ' + C.plants.map(function (p) { return p.name; }).join(', ') + '. A level ' + M('L') + ' plant makes one unit every ' + M(C.plantSec + '/L') + ' s and stores up to ' + M(C.plantStockBase + ' + ' + C.plantStockPer + 'L') + '. Level 1 is free; the next level costs</p>' +
-            D('price = ' + C.plantCost + ' &times; R &times; ' + C.plantGrowth + '<sup>L&minus;1</sup>') +
-            '<p>of the current prestige goal ' + M('R') + ', up to level ' + C.plantMax + '. Plants are kept forever. The Lattice node High pressure makes them ×' + C.pressureMult + ' faster.</p>';
+            D('\\text{price} = ' + C.plantCost + ' \\times R \\times ' + C.plantGrowth + '^{L-1}') +
+            '<p>of the current prestige goal ' + M('R') + ', up to level ' + C.plantMax + '. The second button buys every level you can afford in one tap. Plants are kept forever. The Lattice node High pressure makes them ×' + C.pressureMult + ' faster.</p>';
         } },
       { id: 'aza', group: 'Lab', title: 'N rings (Place N)',
         when: function (s, E) { return E.benchUnlocked(s) && s.ringsTotal > 0; },
@@ -124,14 +128,17 @@
         when: function (s, E) { return E.benchUnlocked(s); },
         guide: 'Build a ring of some size and charge and see if it is aromatic: ' + M('4n + 2') + ' π electrons in a flat ring. Each new aromatic find gives +' + pct(H.foundBps) + ' bps forever.',
         body: function () {
-          return '<p>Ring sizes ' + H.sizes.join(', ') + ' with charges ' + H.charges.join(', ') + ', and one atom can be N, NH, O or S. A ring is aromatic when it has</p>' + D('&pi; electrons = 4n + 2') +
-            '<p>Each new aromatic find gives +' + pct(H.foundBps) + ' bps. An antiaromatic ring (' + M('4n') + ' electrons) cuts bps by ' + pct(H.antiCut) + ' for ' + H.antiSec + ' s. The <b>calorimeter</b> measures benzene\'s resonance energy, ' + M('3 &times; ' + C.calor.alkene + ' &minus; ' + C.calor.benzene + ' = ' + (3 * C.calor.alkene - C.calor.benzene)) + ' kJ/mol, for +' + pct(C.calor.bps) + ' bps.</p>';
+          return '<p>Ring sizes ' + H.sizes.join(', ') + ' with charges ' + H.charges.join(', ') + ', and one atom can be N, NH, O or S. A ring is aromatic when it has</p>' + D('\\pi\\text{ electrons} = 4n + 2') +
+            '<p>Each new aromatic find gives +' + pct(H.foundBps) + ' bps. An antiaromatic ring (' + M('4n') + ' electrons) cuts bps by ' + pct(H.antiCut) + ' for ' + H.antiSec + ' s. The <b>calorimeter</b> measures benzene\'s resonance energy, ' + M('3 \\times ' + C.calor.alkene + ' - ' + C.calor.benzene + ' = ' + (3 * C.calor.alkene - C.calor.benzene)) + ' kJ/mol, for +' + pct(C.calor.bps) + ' bps.</p>';
         } },
       { id: 'nmr', group: 'Lab', title: 'Spectrum puzzles (NMR)',
         when: function (s, E) { return E.nmrUnlocked(s); },
-        guide: 'The Spectra tab shows an NMR spectrum. Pick the isomer it belongs to: count the lines, since each kind of hydrogen gives one.',
+        guide: 'The Spectra tab shows an NMR spectrum. Each kind of hydrogen gives one line, so count the lines and pick the isomer with that many kinds. Tap Hint to see the kinds coloured.',
         body: function () {
-          return '<p>Families: ' + C.nmr.families.map(function (f) { return f.name; }).join(', ') + '. A right answer gives a ring shard; a new puzzle comes after ' + time(C.nmr.cooldown) + ' (' + time(C.nmr.wrongCooldown) + ' after a wrong one).</p>';
+          return '<p><b>How to read it.</b> Each line in the spectrum is one <i>kind</i> of hydrogen. Two hydrogens are the same kind when turning or flipping the ring swaps them and leaves the molecule looking the same. The height of a line is how many hydrogens it stands for.</p>' +
+            list(['Count the lines on the left (ring H) and on the right (CH₃ H).', 'For each choice, sort its ring H into kinds. The <b>Hint</b> button colours them for you: one colour per kind.', 'The choice with the same number of kinds, and the same heights, is the answer.']) +
+            '<p>Example: in 1,4-dimethylbenzene (p-xylene) all four ring H are the same kind, so there is one ring line, ' + M('4\\mathrm{H}') + '. In 1,3-dimethylbenzene (m-xylene) there are three kinds, ' + M('1\\mathrm{H} : 2\\mathrm{H} : 1\\mathrm{H}') + '.</p>' +
+            '<p>Families: ' + C.nmr.families.map(function (f) { return f.name; }).join(', ') + '. A right answer gives a ring shard. After each answer you see which hydrogens make which line; a new puzzle comes after ' + time(C.nmr.cooldown) + ' (' + time(C.nmr.wrongCooldown) + ' after a wrong one).</p>';
         } },
       { id: 'dyes', group: 'Lab', title: 'Azo dyes',
         when: function (s) { return !!(s.bench.active && s.bench.active.aniline) || s.dyesMade > 0; },
@@ -157,9 +164,9 @@
         guide: 'After ' + C.ascendPrestiges + ' prestiges you can ascend. It resets more, but gives bamboo for the Red Panda store, and you can pick a rule card for extra bamboo.',
         body: function () {
           return '<p>Ascend after ' + C.ascendPrestiges + ' prestiges in one ascension. Bamboo, with ' + M('p') + ' prestiges this ascension:</p>' +
-            D('bamboo = ' + C.bambooPerAscend + ' + &lfloor;(min(p, ' + C.bambooBonusCap + ') &minus; ' + C.ascendPrestiges + ') / ' + C.bambooBonusEvery + '&rfloor; + rule card') +
+            D('\\text{bamboo} = ' + C.bambooPerAscend + ' + \\left\\lfloor \\frac{\\min(p, ' + C.bambooBonusCap + ') - ' + C.ascendPrestiges + '}{' + C.bambooBonusEvery + '} \\right\\rfloor + \\text{rule card}') +
             '<p>Prestige goals get harder: with ' + M('a') + ' ascensions,</p>' +
-            D('A = ' + C.ascendReqMult + '<sup>min(a, ' + C.ascendReqSoftAt + ')</sup> &times; ' + C.ascendReqLate + '<sup>max(0, a &minus; ' + C.ascendReqSoftAt + ')</sup>') +
+            D('A = ' + C.ascendReqMult + '^{\\min(a,\\,' + C.ascendReqSoftAt + ')} \\times ' + C.ascendReqLate + '^{\\max(0,\\,a - ' + C.ascendReqSoftAt + ')}') +
             '<p>You keep ' + pct(C.ascendKeep) + ' of each building (rounded down). Eyes and Daniel items go.</p>' +
             '<p><b>Rule cards</b> make the next ascension harder for extra bamboo:</p>' +
             table(['Rule', 'What changes', 'Bamboo'], C.mods.map(function (m) { return [m.name, m.rule, '+' + m.bamboo]; }));
@@ -192,15 +199,15 @@
         guide: 'Ascend with coronene fused to get crystals. Spend them on Lattice nodes in the Lab, which last forever.',
         body: function () {
           return '<p>Crystals on ascend (only with coronene or bigger), with ' + M('p') + ' prestiges this ascension:</p>' +
-            D('crystals = ' + C.crystalBase + ' + &lfloor;max(0, p &minus; 21) / ' + C.crystalExtraEvery + '&rfloor; + ' + C.circum.crystals + ' (C<sub>54</sub>H<sub>18</sub>) + ' + C.circum2.crystals + ' (C<sub>96</sub>H<sub>24</sub>)') +
-            '<p>The second row opens with ' + C.latticeTier2At + ' first-row nodes. π-stacking gives ' + M('&times;' + C.stackingMult + '<sup>c</sup>') + ' for ' + M('c') + ' crystals ever earned, counting every crystal up to ' + C.stackingSoftAt + ' and then ' + M(C.stackingSoftAt + ' + 2&radic;(c &minus; ' + C.stackingSoftAt + ')') + '. Annealing can be bought again and again (+' + pct(C.annealBps) + ' bps per level).</p>' +
+            D('\\text{crystals} = ' + C.crystalBase + ' + \\left\\lfloor \\frac{\\max(0,\\,p - 21)}{' + C.crystalExtraEvery + '} \\right\\rfloor + ' + C.circum.crystals + '_{[\\mathrm{C_{54}H_{18}}]} + ' + C.circum2.crystals + '_{[\\mathrm{C_{96}H_{24}}]}') +
+            '<p>The second row opens with ' + C.latticeTier2At + ' first-row nodes. π-stacking gives ' + M('\\times' + C.stackingMult + '^{c}') + ' for ' + M('c') + ' crystals ever earned, counting every crystal up to ' + C.stackingSoftAt + ' and then ' + M(C.stackingSoftAt + ' + 2\\sqrt{c - ' + C.stackingSoftAt + '}') + '. Annealing can be bought again and again (+' + pct(C.annealBps) + ' bps per level).</p>' +
             table(['Node', 'Crystals', 'What it does'], C.lattice.map(function (n) { return [n.name + (n.tier === 2 ? ' (row 2)' : ''), n.repeat ? n.cost + ' + level' : n.cost, n.desc]; }));
         } },
       { id: 'outer', group: 'Lattice', title: 'Outer rings: circumcoronene and beyond',
         when: function (s) { return !!s.lattice.circum; },
         guide: 'The board grew: 12 more hexagons around coronene, to circumcoronene C₅₄H₁₈. Each costs ' + C.circum.ringCost + ' ring; some need a partner.',
         body: function () {
-          return '<p>The flakes benzene, coronene, circumcoronene and circumcircumcoronene are the series</p>' + D('C<sub>6n&sup2;</sub>H<sub>6n</sub> &nbsp; with 3n&sup2; &minus; 3n + 1 hexagons, &nbsp; H/C = 1/n') +
+          return '<p>The flakes benzene, coronene, circumcoronene and circumcircumcoronene are the series</p>' + D('\\mathrm{C}_{6n^2}\\mathrm{H}_{6n}, \\quad 3n^2 - 3n + 1 \\text{ hexagons}, \\quad \\mathrm{H}/\\mathrm{C} = 1/n') +
             '<p><b>Circumcoronene</b> (Lattice, 12 more hexagons) adds +' + C.circum.crystals + ' crystals on ascend. <b>Circumcircumcoronene</b> (row 2, 18 more, 37 in all) adds +' + C.circum2.crystals + ' and starts every ascension with circumcoronene already fused. <b>Ring bank:</b> once the board is full, each spare ring gives +' + pct(C.ringBank.per) + ' bps until you ascend, up to ' + C.ringBank.cap + ' rings.</p>';
         } },
       { id: 'tiles', group: 'Lattice', title: 'Graphene tiles and bulk prestige',
@@ -208,7 +215,7 @@
         guide: 'Finish circumcircumcoronene and lay it down as a graphene tile: bps ×' + C.tile.mult + ' per tile forever. It resets bamboo, red pandas and your ascension count; the Lattice stays.',
         body: function () {
           var sh = E && E.sheetFormula ? [1, 2, 3, 7].map(function (t) { var f = E.sheetFormula(t); return t + ' → C<sub>' + f.C + '</sub>H<sub>' + f.H + '</sub>'; }).join(', ') : '';
-          return '<p>Needs all ' + C.tile.need + ' hexagons fused and ' + C.tile.minAsc + ' ascensions since your last tile. A tile gives</p>' + D('bps &times; ' + C.tile.mult + '<sup>t</sup> &nbsp; for t tiles') +
+          return '<p>Needs all ' + C.tile.need + ' hexagons fused and ' + C.tile.minAsc + ' ascensions since your last tile. A tile gives</p>' + D('\\text{bps} \\times ' + C.tile.mult + '^{t} \\quad (t \\text{ tiles})') +
             '<p>plus ' + C.tile.crystals + ' crystals. It resets everything an ascend does, plus bamboo, red pandas and the ascension count; goals drop back by ' + C.tile.goalBack + ' ascensions. Tiles join into one sheet: ' + sh + '. The H/C ratio falls toward 0, like real graphene.</p>' +
             '<p><b>Bulk prestige</b> (after your first tile): <b>Take all</b> takes every prestige goal the run already passes, up to the ascension point.</p>';
         } },
@@ -229,7 +236,7 @@
         body: function () {
           return list(['<b>Keys:</b> 1 to 9 and 0 buy buildings (Shift buys 10), B is Smart buy, G grabs golden benzene, [ and ] switch tabs.',
             '<b>Seasonal skins:</b> ' + C.seasons.map(function (z) { return z.name; }).join(', ') + '. Auto picks by date.',
-            '<b>Language:</b> English, 日本語 and 繁體中文 for the screen\'s fixed text. The notebook, news, wiki and help are in English.',
+            '<b>Language:</b> English, 日本語 and 繁體中文. Everything is translated except chemical names, formulas and people\'s names.',
             '<b>Saves:</b> every ' + C.autosaveSeconds + ' s in this browser. Export/Import as text, Download/Open as a file, and Save history keeps recent copies.']);
         } }
     ];
@@ -245,9 +252,16 @@
     get: function (id, C, E) { return entries(C, E).filter(function (e) { return e.id === id; })[0] || null; },
     // the whole wiki as plain text (used for search and by the tests)
     text: function (C, E) {
-      var ent = { '&times;': '×', '&nbsp;': ' ', '&minus;': '−', '&lfloor;': '⌊', '&rfloor;': '⌋', '&le;': '≤', '&middot;': '·', '&pi;': 'π', '&radic;': '√', '&sup2;': '²', '&rarr;': '→' };
+      var ent = { '&times;': '×', '&nbsp;': ' ', '&minus;': '−', '&le;': '≤', '&middot;': '·', '&pi;': 'π', '&rarr;': '→', '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"' };
       return entries(C, E).map(function (e) { return e.title + '\n' + e.guide + '\n' + e.body(); }).join('\n\n')
-        .replace(/<sup>/g, '^').replace(/<sub>/g, '_').replace(/<[^>]+>/g, '').replace(/&[a-z0-9]+;/g, function (x) { return ent[x] || x; }).replace(/[ \t]+/g, ' ');
+        .replace(/<span class="tex"[^>]*>|<div class="tex tex-block"[^>]*>/g, ' $').replace(/<\/span>|<\/div>/g, function (x) { return x; })
+        .replace(/<[^>]+>/g, '').replace(/&[a-z0-9]+;/g, function (x) { return ent[x] || x; }).replace(/[ \t]+/g, ' ');
+    },
+    // every LaTeX formula in the wiki (the tests typeset each one with KaTeX)
+    formulas: function (C, E) {
+      var out = [];
+      entries(C, E).forEach(function (e) { e.body().replace(/data-tex="([^"]*)"/g, function (m, x) { out.push(x.replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')); return m; }); });
+      return out;
     }
   };
 })(typeof window !== 'undefined' ? window : globalThis);
