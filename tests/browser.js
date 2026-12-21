@@ -41,7 +41,7 @@ const SIZES = [
     // play a bit through the debug hooks so the store has buildings, upgrades and scenes
     // [v5.5] Smart buy waits for the first prestige
     if (await page.isVisible('#smartBuy')) problems.push(size.name + ': Smart buy shows on a new save');
-    await page.evaluate(() => { const s = BZ.debug.state(); s.benzene = 5e8; s.runEarned = 5e8; s.prestigeTotal = 1; BZ.debug.refresh(); });
+    await page.evaluate(() => { const s = BZ.debug.state(); s.benzene = 5e8; s.runEarned = 5e8; s.prestigeTotal = 1; s.items.cursor = (s.items.cursor || 0) + 1; BZ.debug.refresh(); }); // a building in the same tick, so its guide comes before the prestige one
     for (let i = 0; i < 30; i++) await page.click('#bigBenzene', { force: true });
     await page.click('#smartBuy');
     await page.waitForTimeout(300);

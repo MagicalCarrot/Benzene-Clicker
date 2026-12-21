@@ -1492,7 +1492,7 @@
     var box = $('routeBox');
     if (box._k === key) return;
     box._k = key;
-    var rt = S.fusion.route.filter(function (id) { return id !== 'benzene'; });
+    var rt = S.fusion.route.filter(function (id) { return id !== 'benzene' && E.molById(id); });   // [v5.6] outer molecules have no perk
     if (!rt.length) { box.innerHTML = autoRouteLine() + '<p class="hint">Every molecule you pass through on the way to coronene adds its perk, so the route matters. Perks reset when you ascend.</p>'; return; }
     box.innerHTML = autoRouteLine() + '<p class="hint">Perks from your route (they reset when you ascend)' + (E.inPaper(S, 'p5') ? ', switched off for Paper 5' : '') + ':</p>' +
       rt.map(function (id, i) {

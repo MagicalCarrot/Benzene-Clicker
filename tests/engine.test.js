@@ -931,6 +931,9 @@ ok(E.molById('naphthalene').perk.indexOf(C.perks.naphLife + ' s instead of ' + C
     var left = lines.filter(function (x) { return typeof x === 'string' && /[a-z]{3}/.test(x) && I.t(x) === x && !(x in I.T[lang]) && !/^[A-Z][a-z]+(\[[a-z,]+\][a-z]+)?$/.test(x) && ['iPad', 'Minecraft', 'Benzene!'].indexOf(x) < 0; });
     ok(left.length === 0, lang + ': notebook, news, achievements and buildings all translated' + (left.length ? ' (missing: ' + left.slice(0, 3).join(' | ') + ')' : ''));
   });
+  // [v5.6] outer molecules (circumcoronene and up) have no perk, so they never join the route (the Lab's route list crashed on them)
+  var so = fresh(); so.fusion.slots = []; for (var q = 0; q < 37; q++) so.fusion.slots.push(q);
+  var back2 = E.deserialize(E.serialize(so)); ok(back2.fusion.route.every(function (id) { return !!E.molById(id); }), 'a saved 37-ring board keeps only real route steps: ' + back2.fusion.route.join(','));
   I.set('ja'); ok(I.t('Buy 50 T-shirts') === 'Tシャツを50枚買う' && I.t('Reach 3 prestiges') === '転生3回に届く', 't() finds a key with the numbers taken out');
   ok(I.t('Ready in 2 h, even if you close the game.') === 'ゲームを閉じていても2時間で完成します。', 'templates fill numbers back in');
   I.set('en');

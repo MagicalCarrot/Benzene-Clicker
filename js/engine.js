@@ -725,7 +725,7 @@
     if (s.lattice.circum2) { // [v5] start at coronene along your last route (or the standard one); its perks come with it
       var plan = s.fusionLast && routeComplete(s.fusionLast) ? s.fusionLast : C.defaultRoute;
       plan.forEach(function (st) { var add = st.filter(function (x) { return x <= 6 && f.slots.indexOf(x) < 0; }); if (!add.length) return;
-        var m = molOf(f.slots.concat(add)); if (!m) return; f.slots = f.slots.concat(add); f.steps.push(add.slice()); if (f.route.indexOf(m.id) < 0) f.route.push(m.id); });
+        var m = molOf(f.slots.concat(add)); if (!m) return; f.slots = f.slots.concat(add); f.steps.push(add.slice()); if (!m.outer && f.route.indexOf(m.id) < 0) f.route.push(m.id); }); // outer molecules have no perk, so no route step
       if (f.route.indexOf('bep') >= 0) f.bepAt = 0;
       if (f.slots.length === 7) {
         for (var rep = 0; rep < 12 && f.slots.length < 19; rep++) {
@@ -1473,7 +1473,7 @@
       f.slots = slots;
       f.route = (f.route || []).filter(function (id) { return typeof id === 'string' && molById(id); });
       if (f.route.indexOf('benzene') < 0) f.route.unshift('benzene');
-      if (f.route.indexOf(molOf(slots).id) < 0) f.route.push(molOf(slots).id);
+      var mo = molOf(slots); if (mo && !mo.outer && f.route.indexOf(mo.id) < 0) f.route.push(mo.id);
       f.steps = (f.steps || []).filter(Array.isArray).map(function (st) { return st.filter(function (x) { return x >= 1 && x <= 6; }); });
     }
     s.fusionLast = s.fusionLast.filter(Array.isArray).map(function (st) { return st.filter(function (x) { return x >= 1 && x <= 6; }); });
