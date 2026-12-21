@@ -253,7 +253,10 @@ s = fresh(); s.papers.p8 = 1; ok(E.checkAchievements(s).some(function (a) { retu
 s = fresh(); s.panda.heated = 1; s.papers.p2 = 4; s.papers.p4 = 4; s.auto.items = true;
 ok(E.machineLoad(s) === 3, 'machine load counts robots');
 near(E.takeoverCooldown(s), 600 / 2.5, 'cooldown 600/(1+0.5L)');
-s.benzene = 1e6; s.heatedOn = false; E.tick(s, 0.05); ok((s.items.cursor || 0) > 0, 'store auto-buy works');
+s.benzene = 1e6; s.heatedOn = false; s.items.cursor = 5; E.tick(s, 0.05); ok((s.upg.cursor || 0) > 0 && s.items.cursor === 5, 'the upgrade robot buys upgrades, not buildings');
+s = fresh(); s.panda.heated = 1; s.heatedOn = true; s.benzene = 1e6; E.tick(s, 0.05); ok((s.items.cursor || 0) > 0 && !(s.upg.cursor > 0), 'the Heated Cursor buys buildings, not upgrades');
+s = fresh(); ok(!E.smartBuyUnlocked(s), 'Smart buy is locked on a new save'); s.prestigeTotal = 1; ok(E.smartBuyUnlocked(s), 'and opens with the first prestige');
+s = fresh(); s.panda.heated = 1; s.papers.p2 = 4; s.papers.p4 = 4; s.auto.items = true;
 s = fresh(); s.papers.p4 = 4; s.panda.torch = 1; s.benzene = 3e15; E.tick(s, 0.05); s.time += 1; var ev = E.tick(s, 0.05);
 ok(ev.destroyed && !s.takeover.active, 'auto-destroy robot');
 

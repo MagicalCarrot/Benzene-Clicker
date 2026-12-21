@@ -31,7 +31,7 @@
         } },
       { id: 'store', group: 'Start', title: 'Store and buildings',
         when: function (s) { return any(s.items); },
-        guide: 'Buildings make benzene for you. Every ' + C.milestoneEvery + ' copies of one building multiply its output by ' + C.milestoneMult + ', and upgrades above the list add more. Smart buy (B) always buys whatever pays back fastest.',
+        guide: 'Buildings make benzene for you. Every ' + C.milestoneEvery + ' copies of one building multiply its output by ' + C.milestoneMult + ', and the upgrades above the list add more.',
         body: function () {
           return '<p>The ' + C.items.length + ' buildings, from ' + C.items[0].name + ' to ' + C.items[C.items.length - 1].name + ':</p>' +
             table(['Building', 'Base price', 'Base bps'], C.items.map(function (d) { return [d.name, num(d.cost), num(d.bps)]; })) +
@@ -39,7 +39,8 @@
             '<p>Output of one building with ' + M('n') + ' copies, ' + M('s') + ' stars and ' + M('u') + ' upgrades:</p>' +
             D('bps = n &times; base &times; ' + C.milestoneMult + '<sup>&lfloor;n/' + C.milestoneEvery + '&rfloor;</sup> &times; ' + C.starMult + '<sup>s</sup> &times; ' + C.upgrades.mult + '<sup>u</sup>') +
             '<p><b>Stars</b> come at ' + C.stars.join(', ') + ' copies (×' + C.starMult + ' each) and grow the building\'s scene. <b>Upgrades</b> show up at ' + C.upgrades.need.join(', ') + ' copies and cost ' + C.upgrades.costMult.map(num).join(', ') + ' times the base price (×' + C.upgrades.mult + ' each, reset on prestige).</p>' +
-            '<p><b>Synergies:</b> some buildings help others: +' + pct(C.synergyPer10) + ' for every 10 copies of the helper. "Pays back" is how long the next copy takes to earn its own price.</p>';
+            '<p><b>Synergies:</b> some buildings help others: +' + pct(C.synergyPer10) + ' for every 10 copies of the helper. "Pays back" is how long the next copy takes to earn its own price.</p>' +
+            '<p><b>Smart buy</b> (B) opens after your first prestige: it keeps buying whatever pays back fastest. Two robots can help too: the <b>Heated Cursor</b> (Red Panda store) buys buildings, and the <b>upgrade robot</b> (Paper 2) buys building upgrades.</p>';
         } },
       { id: 'golden', group: 'Start', title: 'Golden benzene',
         when: function (s) { return s.goldenClicks >= 1; },
@@ -70,7 +71,7 @@
         } },
       { id: 'prestige', group: 'Resets', title: 'Prestige and eyes',
         when: function (s, E) { return s.prestigeTotal >= 1 || E.canPrestige(s); },
-        guide: 'You have reached the prestige goal. Prestige restarts the run but gives eyes for the Daniel store and one ring for the Lab, and each prestige adds +' + pct(C.prestigeAscBps) + ' bps until you ascend.',
+        guide: 'You have reached the prestige goal. Prestige restarts the run but gives eyes for the Daniel store and one ring for the Lab. After your first one, Smart buy (B) opens in the Store.',
         body: function () {
           return '<p>The goal for your ' + M('p') + '-th prestige of this ascension (' + M('p') + ' counts from 0):</p>' +
             D('R = ' + num(C.prestigeBase) + ' &times; ' + C.prestigeGrowth + '<sup>p</sup> &times; A') +

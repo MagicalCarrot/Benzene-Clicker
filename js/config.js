@@ -362,7 +362,7 @@
     gradeSteps: [1, 1.5, 2, 3, 4, 6],
     papers: [
       { id: 'p1', name: 'No calculator',        T: 600,  rule: 'Clicking is disabled. Idle only.',                 reward: '+10% bps forever' },
-      { id: 'p2', name: 'Closed book',          T: 600,  rule: 'Daniel upgrades do nothing.',                      reward: 'Unlocks store auto-buy' },
+      { id: 'p2', name: 'Closed book',          T: 600,  rule: 'Daniel upgrades do nothing.',                      reward: 'Unlocks the upgrade robot' },
       { id: 'p3', name: 'Inflation',            T: 600,  rule: 'Each item copy costs 20% more instead of 12%.',    reward: 'Cost growth 12% → 11%' },
       { id: 'p4', name: 'Machines everywhere',  T: 600,  rule: 'A machinery takeover every 2 minutes, torch or not.', reward: 'Unlocks the auto-destroy robot' },
       { id: 'p5', name: 'Single ring',          T: 600,  rule: 'Fusion bonus and perks are switched off.',         reward: 'First fusion each ascension is free' },

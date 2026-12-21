@@ -90,7 +90,7 @@
       (away > r.sec ? ' (earnings capped at ' + C.offlineCapHours + 'h)' : '') +
       '.</p><p>Your lab made <b>' + fmt(r.gain) + '</b> benzene while you were gone.</p>' + labReport(away) + awayShopping() +
       (S.takeover.active ? '<p>' + ic('warn') + ' Your machines are still stealing. Destroy them!</p>' : ''),
-      E.autoUnlocked(S, 'items')
+      E.smartBuyUnlocked(S)
         ? [{ label: 'Later' }, { label: 'Smart buy now', cls: 'btn-primary', fn: function () { var n = E.smartBuy(S); if (n) toast('Smart buy', 'Bought ' + n + ' thing' + (n === 1 ? '' : 's') + ' with your offline benzene.', ''); afterPurchase(); } }]
         : [{ label: 'Nice', cls: 'btn-primary' }]);
     return r;
@@ -404,9 +404,10 @@
   }
 
   function doClick(x, y, pointer) {
-    var res = !!pointer && resonanceHit(x, y), s0 = S.streak;
-    var gain = E.click(S, D, { resonance: res, t: performance.now() / 1000 });
-    showStreak(s0);
+    var res = !!pointer && resonanceHit(x, y), s0 = S.streak, now = performance.now() / 1000;
+    var timing = beatTiming(res, now, s0);
+    var gain = E.click(S, D, { resonance: res, t: now });
+    showStreak(s0, timing);
     flipResonance(); spinKick();
     if (res) { var rh = $('resHit'); if (rh) { rh.classList.add('on'); clearTimeout(doClick.r); doClick.r = setTimeout(function () { rh.classList.remove('on'); }, 500); } }
     if (!gain && E.inPaper(S, 'p1')) { floatText('No clicking in Paper 1', x, y, ''); return; }
@@ -421,10 +422,21 @@
   }
 
   // [v4] resonance streak tag and the beat ring (pulses every 0.5 s from your last hit)
-  function showStreak(before) {
+  // [v5.5] while a streak runs, say how the click landed against the 0.5 s beat: on the beat, early, late, or off the bond
+  function beatTiming(res, now, s0) {
+    if (!(s0 >= 1)) return '';
+    if (!res) return 'missed';
+    var K = C.streak, dt = now - S.streakT, k = Math.round(dt / K.beat), off = dt - k * K.beat;
+    if (k >= 1 && k <= 2 && Math.abs(off) <= K.window) return 'beat';
+    return k < 1 || off < 0 ? 'early' : 'late';
+  }
+  var TIMING = { beat: 'On the beat', early: 'Too early', late: 'Too late', missed: 'Missed the double bond' };
+  function showStreak(before, timing) {
     var tag = $('streakTag'), ring = $('beatRing'), st = S.streak;
-    tag.hidden = st < 2;
-    if (st >= 2) tag.textContent = 'Streak ' + st + ' · clicks ×' + (1 + C.streak.per * Math.min(st, C.streak.max)).toFixed(2) + (st === S.streakBest && st >= 5 ? ' · best!' : '');
+    if (timing && timing !== 'beat') { tag.hidden = false; tag.textContent = BZ.I18N.t(TIMING[timing]) + (before >= 2 ? ' · ' + BZ.I18N.t('streak lost') : ''); tag.className = 'streak-tag miss'; clearTimeout(showStreak.t); showStreak.t = setTimeout(function () { tag.className = 'streak-tag'; if (S.streak < 2) tag.hidden = true; }, 900); }
+    else tag.className = 'streak-tag';
+    if (!(timing && timing !== 'beat')) tag.hidden = st < 2;
+    if (st >= 2 && !(timing && timing !== 'beat')) tag.textContent = 'Streak ' + st + ' · clicks ×' + (1 + C.streak.per * Math.min(st, C.streak.max)).toFixed(2) + (st === S.streakBest && st >= 5 ? ' · best!' : '');
     if (st >= 1 && st !== before && !S.settings.reduceMotion) { ring.classList.remove('on'); void ring.offsetWidth; ring.classList.add('on'); }
     if (st === 0) ring.classList.remove('on');
     if (before >= 5 && st === 0) floatText('Streak lost', window.innerWidth / 2, 160, '');
@@ -562,7 +574,7 @@
     modal('How to play', '<ul class="help-list">' +
       '<li><b>Click the benzene</b> to make benzene, then buy items in the <b>Store</b> that make it for you. Every 10 copies of an item multiply its output by ' + C.milestoneMult + '. Clicking right on a double bond is a <b>resonance hit</b> for +10%.</li>' +
       '<li><b>Golden benzene</b> sometimes appears. Grab it (or press G). Most of the time it gives a <b>click frenzy</b> (part of your bps added to every click) or a <b>+200% bps surge</b>. Now and then it is rarer: a <b>Sextet</b> (one building ×(1 + 0.1 per copy) for ' + C.goldenRare.sextetSec + 's), a <b>Kekulé flip</b> (your next ring shard counts double) or a <b>Ring storm</b> (tap ' + C.goldenRare.stormRings + ' small rings, ' + C.goldenRare.stormBpsSec + 's of bps each).</li>' +
-      '<li><b>Building upgrades</b> appear above the Store at 1, 5, 25, 50 and 100 copies (×' + C.upgrades.mult + ' each, reset on prestige). Each row shows how fast the next copy <b>pays back</b> its price; <b>Smart buy</b> (or B) keeps buying the fastest payback.</li>' +
+      '<li><b>Building upgrades</b> appear above the Store at 1, 5, 25, 50 and 100 copies (×' + C.upgrades.mult + ' each, reset on prestige). Each row shows how fast the next copy <b>pays back</b> its price; after your first prestige, <b>Smart buy</b> (or B) keeps buying the fastest payback.</li>' +
       '<li>Each building fills its own <b>scene</b> as you buy. At 25, 50, 100, 150 and 200 copies it earns a <b>star</b> and the scene grows a step.</li>' +
       '<li><b>Lab orders</b> pop up under the benzene now and then. Finish one in time for a rush or a ring shard (three shards make a ring).</li>' +
       '<li><b>Prestige</b> once you have made ' + fmt(C.prestigeBase) + ' benzene in a run. You restart, but earn ' + ic('eye') + ' <b>eyes</b> for the <b>Daniel store</b> and one ' + ic('ring') + ' <b>ring</b> for the <b>Lab</b>. Going past the goal pays an extra eye for every ×' + C.prestigeGrowth + ', and each prestige adds +' + Math.round(C.prestigeAscBps * 100) + '% bps until you ascend.</li>' +
@@ -737,13 +749,14 @@
       var each = n ? D.itemBps[def.id] / n : def.bps;
       var nextM = (Math.floor(n / C.milestoneEvery) + 1) * C.milestoneEvery;
       var share = D.baseBps > 0 ? D.itemBps[def.id] / D.baseBps : 0;
-      setText(r.desc, '+' + fmt(each, { small: 1 }) + ' base bps each' + (n ? ' · ' + fmt(D.itemBps[def.id]) + ' total (' + Math.round(share * 100) + '%)' : ''));
+      setHTML(r.desc, '+' + fmt(each, { small: 1 }) + ' bps each' + (n ? ' · ' + fmt(D.itemBps[def.id]) + ' total (<b class="hl">' + Math.round(share * 100) + '%</b>)' : ''));
       var pct = ((n % C.milestoneEvery) / C.milestoneEvery) * 100;
       var ns = E.nextStar(n);
       var pb = revealed ? E.payback(S, D, def.id, false) : Infinity;
-      var html = '×' + C.milestoneMult + ' at ' + nextM + '<span class="mbar"><i style="width:' + pct + '%"></i></span>' + (ns ? ' · ★ at ' + ns : ' · all stars') + (def.id === me && (S.daniel.coat || 0) >= 1 ? ' · T-shirt discount' : '') +
-        (isFinite(pb) ? ' · pays back in ' + BZ.fmtTime(Math.max(1, Math.ceil(pb))) : '') + (best && !best.upgrade && best.id === def.id ? ' <span class="best-tag">best buy</span>' : '') +
-        (E.upgTier(S, def.id) ? ' · ' + E.upgTier(S, def.id) + ' upgrade' + (E.upgTier(S, def.id) === 1 ? '' : 's') : '') + synergyText(def.id);
+      var ut = E.upgTier(S, def.id), umax = C.upgrades.need.length;
+      var html = '<b class="hl">×' + C.milestoneMult + '</b> at ' + nextM + '<span class="mbar"><i style="width:' + pct + '%"></i></span>' + (ns ? ' · ★ at <b class="hl">' + ns + '</b>' : ' · <span class="badge-max">★ MAX</span>') + (def.id === me && (S.daniel.coat || 0) >= 1 ? ' · T-shirt discount' : '') +
+        (isFinite(pb) ? ' · pays back <b class="hl">' + BZ.fmtTime(Math.max(1, Math.ceil(pb))) + '</b>' : '') + (best && !best.upgrade && best.id === def.id ? ' <span class="best-tag">best buy</span>' : '') +
+        (ut ? ' · upgrades ' + (ut >= umax ? '<span class="badge-max">MAX</span>' : '<b class="hl">' + ut + '</b>/' + umax) : '') + synergyText(def.id);
       if (r.meta._h !== html) { r.meta.innerHTML = html; r.meta._h = html; }
       var sub = 'buy ' + (amt === 'max' ? (can ? q : 'max') : q);
       if (!can) sub = waitText(cost - S.benzene) || sub;
@@ -828,6 +841,7 @@
     }).join('');
   }
   function doSmartBuy() {
+    if (!E.smartBuyUnlocked(S)) return;   // [v5.5] opens with your first prestige
     var n = withUndo('Smart buy', function () { return E.smartBuy(S); });
     if (n) { toast('Smart buy', 'Bought ' + n + ' thing' + (n === 1 ? '' : 's') + ', cheapest payback first.', ''); sfx('buy'); afterPurchase(); }
     else toast('Smart buy', 'Nothing you can afford yet.', '');
@@ -922,7 +936,8 @@
       any = any || can;
       toggleClass(r.row, 'can', can); toggleClass(r.row, 'maxed', maxed);
       toggleClass(r.row, 'locked', S.eyesTotal === 0 && S.ascends === 0);
-      setText(r.owned, tier + ' / ' + def.max);
+      var oh = maxed ? '<span class="badge-max">MAX</span>' : '<b class="hl">' + tier + '</b> / ' + def.max;
+      if (r.owned._h !== oh) { r.owned.innerHTML = oh; r.owned._h = oh; }
       var label = maxed ? 'Maxed<small>max</small>' : dc + ' ' + ic('eye') + '<small>tier ' + (tier + 1) + '</small>';
       if (r.buy._h !== label) { r.buy.innerHTML = label; r.buy._h = label; }
       r.buy.disabled = !can;
@@ -1165,6 +1180,7 @@
     setText($('eyes'), fmt(S.eyes)); setText($('eyes2'), fmt(S.eyes));
     setText($('bamboo'), fmt(S.bamboo)); setText($('bamboo2'), fmt(S.bamboo));
     setText($('rings'), fmt(S.rings)); setText($('crystals'), fmt(S.crystals));
+    $('smartBuy').hidden = !E.smartBuyUnlocked(S);
     $('curRings').hidden = !(S.ringsTotal > 0);
     $('curCrystals').hidden = !(S.crystalsTotal > 0);
     var labOn = E.benchUnlocked(S) || S.ringsTotal > 0, exOn = E.papersUnlocked(S);
@@ -1396,7 +1412,7 @@
   }
   function renderFusionSide() {
     var m = D.mol, sl = S.fusion.slots, next = E.fusionCost(S, 1);
-    var key = [sl.join(','), sel.join(','), S.rings, S.paper.id, D.bankRings, JSON.stringify(S.fusion.aza || []), azaMode, S.reag.nh3, E.benchUnlocked(S)].join('|');
+    var key = [sl.join(','), sel.join(','), S.rings, S.paper.id, D.bankRings, JSON.stringify(S.fusion.aza || []), azaMode, S.reag.nh3, E.benchUnlocked(S), E.outerOpen(S), E.outer2Open(S), S.mod].join('|');
     var box = $('fusionSide');
     if (box._k === key) return;
     box._k = key;
@@ -1404,23 +1420,26 @@
     var h = '<h3>' + esc(shown.name) + '</h3><div class="formula">' + formula(shown) + ' · fusion bonus <b>×' + fmt(D.fusionMult, { small: 2 }) + '</b> bps</div>';
     if (E.benchUnlocked(S) && !E.inPaper(S, 'p5')) { // [v5] nitrogen in the ring
       var na = D.aza.n, per = Math.round((S.lattice.doping ? C.aza.doped : C.aza.per) * 100);
-      h += '<div class="aza-box"><div class="muted">Nitrogen: an N can take the place of any CH (never a carbon shared by two rings). Each N costs 1 NH₃ and gives +' + per + '% bps until you ascend, up to ' + C.aza.max + '.' +
-        (na ? ' Now: <b>' + na + ' N, +' + Math.round((D.azaMult - 1) * 100) + '%</b>.' : '') + ' You have ' + S.reag.nh3 + ' NH₃.</div>' +
+      h += '<div class="aza-box"><div class="muted" title="An N can take the place of any CH, never a carbon shared by two rings. Lasts until you ascend.">N in the ring: <b class="hl">' + na + '</b>/' + C.aza.max + ' · <b class="hl">+' + per + '%</b> bps each · costs 1 NH₃ (you have <b class="hl">' + S.reag.nh3 + '</b>)</div>' +
         '<button type="button" class="btn' + (azaMode ? ' btn-primary' : '') + '" data-act="azaMode">' + (azaMode ? 'Done placing N' : 'Place N') + '</button></div>';
     }
-    h += '<div class="muted clar-line">Clar sextets: <b>' + D.clar + '</b> (the most rings you can circle, no two sharing a carbon, with every other carbon still in a double bond). ' +
-      'Each one past the first gives +' + Math.round(C.clarBps * 100) + '% bps' + (D.clar > 1 ? ': <b>+' + Math.round(C.clarBps * (D.clar - 1) * 100) + '%</b> now' : '') + '.</div>';
-    h += '<div class="muted">You have <b>' + S.rings + '</b> spare ring' + (S.rings === 1 ? '' : 's') + '.' + (sl.length < 7 ? ' The next fusion costs ' + next + '.' : '') + '</div>';
+    h += '<div class="muted clar-line" title="Clar sextets: the most rings you can circle, no two sharing a carbon, with every other carbon still in a double bond. Each one past the first adds bps.">Clar sextets: <b class="hl">' + D.clar + '</b> · +' + Math.round(C.clarBps * 100) + '% each past the first' + (D.clar > 1 ? ' → <b class="hl">+' + Math.round(C.clarBps * (D.clar - 1) * 100) + '%</b>' : '') + '</div>';
+    h += '<div class="muted">Spare rings: <b class="hl">' + S.rings + '</b>' + (sl.length < 7 ? ' · next fusion costs <b class="hl">' + next + '</b>' : '') + '</div>';
     if (E.boardFull(S)) h += '<div class="muted bank-line">Ring bank: the board is full, so each spare ring gives +' + Math.round(C.ringBank.per * 100) + '% bps until you ascend (up to ' + C.ringBank.cap + ' rings)' + (D.bankRings ? ': <b>+' + Math.round((D.bankMult - 1) * 100) + '%</b> now' : '') + '.</div>';
     if (E.inPaper(S, 'p5')) h += '<div class="preview bad">Fusion is switched off during Paper 5.</div>';
+    else if (sel.length) h += selPreview(sl);   // [v5.5] a picked hexagon always gets its Fuse button, whatever ring is complete
     else if (sl.length === 37) h += '<div class="preview ok">Circumcircumcoronene, C<sub>96</sub>H<sub>24</sub>, is complete. Your next ascend gives ' + E.crystalsOnAscend(S) + ' crystals.' +
       (E.canTile(S) ? ' You can also lay it down as a <b>graphene tile</b> (under Progress).' : ' After ' + C.tile.minAsc + ' ascensions since your last tile (now ' + (S.ascLayer || 0) + '), you can lay it down as a graphene tile.') + '</div>';
     else if (sl.length >= 19 && E.outer2Open(S) && !sel.length) h += '<div class="preview ok">' + (sl.length === 19 ? 'Circumcoronene is complete. ' : '') + 'The third ring is open: ' + (37 - sl.length) + ' hexagons to go to circumcircumcoronene, C<sub>96</sub>H<sub>24</sub>. Each costs ' + C.circum.ringCost + ' ring. Your next ascend gives ' + E.crystalsOnAscend(S) + ' crystals.</div>';
     else if (sl.length === 19) h += '<div class="preview ok">Circumcoronene, C<sub>54</sub>H<sub>18</sub>, is complete. Your next ascend gives ' + E.crystalsOnAscend(S) + ' crystals.' + (S.lattice.circum2 ? '' : ' The Lattice node Circumcircumcoronene opens 18 more hexagons around it.') + '</div>';
     else if (sl.length >= 7 && E.outerOpen(S) && !sel.length) h += '<div class="preview ok">' + (sl.length === 7 ? 'Coronene is complete. ' : '') + 'The outer ring is open: each outer hexagon costs ' + C.circum.ringCost + ' ring, and some spots need a partner so no carbon is left without a double bond. Your next ascend gives ' + E.crystalsOnAscend(S) + ' crystal' + (E.crystalsOnAscend(S) === 1 ? '' : 's') + '.</div>';
     else if (sl.length === 7) h += '<div class="preview ok">Coronene is complete. Your next ascend gives ' + E.crystalsOnAscend(S) + ' crystal' + (E.crystalsOnAscend(S) === 1 ? '' : 's') + '.' + (S.lattice.circum ? '' : ' The Lattice node Circumcoronene opens 12 more hexagons around it.') + '</div>';
-    else if (!sel.length) h += '<div class="preview">Tap an empty hexagon. <span class="key can"></span>Dashed ones fuse on their own; <span class="key pair"></span>dotted ones need a partner (a double fusion).</div>';
-    else if (sel.length === 1 && !soloOK(sel[0])) {
+    else h += '<div class="preview">Tap an empty hexagon. <span class="key can"></span>Dashed ones fuse on their own; <span class="key pair"></span>dotted ones need a partner (a double fusion).</div>';
+    box.innerHTML = h;
+  }
+  function selPreview(sl) {
+    var h = '';
+    if (sel.length === 1 && !soloOK(sel[0])) {
       var ps = partnersOf(sel[0]), names = [];
       ps.forEach(function (y) { var mm = E.molOf(sl.concat([sel[0], y])); if (mm && names.indexOf(mm.name) < 0) names.push(mm.name); });
       h += '<div class="preview">This hexagon needs a partner. Tap one of the glowing hexagons to make ' + esc(names.join(' or ')) +
@@ -1429,12 +1448,12 @@
       var pv = E.fusePreview(S, sel);
       if (pv.reason === 'radical') h += '<div class="preview bad">That shape has no Kekulé structure (it would be a radical), so it is not allowed. Try another hexagon.</div>';
       else h += '<div class="preview ' + (pv.ok ? 'ok' : '') + '">Makes <b>' + esc(pv.mol.name) + '</b> ' + formula(pv.mol) +
-        ', bps ×' + fmt(Math.pow(pv.mol.C / 6, C.fusionBonusPow), { small: 2 }) + '.<br>' + esc(pv.mol.perk) +
+        ', bps ×' + fmt(E.fusionBonus(pv.mol.C, S.mod === 'thin'), { small: 2 }) + '.<br>' + esc(pv.mol.perk) +
         '<button class="btn btn-primary" type="button" data-act="fuse"' + (pv.ok ? '' : ' disabled') + '>' +
         (pv.ok ? 'Fuse for ' + pv.cost + ' ring' + (pv.cost === 1 ? '' : 's') : 'Needs ' + pv.cost + ' rings') + '</button>' +
         (sel.length === 1 && partnersOf(sel[0]).length ? '<small class="muted">Or tap a glowing hexagon for a double fusion.</small>' : '') + '</div>';
     }
-    box.innerHTML = h;
+    return h;
   }
   function autoRouteLine() {
     if (!S.lattice.autofuse) return '';
@@ -1488,24 +1507,37 @@
       row.innerHTML = '<div class="row-icon">' + esc(rx.group) + '</div><div class="row-main"><div class="row-title"><span>' + esc(rx.name) + ' → ' + esc(rx.pname) + '</span></div>' +
         '<div class="row-desc">' + esc(rx.desc) + '</div>' +
         (rx.needs ? '<div class="row-desc warn">Starting it ends your Nitrobenzene boost straight away, before the ' + C.bench.sec + '-second wait.</div>' : '') +
-        '<div class="row-quote">' + esc(rx.reagent) + '</div></div>';
+        '<div class="rx-chem"><span><b>In-game cost</b> 1 ' + esc(E.plantDef(E.reagentOf(rx.id)).unit) + '</span><span><b>Real chemistry</b> ' + esc(rx.reagent) + '</span></div></div>';
       var b = el('button', 'row-buy'); b.type = 'button'; b.dataset.rx = rx.id;
       row.appendChild(b);
       $('rxList').appendChild(row);
       rxRows[rx.id] = { row: row, buy: b, rx: rx };
     });
   }
+  // [v5.5] the list is rebuilt only when something on it changes (it used to be rebuilt 10 times a second, which
+  // swallowed clicks that landed during a rebuild); the stock bars are updated in place
   function renderPlants() {
     var box = $('plantList'); if (!box) return;
-    box.innerHTML = C.plants.map(function (pl) {
-      var L = S.plants[pl.id], cap = E.plantCap(S, pl.id), per = E.plantPeriod(S, pl.id), c = E.plantCost(S, pl.id);
-      var full = S.reag[pl.id] >= cap, starved = pl.uses && S.reag[pl.uses] < 1 && !full;
-      return '<div class="plant"><div><b>' + esc(pl.name) + '</b> <span class="muted">· level ' + L + ' · ' + esc(pl.process) + '</span>' +
-        '<div class="muted small">' + esc(pl.eq) + '</div>' +
-        '<div class="plant-stock"><b>' + S.reag[pl.id] + '</b> / ' + cap + ' ' + esc(pl.unit) + ' · ' + (full ? 'full' : starved ? 'waiting for NH₃' : 'one every ' + BZ.fmtTime(Math.ceil(per))) + '</div>' +
-        '<div class="bar"><i style="width:' + (full ? 100 : Math.min(100, S.reagT[pl.id] / per * 100)).toFixed(0) + '%"></i></div></div>' +
-        (isFinite(c) ? '<button type="button" class="btn" data-plant="' + pl.id + '"' + (S.benzene >= c ? '' : ' disabled') + '>Level ' + (L + 1) + '<small>' + fmt(c) + '</small></button>' : '<span class="synth-tag">max level</span>') + '</div>';
-    }).join('');
+    var key = C.plants.map(function (pl) { var c = E.plantCost(S, pl.id); return [S.plants[pl.id], S.reag[pl.id], S.benzene >= c, E.plantMaxLevels(S, pl.id)].join(':'); }).join('|') + BZ.I18N.lang();
+    if (box._k !== key) {
+      box._k = key;
+      box.innerHTML = C.plants.map(function (pl) {
+        var L = S.plants[pl.id], cap = E.plantCap(S, pl.id), c = E.plantCost(S, pl.id), k = E.plantMaxLevels(S, pl.id);
+        return '<div class="plant" data-pl="' + pl.id + '"><div><b>' + esc(pl.name) + '</b> <span class="muted">· ' + esc(pl.process) + '</span> ' +
+          (isFinite(c) ? '<span class="lvl">Lv <b class="hl">' + L + '</b>/' + C.plantMax + '</span>' : '<span class="badge-max">MAX</span>') +
+          '<div class="muted small">' + esc(pl.eq) + '</div>' +
+          '<div class="plant-stock"><b class="hl">' + S.reag[pl.id] + '</b> / ' + cap + ' ' + esc(pl.unit) + ' · <span class="pl-rate"></span></div>' +
+          '<div class="bar"><i></i></div></div>' +
+          (isFinite(c) ? '<div class="plant-btns"><button type="button" class="btn" data-plant="' + pl.id + '"' + (S.benzene >= c ? '' : ' disabled') + '>Lv ' + (L + 1) + '<small>' + fmt(c) + '</small></button>' +
+            (k > 1 ? '<button type="button" class="btn" data-plant="' + pl.id + '" data-plant-max="1">+' + k + ' Lv<small>' + fmt(E.plantMaxCost(S, pl.id)) + '</small></button>' : '') + '</div>' : '') + '</div>';
+      }).join('');
+    }
+    C.plants.forEach(function (pl) {
+      var row = box.querySelector('[data-pl="' + pl.id + '"]'); if (!row) return;
+      var cap = E.plantCap(S, pl.id), per = E.plantPeriod(S, pl.id), full = S.reag[pl.id] >= cap, starved = pl.uses && S.reag[pl.uses] < 1 && !full;
+      setText(row.querySelector('.pl-rate'), full ? 'full' : starved ? 'waiting for NH₃' : 'one every ' + BZ.fmtTime(Math.ceil(per)));
+      row.querySelector('.bar i').style.width = (full ? 100 : Math.min(100, S.reagT[pl.id] / per * 100)).toFixed(0) + '%';
+    });
   }
   function pct(x) { return Math.round(x * 100) + '%'; }
   function rxEffect(prod, b) { // the boost an active product gives right now, at its yield
@@ -1654,13 +1686,28 @@
     box.innerHTML = h + '</div>';
   }
   /* ---- [v4] NMR puzzles ---- */
-  function nmrSvg(iso, fam) {
+  // [v5.5] spectrum hints: draw each isomer with its ring H coloured by symmetry class; same colour = same line
+  var nmrHint = false, nmrReview = null, NMR_COL = ['#3ee6c8', '#ffcc4d', '#ff7a9a'], NMR_GCOL = ['#9fb7ff', '#c79bff', '#7bd88f'];
+  function isoSvg(iso, fam) {
+    var k = E.nmrClasses(iso.name), cx = 50, cy = 50, r = 20, out = ['<svg viewBox="0 0 100 100" class="iso-svg" aria-hidden="true">'];
+    var pt = function (p, rr) { var a = -Math.PI / 2 + (p - 1) * Math.PI / 3; return [cx + rr * Math.cos(a), cy + rr * Math.sin(a)]; };
+    var ring = [1, 2, 3, 4, 5, 6].map(function (p) { return pt(p, r).map(function (v) { return v.toFixed(1); }).join(','); }).join(' ');
+    out.push('<polygon points="' + ring + '" class="iso-ring"/><circle cx="50" cy="50" r="10" class="iso-ring"/>');
+    k.ringH.forEach(function (o, ci) { o.forEach(function (p) { var a = pt(p, r), b = pt(p, r + 11); out.push('<line x1="' + a[0].toFixed(1) + '" y1="' + a[1].toFixed(1) + '" x2="' + b[0].toFixed(1) + '" y2="' + b[1].toFixed(1) + '" class="iso-bond"/><circle cx="' + b[0].toFixed(1) + '" cy="' + b[1].toFixed(1) + '" r="5" fill="' + NMR_COL[ci % 3] + '"/>'); }); });
+    k.groups.forEach(function (o, gi) { o.forEach(function (p) { var a = pt(p, r), b = pt(p, r + 13); out.push('<line x1="' + a[0].toFixed(1) + '" y1="' + a[1].toFixed(1) + '" x2="' + b[0].toFixed(1) + '" y2="' + b[1].toFixed(1) + '" class="iso-bond"/><text x="' + b[0].toFixed(1) + '" y="' + (b[1] + 3).toFixed(1) + '" class="iso-grp" fill="' + (fam.group === 'CH₃' ? NMR_GCOL[gi % 3] : 'currentColor') + '">' + (fam.group === 'CH₃' ? 'Me' : 'Cl') + '</text>'); }); });
+    return out.join('') + '</svg>';
+  }
+  function isoCaption(iso, fam) {
+    var k = E.nmrClasses(iso.name), n = k.ringH.length + (fam.group === 'CH₃' ? k.groups.length : 0);
+    return '<small class="iso-cap"><b class="hl">' + k.ringH.length + '</b> ring-H colour' + (k.ringH.length === 1 ? '' : 's') + (fam.group === 'CH₃' ? ' + <b class="hl">' + k.groups.length + '</b> methyl' : '') + ' = <b class="hl">' + n + '</b> line' + (n === 1 ? '' : 's') + '</small>';
+  }
+  function nmrSvg(iso, fam, colour) {
     var W = 300, Hh = 96, base = 76, sig = [];
-    iso.ar.forEach(function (n, i) { sig.push({ x: 40 + i * 26, n: n }); });
-    iso.me.forEach(function (n, i) { sig.push({ x: 220 + i * 22, n: n }); });
+    iso.ar.forEach(function (n, i) { sig.push({ x: 40 + i * 26, n: n, c: colour ? NMR_COL[i % 3] : '' }); });
+    iso.me.forEach(function (n, i) { sig.push({ x: 220 + i * 22, n: n, c: colour ? NMR_GCOL[i % 3] : '' }); });
     var mx = Math.max.apply(null, sig.map(function (q) { return q.n; }));
     var out = ['<svg viewBox="0 0 ' + W + ' ' + Hh + '" class="nmr-svg" role="img" aria-label="Simplified spectrum"><line x1="8" y1="' + base + '" x2="292" y2="' + base + '" class="nmr-ax"/>'];
-    sig.forEach(function (q) { var h = 12 + 50 * q.n / mx; out.push('<line x1="' + q.x + '" y1="' + base + '" x2="' + q.x + '" y2="' + (base - h) + '" class="nmr-pk"/><text x="' + q.x + '" y="' + (base - h - 4) + '" class="nmr-t">' + q.n + 'H</text>'); });
+    sig.forEach(function (q) { var h = 12 + 50 * q.n / mx; out.push('<line x1="' + q.x + '" y1="' + base + '" x2="' + q.x + '" y2="' + (base - h) + '" class="nmr-pk"' + (q.c ? ' style="stroke:' + q.c + '"' : '') + '/><text x="' + q.x + '" y="' + (base - h - 4) + '" class="nmr-t">' + q.n + 'H</text>'); });
     out.push('<text x="80" y="92" class="nmr-t">ring H (left side)</text>');
     if (iso.me.length) out.push('<text x="235" y="92" class="nmr-t">' + (fam.group === 'CH₃' ? 'CH₃ H' : '') + '</text>');
     return out.join('') + '</svg>';
@@ -1669,15 +1716,22 @@
     var box = $('nmrBox'), on = E.nmrUnlocked(S);
     box.hidden = !on; if (!on) return;
     var wait = Math.max(0, Math.ceil(S.nmrNext - S.time));
-    var key = [S.nmr.fam, S.nmr.ans, wait > 0, Math.ceil(wait / 10), S.nmrSolved].join('|');
+    var key = [S.nmr.fam, S.nmr.ans, wait > 0, Math.ceil(wait / 10), S.nmrSolved, nmrHint, !!nmrReview].join('|');
     if (box._k === key) return; box._k = key;
     var h = '<h3>' + ic('stats') + ' Spectrum puzzle</h3><p class="muted">A simplified ¹H NMR spectrum: one line for each kind of hydrogen, labelled with how many H it stands for. Hydrogens that symmetry swaps give the same line. Name the isomer for a ring shard. Solved: <b>' + S.nmrSolved + '</b>.</p>';
-    if (wait) h += '<div class="preview">The machine is cooling down: next sample in ' + BZ.fmtTime(wait) + '.</div>';
+    if (nmrReview) { // [v5.5] answer review: which hydrogens make which line
+      var rf = E.nmrFamily(nmrReview.fam), ri = rf.isomers[nmrReview.ans];
+      h += '<div class="nmr-review"><p>' + (nmrReview.right ? '<b class="hl-ok">Right.</b> ' : '<b class="hl-bad">Not quite.</b> ') + 'It was <b>' + esc(ri.name) + '</b>. Each colour is one kind of hydrogen, and each kind gives one line, as tall as the number of H in it.</p>' +
+        '<div class="nmr-pair">' + isoSvg(ri, rf) + nmrSvg(ri, rf, true) + '</div>' + isoCaption(ri, rf) +
+        (wait ? '<p class="muted">Next sample in ' + BZ.fmtTime(wait) + '.</p>' : '') + '<button type="button" class="btn" data-nmr="close">OK</button></div>';
+    } else if (wait) h += '<div class="preview">The machine is cooling down: next sample in ' + BZ.fmtTime(wait) + '.</div>';
     else if (!S.nmr.fam) h += '<button type="button" class="btn btn-primary" data-nmr="new">Run a sample</button>';
     else {
       var f = E.nmrFamily(S.nmr.fam), iso = f.isomers[S.nmr.ans];
       h += '<p>This sample is ' + esc(f.name) + '. Which one?</p>' + nmrSvg(iso, f) + '<div class="nmr-opts">' +
-        f.isomers.map(function (x, i) { return '<button type="button" class="btn" data-nmr="' + i + '">' + esc(x.name) + '</button>'; }).join('') + '</div>';
+        f.isomers.map(function (x, i) { return '<button type="button" class="btn nmr-opt" data-nmr="' + i + '">' + (nmrHint ? isoSvg(x, f) : '') + '<span>' + esc(x.name) + '</span>' + (nmrHint ? isoCaption(x, f) : '') + '</button>'; }).join('') + '</div>' +
+        '<button type="button" class="btn btn-ghost nmr-hint" data-nmr="hint">' + (nmrHint ? 'Hide the hint' : 'Hint: how to read it') + '</button>' +
+        (nmrHint ? '<p class="muted">Count the lines in the spectrum. In each drawing, hydrogens with the same colour sit in the same kind of spot (a turn or flip of the ring swaps them), so they give one line together. Pick the drawing with the same number of colours as lines, and check the heights.</p>' : '');
     }
     box.innerHTML = h;
   }
@@ -1733,9 +1787,11 @@
       var h = E.tryRing(S, HK.n, HK.q, HK.x);
       if (h && !h.wait) { hkLast = h; if (h.kind === 'aromatic' && h.isNew) { toast('Aromatic: ' + h.name, '+' + Math.round(C.huckel.foundBps * 100) + '% bps forever.', 'gold'); sfx('gold'); } else if (h.kind === 'anti') { toast('Antiaromatic!', h.name + ' falls apart. −' + Math.round(C.huckel.antiCut * 100) + '% bps for ' + C.huckel.antiSec + 's.', 'danger'); sfx('bad'); } afterPurchase(); }
     } else if (ds.nmr) {
-      if (ds.nmr === 'new') E.nmrNew(S);
+      if (ds.nmr === 'new') { E.nmrNew(S); nmrReview = null; }
+      else if (ds.nmr === 'hint') nmrHint = !nmrHint;
+      else if (ds.nmr === 'close') nmrReview = null;
       else {
-        var res = E.nmrAnswer(S, +ds.nmr);
+        var res = E.nmrAnswer(S, +ds.nmr); if (res) nmrReview = res;
         if (res) { if (res.right) { toast('Right: ' + res.answer, res.ring ? 'Three shards: +1 ring!' : '+' + res.shards + ' ring shard' + (res.shards > 1 ? 's' : '') + '.', 'gold'); sfx('gold'); } else { toast('Not quite', 'It was ' + res.answer + '. Count the lines: each one is a set of H that symmetry swaps.', ''); } afterPurchase(); }
       }
       $('nmrBox')._k = '';
@@ -1762,7 +1818,7 @@
       else if (!r.ok) toast(r.why === 'nh3' ? 'No NH₃ left' : r.why === 'max' ? 'Two N at most' : 'Not there', r.why === 'nh3' ? 'The ammonia plant makes more over time (Bench tab).' : r.why === 'max' ? 'Take one off first.' : 'Only a CH can become N.', '');
       afterPurchase(); renderLab();
     } else if (t.dataset.plant) {
-      if (E.buyPlant(S, t.dataset.plant)) { sfx('buy'); toast(E.plantDef(t.dataset.plant).name + ' level ' + S.plants[t.dataset.plant], 'Makes ' + E.plantDef(t.dataset.plant).unit + ' faster and stores more.', ''); afterPurchase(); }
+      if (t.dataset.plantMax ? E.buyPlantMax(S, t.dataset.plant) : E.buyPlant(S, t.dataset.plant)) { sfx('buy'); toast(E.plantDef(t.dataset.plant).name + ' level ' + S.plants[t.dataset.plant], 'Makes ' + E.plantDef(t.dataset.plant).unit + ' faster and stores more.', ''); afterPurchase(); }
     } else if (t.dataset.act === 'fuse') {
       var m = E.fuse(S, sel);
       if (m) {
@@ -1782,7 +1838,7 @@
 
   /* ---- Exams and automation ---- */
   var ROBOTS = [
-    ['items', 'Store auto-buy', 'Buys the cheapest store items for you.', 'Get any grade on Paper 2.'],
+    ['items', 'Upgrade robot', 'Buys building upgrades for you, cheapest first. (The Heated Cursor buys the buildings.)', 'Get any grade on Paper 2.'],
     ['daniel', 'Daniel auto-buy', 'The Heated Cursor also buys Daniel upgrades.', 'Lattice node: Heated lattice, plus the Heated Cursor.'],
     ['fuse', 'Auto-fuse', 'Fuses rings along your last route.', 'Lattice node: Auto-fuse.'],
     ['golden', 'Auto-golden', 'Grabs golden benzene after 1 second.', 'Get any grade on Paper 6.'],

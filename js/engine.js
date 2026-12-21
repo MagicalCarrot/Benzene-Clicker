@@ -632,22 +632,20 @@
     }
     return bought;
   }
-  function autoBuyItems(s) { // store auto-buy robot: cheapest item first
+  // [v5.5] the Paper 2 robot buys building upgrades (cheapest first). Buying buildings is the Heated Cursor's job,
+  // so the two never do the same thing.
+  function autoBuyItems(s) {
     if (!autoOn(s, 'items')) return 0;
-    var n = 0, me = mostExpensiveId(s);
+    var n = 0;
     for (var k = 0; k < C.autoBuyPerTick; k++) {
-      var best = null, bc = Infinity;
-      for (var i = 0; i < C.items.length; i++) {
-        var c = itemCost(s, C.items[i].id, 1, me);
-        if (c < bc) { bc = c; best = C.items[i].id; }
-      }
-      if (!best || !(bc <= s.benzene)) break;
-      s.benzene -= bc; s.items[best] = (s.items[best] || 0) + 1;
-      s.runBought = s.ascBought = true; n++;
-      me = mostExpensiveId(s);
+      var ups = availableUpgrades(s), u = ups[0];
+      if (!u || !(u.cost <= s.benzene) || !buyUpgrade(s, u.id)) break;
+      n++;
     }
     return n;
   }
+  // [v5.5] Smart buy opens with your first prestige, so the early game is played by hand
+  function smartBuyUnlocked(s) { return s.prestigeTotal >= 1 || s.ascends >= 1 || (s.tiles || 0) >= 1; }
 
   /* ---------------- ring fusion ---------------- */
   // [v4] the outer ring opens with the Lattice node, once the molecule is coronene
@@ -1029,6 +1027,18 @@
     s.benzene -= c; s.plants[id] = (s.plants[id] || 1) + 1;
     return true;
   }
+  // [v5.5] how many levels you can afford in a row right now, what they cost, and buying them in one tap
+  function plantMaxLevels(s, id) {
+    var L = s.plants[id] || 1, b = s.benzene, k = 0;
+    while (L + k < C.plantMax) { var c = C.plantCost * prestigeReq(s) * Math.pow(C.plantGrowth, L + k - 1); if (!(c <= b)) break; b -= c; k++; }
+    return k;
+  }
+  function plantMaxCost(s, id) {
+    var L = s.plants[id] || 1, k = plantMaxLevels(s, id), c = 0;
+    for (var j = 0; j < k; j++) c += C.plantCost * prestigeReq(s) * Math.pow(C.plantGrowth, L + j - 1);
+    return c;
+  }
+  function buyPlantMax(s, id) { var n = 0; while (buyPlant(s, id)) n++; return n; }
   // plants make reagents in order, so NH3 made this tick can feed the Ostwald plant
   function processPlants(s, dt) {
     C.plants.forEach(function (pl) {
@@ -1387,9 +1397,28 @@
     s.nmr = { fam: f.id, ans: Math.floor(r() * f.isomers.length) % f.isomers.length };
     return s.nmr;
   }
+  // [v5.5] which ring hydrogens (and substituents) are the same by symmetry, from the name's locants: 1,2-, 1,3,5- ...
+  // The twelve symmetries of the hexagon that keep the substituents in place split the rest into classes;
+  // each class is one NMR line. tests/engine.test.js checks these against the spectra in the config.
+  function nmrClasses(name) {
+    var m = /^(\d(?:,\d)*)-/.exec(name), subs = m ? m[1].split(',').map(Number) : [];
+    var syms = [];
+    for (var k = 0; k < 6; k++) {
+      syms.push(function (k) { return function (p) { return (p - 1 + k) % 6 + 1; }; }(k));
+      syms.push(function (k) { return function (p) { return ((k - (p - 1)) % 6 + 6) % 6 + 1; }; }(k));
+    }
+    var keep = syms.filter(function (g) { return subs.every(function (p) { return subs.indexOf(g(p)) >= 0; }); });
+    function orbits(pos) {
+      var seen = {}, out = [];
+      pos.forEach(function (p) { if (seen[p]) return; var o = []; keep.forEach(function (g) { var q = g(p); if (o.indexOf(q) < 0) o.push(q); }); o.sort(); o.forEach(function (q) { seen[q] = 1; }); out.push(o); });
+      return out;
+    }
+    var hs = [1, 2, 3, 4, 5, 6].filter(function (p) { return subs.indexOf(p) < 0; });
+    return { subs: subs, ringH: orbits(hs), groups: orbits(subs) };
+  }
   function nmrAnswer(s, pick) {
     if (!s.nmr.fam || s.time < s.nmrNext) return null;
-    var right = pick === s.nmr.ans, f = nmrFamily(s.nmr.fam), out = { right: right, answer: f.isomers[s.nmr.ans].name };
+    var right = pick === s.nmr.ans, f = nmrFamily(s.nmr.fam), out = { right: right, answer: f.isomers[s.nmr.ans].name, fam: s.nmr.fam, ans: s.nmr.ans, pick: pick };
     if (right) {
       s.nmrSolved++;
       var sh = s.buffs.flip ? 2 : 1; s.buffs.flip = 0; s.shards += sh; out.shards = sh;
@@ -1519,7 +1548,7 @@
     starsOf: starsOf, nextStar: nextStar, tickOrder: tickOrder, newOrder: newOrder, orderProgress: orderProgress,
     // v4
     upgCost: upgCost, upgTier: upgTier, upgName: upgName, upgCount: upgCount, upgUnlocked: upgUnlocked, availableUpgrades: availableUpgrades,
-    buyUpgrade: buyUpgrade, itemGain: itemGain, upgGain: upgGain, payback: payback, bestBuy: bestBuy, smartBuy: smartBuy,
+    buyUpgrade: buyUpgrade, itemGain: itemGain, upgGain: upgGain, payback: payback, bestBuy: bestBuy, smartBuy: smartBuy, smartBuyUnlocked: smartBuyUnlocked, plantMaxLevels: plantMaxLevels, plantMaxCost: plantMaxCost, buyPlantMax: buyPlantMax,
     stormHit: stormHit, overflowEyes: overflowEyes, nextEyeAt: nextEyeAt, buyCount: buyCount,
     // v4 batch 2
     synergyMult: synergyMult, clarCount: clarCount, snackDef: snackDef, snackCost: snackCost, buySnack: buySnack,
@@ -1533,7 +1562,7 @@
     diazoOn: diazoOn, canDiazo: canDiazo, diazotise: diazotise, dyeDef: dyeDef, couple: couple, canCalor: canCalor, measureCalor: measureCalor, tier2Open: tier2Open, nodeCost: nodeCost,
     seasonFor: seasonFor, seasonOf: seasonOf,
     canTile: canTile, layTile: layTile, sheetFormula: sheetFormula, bulkCount: bulkCount, bulkPrestige: bulkPrestige, outer2Open: outer2Open,
-    fusionBonus: fusionBonus, outerOpen: outerOpen, boardFull: boardFull, ringBankRings: ringBankRings, ascMult: ascMult, modDef: modDef, modChoices: modChoices, nmrFamily: nmrFamily, nmrUnlocked: nmrUnlocked,
+    fusionBonus: fusionBonus, outerOpen: outerOpen, boardFull: boardFull, ringBankRings: ringBankRings, ascMult: ascMult, modDef: modDef, modChoices: modChoices, nmrFamily: nmrFamily, nmrClasses: nmrClasses, nmrUnlocked: nmrUnlocked,
     nmrNew: nmrNew, nmrAnswer: nmrAnswer, heatWindow: heatWindow, heatYield: heatYield, makeChoice: makeChoice
   };
 })(typeof window !== 'undefined' ? window : globalThis);
