@@ -1739,10 +1739,10 @@
     var box = $('nmrBox'), on = E.nmrUnlocked(S);
     box.hidden = !on; if (!on) return;
     var wait = Math.max(0, Math.ceil(S.nmrNext - S.time));
-    var key = [S.nmr.fam, S.nmr.ans, wait > 0, Math.ceil(wait / 10), S.nmrSolved, nmrHint, !!nmrReview, BZ.I18N.lang()].join('|');
+    var key = [S.nmr.fam, S.nmr.ans, wait > 0, Math.ceil(wait / 10), S.nmrSolved, nmrHint, !!nmrReview && !S.nmr.fam, BZ.I18N.lang()].join('|');
     if (box._k === key) return; box._k = key;
     var h = '<h3>' + ic('stats') + ' Spectrum puzzle</h3><p class="muted">A simplified ¹H NMR spectrum: one line for each kind of hydrogen, labelled with how many H it stands for. Hydrogens that symmetry swaps give the same line. Name the isomer for a ring shard. Solved: <b>' + S.nmrSolved + '</b>.</p>';
-    if (nmrReview) { // [v5.5] answer review: which hydrogens make which line
+    if (nmrReview && !S.nmr.fam) { // [v5.5] answer review: which hydrogens make which line
       var rf = E.nmrFamily(nmrReview.fam), ri = rf.isomers[nmrReview.ans];
       h += '<div class="nmr-review"><p>' + (nmrReview.right ? '<b class="hl-ok">Right.</b> ' : '<b class="hl-bad">Not quite.</b> ') + 'It was <b>' + esc(ri.name) + '</b>. Each colour is one kind of hydrogen, and each kind gives one line, as tall as the number of H in it.</p>' +
         '<div class="nmr-pair">' + isoSvg(ri, rf) + nmrSvg(ri, rf, true) + '</div>' + isoCaption(ri, rf) +
