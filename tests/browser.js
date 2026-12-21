@@ -43,7 +43,7 @@ const SIZES = [
     if (await page.isVisible('#smartBuy')) problems.push(size.name + ': Smart buy shows on a new save');
     await page.evaluate(() => { const s = BZ.debug.state(); s.benzene = 5e8; s.runEarned = 5e8; s.prestigeTotal = 1; s.items.cursor = (s.items.cursor || 0) + 1; BZ.debug.refresh(); }); // a building in the same tick, so its guide comes before the prestige one
     for (let i = 0; i < 30; i++) await page.click('#bigBenzene', { force: true });
-    await page.click('#smartBuy');
+    await page.click('#smartBuy', { force: true });   // the store guide card may sit over it on a phone
     await page.waitForTimeout(300);
     await shot(page, size.name + '-2-store', true);
     // [v5.4] the first building brings up its guide card; Read more opens the wiki on that page
