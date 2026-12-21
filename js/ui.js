@@ -1534,7 +1534,7 @@
       row.appendChild(b);
       $('rxList').appendChild(row);
       rxRows[rx.id] = { row: row, buy: b, rx: rx };
-      BZ.I18N.apply(S.settings.lang || 'en', row);
+      if (S) BZ.I18N.apply(S.settings.lang || 'en', row);   // built before the save loads: applySettings translates it then
     });
   }
   // [v5.5] the list is rebuilt only when something on it changes (it used to be rebuilt 10 times a second, which
