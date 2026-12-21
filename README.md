@@ -219,6 +219,13 @@ From the v5 plan. A bot played 14 ascensions on v4.3 and found long ascensions f
 - **Wiki** (book button next to How to play): a page for every system with the real formulas, costs and unlock conditions, a contents list and search. Every number is read from `js/config.js`, and `tests/engine.test.js` checks the formulas against the engine and rebuilds the wiki with changed constants to make sure nothing is typed in by hand.
 - Wiki titles, buttons and the guide card's labels are in Japanese and Traditional Chinese too; the page text and guide text are English.
 
+## Changelog: v5.6 (full Japanese and Chinese)
+
+- **Everything is translated** into 日本語 and 繁體中文: the notebook story, news ticker, wiki pages, How to play, building quotes, upgrade names, achievements, pop-ups and the small lines. Chemical names, formulas and people's names stay as they are.
+- **How it works:** `js/i18n.js` translates the page as it is drawn. Each block of text (with its bold and small tags) is looked up with every number, time and formula swapped for `{0}`, `{1}`..., so one line covers every number it can show, and a translation can put the numbers in its own order. The tables are `js/lang/ja.js` and `js/lang/zh.js` (1,331 lines each).
+- Changing the language from Japanese or Chinese reloads the page (your save is written first).
+- Tests: every translation keeps its tags and `{n}` slots; every notebook page, news line, achievement and building is translated; the browser check looks for English sentences on five tabs in both languages.
+
 ## Changelog: v5.5 (review fixes)
 From SKY's v5 review and Dots's v5 playtest.
 - **Fusion blocker fixed:** picking a hexagon at 7/19 or 19/37 now always shows the Fuse button (the "ring complete" message used to take its place). The preview uses the engine's bonus, so C₆₀ shows ×40, not ×100.

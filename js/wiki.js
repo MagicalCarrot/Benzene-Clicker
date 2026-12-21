@@ -236,7 +236,7 @@
         body: function () {
           return list(['<b>Keys:</b> 1 to 9 and 0 buy buildings (Shift buys 10), B is Smart buy, G grabs golden benzene, [ and ] switch tabs.',
             '<b>Seasonal skins:</b> ' + C.seasons.map(function (z) { return z.name; }).join(', ') + '. Auto picks by date.',
-            '<b>Language:</b> English, 日本語 and 繁體中文 for the screen\'s fixed text. The notebook, news, wiki and help are in English.',
+            '<b>Language:</b> English, 日本語 and 繁體中文. Everything is translated except chemical names, formulas and people\'s names.',
             '<b>Saves:</b> every ' + C.autosaveSeconds + ' s in this browser. Export/Import as text, Download/Open as a file, and Save history keeps recent copies.']);
         } }
     ];

@@ -277,15 +277,39 @@ const SIZES = [
     await page.evaluate(() => { document.getElementById('toasts').innerHTML = ''; const r = document.querySelector('.scene-svg'); if (r) r.scrollIntoView({ block: 'center' }); });
     await page.waitForTimeout(300);
     { const row = await page.$('.scene-svg'); if (row) { const box = await row.boundingBox(); const jpg = await page.screenshot({ type: 'jpeg', quality: 50, clip: box }); console.log('SHOT-BEGIN ' + size.name + '-16-snake\n' + jpg.toString('base64') + '\nSHOT-END'); } }
+    // [v5.6] a language change from Japanese or Chinese reloads the page (the save is written first)
+    const setLang = async (l, reload) => {
+      const nav = reload ? page.waitForNavigation({ waitUntil: 'load', timeout: 15000 }) : null;
+      await page.evaluate(x => { const sel = document.getElementById('setLang'); sel.value = x; sel.dispatchEvent(new Event('change')); }, l);
+      if (nav) { await nav; await page.waitForTimeout(1500); await page.evaluate(() => { const m = document.getElementById('modal'); if (m && !m.hidden) { const b = document.querySelectorAll('#modalActions button'); if (b.length) b[0].click(); } }); }
+      await page.waitForTimeout(400);
+    };
+    let prevLang = 'en';
     for (const [lang, want] of [['ja', '転生'], ['zh', '轉生']]) {
-      await page.evaluate(l => { const sel = document.getElementById('setLang'); sel.value = l; sel.dispatchEvent(new Event('change')); }, lang);
+      await setLang(lang, prevLang !== 'en'); prevLang = lang;
+      // nothing on the visible page should still be an English sentence
+      for (const tab of ['store', 'lab', 'notes', 'ach', 'settings']) {
+        await page.evaluate(t => { const b = document.querySelector('.tab[data-tab="' + t + '"]'); if (b) b.click(); }, tab);
+        await page.waitForTimeout(250);
+        const eng = await page.evaluate(() => {
+          const out = []; const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n;
+          while ((n = w.nextNode())) {
+            const p = n.parentElement; if (!p || p.closest('script,style,svg,.tex,.katex,[hidden]') || !p.offsetParent) continue;
+            const t = n.nodeValue.trim(); if (/\b(the|and|your|you|Buy|Next|with|for|from|each|until)\b/.test(t) && !/bicarburet|Aromatic Sextet|a xylene/.test(t)) out.push(t.slice(0, 80));
+          }
+          return out;
+        });
+        if (eng.length) problems.push(size.name + ' ' + lang + ' ' + tab + ': English left: ' + eng.slice(0, 3).join(' | '));
+      }
+      await page.evaluate(() => document.querySelector('.tab[data-tab="store"]').click());
       await page.waitForTimeout(300);
       const txt = await page.evaluate(() => ({ btn: document.getElementById('prestigeBtn').textContent.trim(), lang: document.documentElement.lang, store: document.querySelector('.tab[data-tab="store"]').textContent.trim() }));
       console.log(size.name + ' ' + lang + ': ' + JSON.stringify(txt));
       if (txt.btn !== want) problems.push(size.name + ': ' + lang + ' prestige button reads ' + txt.btn);
       await shot(page, size.name + '-17-lang-' + lang);
     }
-    await page.evaluate(() => { const sel = document.getElementById('setLang'); sel.value = 'en'; sel.dispatchEvent(new Event('change')); const s = BZ.debug.state(); s.settings.season = 'auto'; BZ.debug.replace(s); });
+    await setLang('en', true);
+    await page.evaluate(() => { const s = BZ.debug.state(); s.settings.season = 'auto'; BZ.debug.replace(s); });
     await page.waitForTimeout(300);
     if (await page.evaluate(() => document.getElementById('prestigeBtn').textContent.trim()) !== 'Prestige') problems.push(size.name + ': switching back to English failed');
     // phone: tabs sit on the bottom edge

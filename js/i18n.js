@@ -1,7 +1,7 @@
-/* Benzene Clicker v5.5: Japanese and Traditional Chinese for the screen's fixed text, the store, the progress panel,
- * the Lab's main lines, the first-unlock guides and the wiki's titles. The notebook story, news ticker, wiki pages
- * and How to play stay in English for now. Keys are the English text; dynamic ones use {0}, {1} for numbers.
- * Written to read naturally (native words where Japanese has them, katakana only for names and chemistry terms). */
+/* Benzene Clicker v5.6: Japanese and Traditional Chinese for everything on screen. Chemical names, formulas and
+ * people's names stay as they are. The tables below hold the fixed lines and templates used from code (t, f), and the
+ * first-unlock guides (G); js/lang/ja.js and js/lang/zh.js hold the rest, keyed by what the page draws (see apply).
+ * Written to read naturally (native words where Japanese has them, katakana only where Japanese really uses it). */
 (function (root) {
   'use strict';
   var BZ = root.BZ || (root.BZ = {});
@@ -24,7 +24,7 @@
   "Graphene tile": "グラフェンの板",
   "Lay tile": "敷く",
   "Store": "お店",
-  "Daniel": "ダニエル",
+  "Daniel": "Daniel",
   "Panda": "パンダ",
   "Lab": "実験室",
   "Exams": "試験",
@@ -37,12 +37,12 @@
   "Smart buy": "おまかせ購入",
   "How the store works": "お店のしくみ",
   "Every 10 copies multiply a building by 1.6. Stars at 25, 50, 100, 150 and 200 copies add ×1.2 each and grow its scene. “Pays back” is how long the next copy takes to earn its price.": "同じ建物を10個そろえるごとに生産量が1.6倍。25・50・100・150・200個で星が1つ増え、それぞれ1.2倍になって絵も育ちます。「元が取れる」は、次の1個が自分の値段を稼ぐまでの時間です。",
-  "Daniel store": "ダニエルの店",
+  "Daniel store": "Danielの店",
   "Bought with eyes. Kept through prestige, lost on ascend.": "目玉で買います。転生しても残り、昇天で消えます。",
   "Red Panda store": "レッサーパンダの店",
   "Bought with bamboo. Kept forever.": "竹で買います。ずっと残ります。",
   "rings": "環",
-  "Every prestige gives one ring. Fuse rings onto your molecule. Only real molecules (with a Kekulé structure) are allowed, and the k-th fusion costs k rings.": "転生するたびに環が1つもらえます。環を分子にくっつけましょう。ケクレ構造が書ける本物の分子だけが作れて、k回目の融合には環がk個いります。",
+  "Every prestige gives one ring. Fuse rings onto your molecule. Only real molecules (with a Kekulé structure) are allowed, and the k-th fusion costs k rings.": "転生するたびに環が1つもらえます。環を分子にくっつけましょう。Kekulé構造が書ける本物の分子だけが作れて、k回目の融合には環がk個いります。",
   "Exam papers": "試験",
   "Each paper is a run with one rule changed. Reach the goal to get a grade and a permanent reward. Starting a paper puts your current run aside, and you get it back when the paper ends.": "試験はルールが1つ違う周回です。目標に届くと成績とずっと続くごほうびがもらえます。試験中、今の周回はしまっておき、終わると元に戻ります。",
   "Lab notebook": "実験日誌",
@@ -78,7 +78,7 @@
   "Undo": "取り消す",
   "Fusion": "融合",
   "Bench": "実験台",
-  "Hückel": "ヒュッケル則",
+  "Hückel": "Hückel則",
   "Syntheses": "合成",
   "Spectra": "分光",
   "Cancel": "やめる",
@@ -86,7 +86,7 @@
   "Off": "なし",
   "Lunar New Year": "旧正月",
   "Mid-Autumn": "中秋節",
-  "Kekulé's dream (December)": "ケクレの夢(12月)",
+  "Kekulé's dream (December)": "Kekuléの夢(12月)",
   "DSE season (April)": "DSEの季節(4月)",
   "Prestige?": "転生しますか?",
   "Ascend?": "昇天しますか?",
@@ -112,15 +112,15 @@
   "Reaction bench": "反応の実験台",
   "Reagent plants": "試薬工場",
   "N rings (Place N)": "窒素の環(Nを置く)",
-  "Hückel bench": "ヒュッケル則の実験台",
+  "Hückel bench": "Hückel則の実験台",
   "Spectrum puzzles (NMR)": "分光パズル(NMR)",
   "Azo dyes": "アゾ染料",
   "Long syntheses": "長い合成",
   "Chemist cards": "化学者の札",
   "Ascend, bamboo and rule cards": "昇天・竹・ルール札",
   "Machinery takeover": "機械の反乱",
-  "Coronene crystals and the Lattice": "コロネンの結晶と格子",
-  "Outer rings: circumcoronene and beyond": "外側の環:サーカムコロネンより先",
+  "Coronene crystals and the Lattice": "coroneneの結晶と格子",
+  "Outer rings: circumcoronene and beyond": "外側の環:circumcoroneneより先",
   "Graphene tiles and bulk prestige": "グラフェンの板と一括転生",
   "Notebook, achievements and gallery": "日誌・実績・図鑑",
   "Snacks": "おやつ",
@@ -157,7 +157,7 @@
   "{0} / {1} prestiges": "転生 {0} / {1}",
   "Ready: bps ×{0} forever": "準備OK:毎秒生産がずっと ×{0}",
   "{0} laid, bps ×{1}": "{0}枚、毎秒生産 ×{1}",
-  "Fuse circumcircumcoronene ({0} / 37)": "サーカムサーカムコロネンを完成させる({0} / 37)",
+  "Fuse circumcircumcoronene ({0} / 37)": "circumcircumcoroneneを完成させる({0} / 37)",
   "{0} / {1} ascensions": "昇天 {0} / {1}",
   "Spare rings: {0}": "手持ちの環:{0}",
   "next fusion costs {0}": "次の融合は環 {0}個",
@@ -219,7 +219,7 @@
   "Red Panda store": "小熊貓商店",
   "Bought with bamboo. Kept forever.": "用竹子購買。永久保留。",
   "rings": "環",
-  "Every prestige gives one ring. Fuse rings onto your molecule. Only real molecules (with a Kekulé structure) are allowed, and the k-th fusion costs k rings.": "每次轉生得到一個環。把環融合到你的分子上。只有真正的分子(有凱庫勒結構)才可以,第 k 次融合要 k 個環。",
+  "Every prestige gives one ring. Fuse rings onto your molecule. Only real molecules (with a Kekulé structure) are allowed, and the k-th fusion costs k rings.": "每次轉生得到一個環。把環融合到你的分子上。只有真正的分子(有Kekulé結構)才可以,第 k 次融合要 k 個環。",
   "Exam papers": "試卷",
   "Each paper is a run with one rule changed. Reach the goal to get a grade and a permanent reward. Starting a paper puts your current run aside, and you get it back when the paper ends.": "每份試卷是改了一條規則的一輪。達到目標就會得到成績和永久獎勵。開始試卷時,目前的一輪會先放在一旁,試卷結束後會還給你。",
   "Lab notebook": "實驗筆記",
@@ -255,7 +255,7 @@
   "Undo": "復原",
   "Fusion": "融合",
   "Bench": "實驗台",
-  "Hückel": "休克爾規則",
+  "Hückel": "Hückel",
   "Syntheses": "合成",
   "Spectra": "光譜",
   "Cancel": "取消",
@@ -263,7 +263,7 @@
   "Off": "關閉",
   "Lunar New Year": "農曆新年",
   "Mid-Autumn": "中秋節",
-  "Kekulé's dream (December)": "凱庫勒的夢(十二月)",
+  "Kekulé's dream (December)": "Kekulé的夢(十二月)",
   "DSE season (April)": "DSE 季節(四月)",
   "Prestige?": "要轉生嗎?",
   "Ascend?": "要飛升嗎?",
@@ -289,15 +289,15 @@
   "Reaction bench": "反應實驗台",
   "Reagent plants": "試劑工廠",
   "N rings (Place N)": "氮環(放置 N)",
-  "Hückel bench": "休克爾實驗台",
+  "Hückel bench": "Hückel實驗台",
   "Spectrum puzzles (NMR)": "光譜謎題(NMR)",
   "Azo dyes": "偶氮染料",
   "Long syntheses": "長合成",
   "Chemist cards": "化學家卡",
   "Ascend, bamboo and rule cards": "飛升、竹子與規則卡",
   "Machinery takeover": "機器叛變",
-  "Coronene crystals and the Lattice": "蔻晶體與晶格",
-  "Outer rings: circumcoronene and beyond": "外環:比蔻更大的分子",
+  "Coronene crystals and the Lattice": "coronene 晶體與晶格",
+  "Outer rings: circumcoronene and beyond": "外環:比 coronene 更大的分子",
   "Graphene tiles and bulk prestige": "石墨烯磚與一次轉生多次",
   "Notebook, achievements and gallery": "筆記、成就與圖鑑",
   "Snacks": "小食",
@@ -334,7 +334,7 @@
   "{0} / {1} prestiges": "轉生 {0} / {1}",
   "Ready: bps ×{0} forever": "可以了:每秒產量永久 ×{0}",
   "{0} laid, bps ×{1}": "已鋪 {0} 塊,每秒產量 ×{1}",
-  "Fuse circumcircumcoronene ({0} / 37)": "融合出環環蔻({0} / 37)",
+  "Fuse circumcircumcoronene ({0} / 37)": "融合出circumcircumcoronene({0} / 37)",
   "{0} / {1} ascensions": "飛升 {0} / {1}",
   "Spare rings: {0}": "剩餘的環:{0}",
   "next fusion costs {0}": "下次融合要 {0} 個環",
@@ -369,24 +369,24 @@
       golden: function (C) { return '金色のベンゼンがときどき' + C.golden.lifeSec + '秒だけ出てきます。タップ(またはGキー)で、クリック祭りや生産アップなどがもらえます。'; },
       resonance: function (C) { return '二重結合のちょうど上をクリックすると「共鳴」で' + C.resonanceMult + '倍。' + C.streak.beat + '秒の拍に合わせて続けると連続ボーナスが乗ります。'; },
       orders: function (C) { return '実験室からちょっとした依頼が来ます。時間内にこなすと生産ラッシュか環のかけらがもらえます。かけら' + C.orders.shardsPerRing + 'つで環1つ。'; },
-      prestige: function () { return '転生の目標に届きました。周回はやり直しになりますが、ダニエルの店で使う目玉と、実験室で使う環がもらえます。初めて転生するとお店で「おまかせ購入」が使えます。'; },
-      daniel: function () { return '目玉でダニエルの品を買えます。建物ごとの強化やクリック強化など。転生しても残りますが、昇天で消えます。'; },
-      fusion: function () { return '転生でもらった環を、実験室で分子にくっつけます。ケクレ構造が書ける形だけ作れて、大きな分子ほど毎秒生産が増えます。'; },
+      prestige: function () { return '転生の目標に届きました。周回はやり直しになりますが、Danielの店で使う目玉と、実験室で使う環がもらえます。初めて転生するとお店で「おまかせ購入」が使えます。'; },
+      daniel: function () { return '目玉でDanielの品を買えます。建物ごとの強化やクリック強化など。転生しても残りますが、昇天で消えます。'; },
+      fusion: function () { return '転生でもらった環を、実験室で分子にくっつけます。Kekulé構造が書ける形だけ作れて、大きな分子ほど毎秒生産が増えます。'; },
       bench: function (C) { return '実験台でベンゼンの反応を進めます。1回に試薬を1つ使い、準備に' + C.bench.sec + '秒、効果は' + (C.bench.dur / 60) + '分続きます。自分で加熱すると収率が上がります。'; },
       plants: function () { return '反応には試薬(HNO₃・SO₃・Cl₂・NH₃)が要ります。試薬工場が少しずつ作ってくれます(留守中も)。レベルを上げると速くなります。'; },
-      aza: function (C) { return '「Nを置く」で分子のCHを窒素に置きかえられます(ピリジンのように)。1つにつきNH₃を1つ使い、昇天まで毎秒生産+' + P(C.aza.per) + '。'; },
+      aza: function (C) { return '「Nを置く」で分子のCHを窒素に置きかえられます(pyridineのように)。1つにつきNH₃を1つ使い、昇天まで毎秒生産+' + P(C.aza.per) + '。'; },
       huckel: function (C) { return '大きさと電荷を決めて環を作り、芳香族かどうか確かめます。平らな環でπ電子が4n+2個なら芳香族。新しく見つけるたびに毎秒生産がずっと+' + P(C.huckel.foundBps) + '。'; },
       nmr: function () { return '分光のタブにNMRスペクトルが出ます。水素の「種類」1つにつき線が1本。線を数えて、同じ数の種類をもつ異性体を選びます。ヒントで種類が色分けされます。'; },
-      dyes: function (C) { return 'アニリンがあればアゾ染料が作れます。ジアゾ化(HNO₃を1つ)してから' + C.diazoSec + '秒以内にカップリング。新しい染料は毎秒生産がずっと+' + P(C.dyeBps) + '。'; },
+      dyes: function (C) { return 'anilineがあればアゾ染料が作れます。ジアゾ化(HNO₃を1つ)してから' + C.diazoSec + '秒以内にカップリング。新しい染料は毎秒生産がずっと+' + P(C.dyeBps) + '。'; },
       synth: function () { return '合成は何段階もある長い作業で、裏で進みます。完成するたびにずっと続くボーナスがもらえます。'; },
       cards: function (C) { return '化学者の札が手に入りました(実績タブ)。1枚ごとに毎秒生産がずっと+' + P(C.cardBps) + '。'; },
       ascend: function (C) { return '転生' + C.ascendPrestiges + '回で昇天できます。より多くがリセットされますが、レッサーパンダの店で使う竹がもらえます。ルール札を選ぶと竹が増えます。'; },
       panda: function () { return '竹でレッサーパンダや道具を買えます。ずっと残ります(グラフェンの板を敷くまで)。'; },
       takeover: function (C) { return 'たいまつを持っていると、ベンゼンが' + BZ.fmt(C.takeover.threshold) + 'を超えたあたりで機械が反乱します。早く壊すほど、盗まれた分より多く取り戻せます。'; },
       exams: function () { return '試験はルールが1つ違う周回です。早く目標に届くほど良い成績で、ずっと続くごほうびがもらえます。今の周回は終わるまでしまっておきます。'; },
-      crystals: function () { return 'コロネンまで融合してから昇天すると結晶がもらえます。実験室の「格子」で使い、格子の効果はずっと残ります。'; },
-      outer: function (C) { return '盤が広がりました。コロネンのまわりに六角形が12個、サーカムコロネン C₅₄H₁₈ まで。1つにつき環' + C.circum.ringCost + '個、隣とセットでしか置けない所もあります。'; },
-      tiles: function (C) { return 'サーカムサーカムコロネンを完成させたら、グラフェンの板として敷けます。1枚ごとに毎秒生産がずっと' + C.tile.mult + '倍。竹・レッサーパンダ・昇天回数はリセット、格子は残ります。'; },
+      crystals: function () { return 'coroneneまで融合してから昇天すると結晶がもらえます。実験室の「格子」で使い、格子の効果はずっと残ります。'; },
+      outer: function (C) { return '盤が広がりました。coroneneのまわりに六角形が12個、circumcoronene C₅₄H₁₈ まで。1つにつき環' + C.circum.ringCost + '個、隣とセットでしか置けない所もあります。'; },
+      tiles: function (C) { return 'circumcircumcoroneneを完成させたら、グラフェンの板として敷けます。1枚ごとに毎秒生産がずっと' + C.tile.mult + '倍。竹・レッサーパンダ・昇天回数はリセット、格子は残ります。'; },
       notebook: function (C) { return '実験日誌に新しいページが増えました(日誌タブ)。第I章〜第VI章は読み終えるごとに毎秒生産+' + P(C.chapterBps) + '。'; }
     },
     zh: {
@@ -396,7 +396,7 @@
       orders: function (C) { return '實驗室會發出小訂單,例如生產苯或購買建築。在時限內完成可得到產量衝刺或環碎片;' + C.orders.shardsPerRing + ' 片碎片合成一個環。'; },
       prestige: function () { return '你已達到轉生目標。轉生會重新開始這一輪,但會得到 Daniel 商店用的眼睛,和實驗室用的一個環。第一次轉生後,商店會開放「智能購買」。'; },
       daniel: function () { return '用眼睛購買 Daniel 的物品:每種建築的加成、點擊加成等。轉生後保留,飛升後失去。'; },
-      fusion: function () { return '轉生得到的環可以在實驗室融合到分子上。只有能畫出凱庫勒結構的形狀才可以,分子越大,每秒產量越高。'; },
+      fusion: function () { return '轉生得到的環可以在實驗室融合到分子上。只有能畫出Kekulé結構的形狀才可以,分子越大,每秒產量越高。'; },
       bench: function (C) { return '實驗台可以進行苯的反應。每次用一份試劑,準備 ' + C.bench.sec + ' 秒,效果持續 ' + (C.bench.dur / 60) + ' 分鐘。自己加熱可以提高產率。'; },
       plants: function () { return '反應需要試劑(HNO₃、SO₃、Cl₂、NH₃)。試劑工廠會慢慢生產,離線時也會。升級工廠可以生產得更快。'; },
       aza: function (C) { return '「放置 N」可以把分子上的 CH 換成氮(像吡啶一樣)。每個 N 用一份 NH₃,飛升前每秒產量 +' + P(C.aza.per) + '。'; },
@@ -411,30 +411,153 @@
       exams: function () { return '考試是改了一條規則的一輪。越快達到目標成績越好,並得到永久獎勵;目前的一輪會等你考完。'; },
       crystals: function () { return '融合到蔻(coronene)後飛升,可以得到晶體。在實驗室的晶格中使用,晶格的效果永久保留。'; },
       outer: function (C) { return '棋盤變大了:蔻的外圍多了 12 個六邊形,直到環蔻 C₅₄H₁₈。每個要 ' + C.circum.ringCost + ' 個環,有些位置要兩個一起放。'; },
-      tiles: function (C) { return '完成環環蔻後,可以把它鋪成一塊石墨烯磚:每塊令每秒產量永久 ×' + C.tile.mult + '。竹子、小熊貓和飛升次數會重置,晶格保留。'; },
+      tiles: function (C) { return '完成circumcircumcoronene後,可以把它鋪成一塊石墨烯磚:每塊令每秒產量永久 ×' + C.tile.mult + '。竹子、小熊貓和飛升次數會重置,晶格保留。'; },
       notebook: function (C) { return '實驗筆記有新的一頁(筆記分頁)。完成第 I 至 VI 章,每章每秒產量 +' + P(C.chapterBps) + '。'; }
     }
   };
   var LANGS = [['en', 'English'], ['ja', '日本語'], ['zh', '繁體中文']];
   var cur = 'en';
-  function t(s) { var d = T[cur]; return d && d[s] != null ? d[s] : s; }
+  // a string in the current language: an exact key first, then the same text with its numbers as {0}, {1}...
+  function t(s) {
+    var d = T[cur]; if (!d || s == null) return s;
+    if (d[s] != null) return d[s];
+    var ph = [], k = norm(numPh(escT(String(s)), ph));
+    return d[k] != null ? fill(d[k], ph, false) : s;
+  }
   // a template with {0}, {1}... filled in after translating, e.g. f('pays back {0}', '5s')
   function f(s) { var a = arguments, out = t(s); return out.replace(/\{(\d)\}/g, function (m, i) { return a[+i + 1] != null ? a[+i + 1] : ''; }); }
   // the guide text in the current language (null: use the English one from the wiki)
   function guide(id, C) { var g = G[cur] && G[cur][id]; return g ? g(C) : null; }
   function units() { return cur === 'ja' ? ['日', '時間', '分', '秒', ''] : cur === 'zh' ? ['日', '小時', '分', '秒', ' '] : ['d', 'h', 'm', 's', ' ']; }
-  // walk the page's text nodes once per language change; each node remembers its English text
+  // [v5.6] the whole page is translated as it is drawn. A "unit" is an element whose children are only text and inline
+  // tags (b, small, sub...): its inner HTML, with every number and every formula swapped for {0}, {1}..., is the key.
+  // So "Buy <b>3</b> more" and "Buy <b>40</b> more" share one key, and a translation may move the numbers around.
+  // Anything not in the table falls back to text-node keys, then stays English.
+  var INLINE = { B: 1, I: 1, EM: 1, STRONG: 1, SMALL: 1, SUB: 1, SUP: 1, SPAN: 1, A: 1, CODE: 1, BR: 1, U: 1, S: 1, MARK: 1, ABBR: 1, KBD: 1, Q: 1 };
+  var SKIP = { SCRIPT: 1, STYLE: 1, TEXTAREA: 1, INPUT: 1, CANVAS: 1, svg: 1, SVG: 1, NOSCRIPT: 1 };
+  var ATTRS = ['title', 'aria-label', 'placeholder', 'alt'];
+  // one placeholder per quantity: a number with its short-scale or CJK suffix (1.5 M, 3.2 Qa, 12萬), or a time (4m 5s, 1分35秒)
+  var TU = '(?:d|h|m|s|日|時間|小時|分|秒)';
+  var NUM = new RegExp('\\d+' + TU + '(?: ?\\d+' + TU + ')*(?![A-Za-z\\u00C0-\\u024F])' +
+    '|\\d+(?:[.,]\\d+)*(?:e[+-]?\\d+)?(?:(?: (?:K|M|B|T|Qa|Qi|Sx|Sp|Oc|No|[UDTQSON]?[a-z]{0,2}(?:Dc|Vg|Tg|Qag|Qig|Sxg|Spg|Ocg|Nog|Ce)))(?![A-Za-z\\u00C0-\\u024F-])|[萬億兆京垓秭穰溝澗正載極])?', 'g');
+  var rec = null;                       // tests: a map that collects every key seen
+  function escT(x) { return x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function escA(x) { return escT(x).replace(/"/g, '&quot;'); }
+  // atoms keep their place in a sentence but are never translated: formulas, icons, drawings
+  function isFormula(e) {
+    if (!e.getAttribute) return false;
+    if (e.tagName === 'svg' || e.tagName === 'SVG' || (e.tagName === 'I' && e.hasAttribute('data-icon'))) return true;
+    return /(^|\s)(tex|katex|icn)(\s|$)/.test(e.getAttribute('class') || '');
+  }
+  function numPh(x, ph) { return x.replace(NUM, function (m) { ph.push({ text: m }); return '{' + (ph.length - 1) + '}'; }); }
+  function norm(x) { return x.replace(/[ \t\n\r]+/g, ' ').trim(); }
+  function hasLetters(k) { return /[A-Za-z]{2}/.test(k.replace(/<[^>]*>/g, ' ').replace(/\{\d+\}/g, ' ')); }
+  function isLeaf(e) {
+    var any = false, kids = e.childNodes;
+    for (var i = 0; i < kids.length; i++) {
+      var c = kids[i];
+      if (c.nodeType === 3) { if (/[A-Za-z]/.test(c.nodeValue)) any = true; }
+      else if (c.nodeType === 1) {
+        if (isFormula(c)) continue;
+        if (!INLINE[c.tagName] || c.id) return false;
+        if (c.childNodes.length) { var r = isLeaf(c); if (r === false) return false; if (r) any = true; }
+      }
+    }
+    return any ? true : null;          // null: nothing to translate, but nothing blocks a parent either
+  }
+  function ser(e, ph) {
+    var out = '', kids = e.childNodes;
+    for (var i = 0; i < kids.length; i++) {
+      var c = kids[i];
+      if (c.nodeType === 3) out += numPh(escT(c.nodeValue), ph);
+      else if (c.nodeType === 1) {
+        if (isFormula(c)) { ph.push({ node: c }); out += '{' + (ph.length - 1) + '}'; continue; }
+        var tag = c.tagName.toLowerCase(), a = '';
+        for (var j = 0; j < c.attributes.length; j++) a += ' ' + c.attributes[j].name + '="' + escA(c.attributes[j].value) + '"';
+        out += '<' + tag + numPh(a, ph) + '>' + (tag === 'br' ? '' : ser(c, ph) + '</' + tag + '>');
+      }
+    }
+    return out;
+  }
+  function fill(tr, ph, html) {
+    return tr.replace(/\{(\d+)\}/g, function (m, i) { var p = ph[+i]; return !p ? m : p.node ? (html ? '<i data-bzph="' + i + '"></i>' : '') : p.text; });
+  }
+  function look(k) { var d = T[cur]; return d && d[k] != null ? d[k] : null; }
+  function doText(n, from) {
+    var raw = n.nodeValue, ph = [], k = norm(numPh(raw, ph));
+    if (!k) return;
+    var v = look(k);
+    if (v == null) { if (rec && hasLetters(k)) { if (from) rec.frag[k] = from; else rec.text[k] = 1; } return; }
+    v = raw.match(/^\s*/)[0] + fill(v, ph, false) + raw.match(/\s*$/)[0];
+    if (n.nodeValue !== v) n.nodeValue = v;
+  }
+  function doAttrs(e) {
+    for (var i = 0; i < ATTRS.length; i++) {
+      var v = e.getAttribute(ATTRS[i]); if (!v) continue;
+      var ph = [], k = norm(numPh(v, ph)), tr = look(k);
+      if (tr == null && rec && hasLetters(k)) rec.text[k] = 1;
+      if (tr != null) { tr = fill(tr, ph, false); if (tr !== v) e.setAttribute(ATTRS[i], tr); }
+    }
+  }
+  function doLeaf(e) {
+    var ph = [], k = norm(ser(e, ph)), tr = look(k);
+    if (tr == null) { if (rec && hasLetters(k)) rec.leaf[k] = 1; return false; }
+    var html = fill(tr, ph, true);
+    if (e.innerHTML === html) return true;
+    e.innerHTML = html;
+    var marks = e.querySelectorAll('i[data-bzph]');
+    for (var i = 0; i < marks.length; i++) marks[i].parentNode.replaceChild(ph[+marks[i].getAttribute('data-bzph')].node, marks[i]);
+    return true;
+  }
+  function walk(e, from) {
+    if (!e || e.nodeType !== 1 || SKIP[e.tagName] || isFormula(e) || e.hasAttribute('data-noi18n')) return;
+    doAttrs(e);
+    var leaf = !from && isLeaf(e);
+    if (leaf && doLeaf(e)) { var inner = e.querySelectorAll('*'); for (var i = 0; i < inner.length; i++) doAttrs(inner[i]); return; }
+    if (leaf && rec) { var ph = []; from = norm(ser(e, ph)); }
+    var kids = e.childNodes;
+    for (var j = 0; j < kids.length; j++) { var c = kids[j]; if (c.nodeType === 3) doText(c, from); else walk(c, from); }
+  }
+  // the unit a changed node belongs to: climb while the parent is still all text and inline tags
+  function unit(n) {
+    var e = n.nodeType === 1 ? n : n.parentNode, doc = root.document;
+    while (e && e.parentNode && e.parentNode !== doc.body && e.parentNode.nodeType === 1 && INLINE[e.tagName] && isLeaf(e.parentNode)) e = e.parentNode;
+    return e;
+  }
+  var obs = null, busy = false;
+  function onMut(list) {
+    if (busy) return; busy = true;
+    try {
+      var seen = [];
+      for (var i = 0; i < list.length; i++) {
+        var m = list[i];
+        if (m.type === 'attributes') { if (m.target.nodeType === 1) doAttrs(m.target); continue; }
+        var u = unit(m.target); if (!u || seen.indexOf(u) >= 0) continue;
+        seen.push(u);
+        if (!u.isConnected) continue;
+        var skip = false; for (var p = u; p; p = p.parentNode) if (p.nodeType === 1 && (SKIP[p.tagName] || isFormula(p) || p.hasAttribute('data-noi18n'))) { skip = true; break; }
+        if (!skip) walk(u);
+      }
+    } finally { if (obs) obs.takeRecords(); busy = false; }
+  }
   function apply(lang, rootEl) {
     cur = T[lang] ? lang : 'en';
     var doc = root.document; if (!doc) return;
     doc.documentElement.lang = cur === 'ja' ? 'ja' : cur === 'zh' ? 'zh-Hant' : 'en';
-    var w = doc.createTreeWalker(rootEl || doc.body, 4 /* NodeFilter.SHOW_TEXT */), n;
-    while ((n = w.nextNode())) {
-      var p = n.parentNode && n.parentNode.nodeName;
-      if (p === 'SCRIPT' || p === 'STYLE') continue;
-      if (n._en == null) { var raw = n.nodeValue, k = raw.replace(/\s+/g, ' ').trim(); if (!k || !(k in T.ja)) continue; n._en = k; n._lead = raw.match(/^\s*/)[0]; n._tail = raw.match(/\s*$/)[0]; }
-      var v = n._lead + t(n._en) + n._tail; if (n.nodeValue !== v) n.nodeValue = v;
+    if (cur === 'en' && !rec) return;
+    if (!obs && root.MutationObserver) {
+      obs = new root.MutationObserver(onMut);
+      obs.observe(doc.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS });
     }
+    busy = true; try { walk(rootEl || doc.body); if (!rootEl) { var tt = look(norm(doc.title)); if (tt) doc.title = tt; } } finally { if (obs) obs.takeRecords(); busy = false; }
   }
-  BZ.I18N = { T: T, G: G, LANGS: LANGS, t: t, f: f, guide: guide, units: units, apply: apply, lang: function () { return cur; }, set: function (l) { cur = T[l] ? l : 'en'; } };
+  // a string of HTML in the current language (wiki search, text that never touches the page)
+  function html(h) {
+    var doc = root.document; if (!doc || cur === 'en') return h;
+    var box = doc.createElement('div'); box.innerHTML = h; walk(box); return box.innerHTML;
+  }
+  function add(lang, table) { var d = T[lang] || (T[lang] = {}); for (var k in table) d[k] = table[k]; }
+  function record(on) { rec = on ? { leaf: {}, text: {}, frag: {} } : null; return rec; }
+  BZ.I18N = { T: T, G: G, LANGS: LANGS, t: t, f: f, guide: guide, units: units, apply: apply, html: html, add: add, record: record, keys: function () { return rec; },
+    lang: function () { return cur; }, set: function (l) { cur = T[l] ? l : 'en'; } };
 })(typeof window !== 'undefined' ? window : globalThis);

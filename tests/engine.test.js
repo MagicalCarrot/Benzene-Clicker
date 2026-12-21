@@ -7,7 +7,7 @@ var ctx = { console: console, Math: Math, Date: Date, JSON: JSON,
   atob: function (b) { return Buffer.from(b, 'base64').toString('binary'); },
   unescape: unescape, escape: escape, encodeURIComponent: encodeURIComponent, decodeURIComponent: decodeURIComponent };
 ctx.globalThis = ctx; vm.createContext(ctx);
-['config', 'format', 'achievements', 'story', 'art', 'engine', 'scenes', 'i18n', 'wiki'].forEach(function (f) {
+['config', 'format', 'achievements', 'story', 'art', 'engine', 'scenes', 'news', 'i18n', 'lang/ja', 'lang/zh', 'wiki'].forEach(function (f) {
   vm.runInContext(fs.readFileSync(path.join(dir, f + '.js'), 'utf8'), ctx, { filename: f + '.js' });
 });
 var BZ = ctx.BZ, E = BZ.Engine, C = BZ.CONFIG;
@@ -916,6 +916,24 @@ ok(E.molById('naphthalene').perk.indexOf(C.perks.naphLife + ' s instead of ' + C
   I.set('zh'); ok(BZ.fmtTime(3700) === '1小時 1分', 'times in Chinese'); I.set('en'); ok(BZ.fmtTime(95) === '1m 35s', 'times in English');
   ok(Object.keys(I.T.ja).every(function (k) { return (k.match(/\{\d\}/g) || []).length === (I.T.ja[k].match(/\{\d\}/g) || []).length && (k.match(/\{\d\}/g) || []).length === (I.T.zh[k].match(/\{\d\}/g) || []).length; }), 'every template keeps its {0} slots in both languages');
   ['Wiki', 'New:', 'Read more', 'Got it', 'Search the wiki'].concat(es.map(function (e) { return e.title; })).forEach(function (k) { ok(k in BZ.I18N.T.ja && k in BZ.I18N.T.zh, 'translated: ' + k); });
+  // [v5.6] full translation: every line of the story, news and achievements, with tags and {0} slots kept
+  var tags = function (x) { return (x.match(/<\/?[a-z]+[^>]*>/g) || []).sort().join(''); };
+  ok(Object.keys(I.T.ja).every(function (k) { return tags(k) === tags(I.T.ja[k]) && tags(k) === tags(I.T.zh[k]); }), 'every translation keeps the same HTML tags');
+  var slots = function (x) { return (x.match(/\{\d+\}/g) || []).sort().join(''); };
+  ok(Object.keys(I.T.ja).every(function (k) { return slots(k) === slots(I.T.ja[k]) && slots(k) === slots(I.T.zh[k]); }), 'every translation keeps the same {n} slots (to {10} and past)');
+  var lines = [];
+  BZ.STORY.forEach(function (c) { lines.push(c.title); c.pages.forEach(function (p) { lines.push(p.title, p.text); }); });
+  BZ.NEWS.forEach(function (n) { lines.push(n[1]); });
+  BZ.ACHIEVEMENTS.forEach(function (a) { lines.push(a.name, a.desc); });
+  C.items.forEach(function (d) { lines.push(d.name, d.desc); });
+  ['ja', 'zh'].forEach(function (lang) {
+    I.set(lang);
+    var left = lines.filter(function (x) { return typeof x === 'string' && /[a-z]{3}/.test(x) && I.t(x) === x && !(x in I.T[lang]) && !/^[A-Z][a-z]+(\[[a-z,]+\][a-z]+)?$/.test(x) && ['iPad', 'Minecraft', 'Benzene!'].indexOf(x) < 0; });
+    ok(left.length === 0, lang + ': notebook, news, achievements and buildings all translated' + (left.length ? ' (missing: ' + left.slice(0, 3).join(' | ') + ')' : ''));
+  });
+  I.set('ja'); ok(I.t('Buy 50 T-shirts') === 'Tシャツを50枚買う' && I.t('Reach 3 prestiges') === '転生3回に届く', 't() finds a key with the numbers taken out');
+  ok(I.t('Ready in 2 h, even if you close the game.') === 'ゲームを閉じていても2時間で完成します。', 'templates fill numbers back in');
+  I.set('en');
 })();
 console.log(pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
