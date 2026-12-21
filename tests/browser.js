@@ -301,6 +301,24 @@ const SIZES = [
         });
         if (eng.length) problems.push(size.name + ' ' + lang + ' ' + tab + ': English left: ' + eng.slice(0, 3).join(' | '));
       }
+      // [v5.6.1] the spectrum puzzle, end to end: question, hint, answer review
+      if (lang === 'zh') {
+        await page.evaluate(() => { const s = BZ.debug.state(); s.nmrNext = 0; s.nmr.fam = ''; BZ.debug.refresh(); document.querySelector('.tab[data-tab="lab"]').click(); });
+        await page.waitForTimeout(200);
+        await page.evaluate(() => { const b = [...document.querySelectorAll('#labSubs button')].find(x => x.dataset.lsub === 'nmr' || x.dataset.sub === 'nmr'); if (b) b.click(); });
+        await page.waitForTimeout(200);
+        const steps = [];
+        for (const sel of ['[data-nmr="new"]', '[data-nmr="hint"]', '[data-nmr="0"]']) {
+          const there = await page.evaluate(q => { const b = document.querySelector(q); if (b) b.click(); return !!b; }, sel);
+          await page.waitForTimeout(250);
+          steps.push(await page.evaluate(() => { const box = document.getElementById('nmrBox'); return (box.innerText || '').split('\n').filter(t => /\b(the|line|lines|colour|methyl|sample|Which|was|Right|quite)\b/.test(t) && !/xylene|benzene/.test(t.replace(/\b[a-z0-9,-]*(xylene|benzene)\b/g, ''))).slice(0, 2); }));
+          if (!there) problems.push(size.name + ' zh: spectrum step ' + sel + ' missing');
+        }
+        const left = steps.flat();
+        console.log(size.name + ' zh spectrum: ' + JSON.stringify(left));
+        if (left.length) problems.push(size.name + ' zh: spectrum still English: ' + left.join(' | '));
+        await shot(page, size.name + '-24-spectrum-zh');
+      }
       await page.evaluate(() => document.querySelector('.tab[data-tab="store"]').click());
       await page.waitForTimeout(300);
       const txt = await page.evaluate(() => ({ btn: document.getElementById('prestigeBtn').textContent.trim(), lang: document.documentElement.lang, store: document.querySelector('.tab[data-tab="store"]').textContent.trim() }));
