@@ -638,7 +638,28 @@
       body.querySelectorAll('.wiki-sec').forEach(function (sec) { var hit = !q || sec.dataset.text.indexOf(q) >= 0; sec.hidden = !hit; if (hit) n++; });
       $('wikiToc').hidden = !!q; $('wikiNone').hidden = n > 0;
     });
+    typeset(body, function () { if (focusId) { var sec = $('wiki-' + focusId); if (sec) body.scrollTop = sec.offsetTop - body.offsetTop - 8; } });
     if (focusId) { var sec = $('wiki-' + focusId); if (sec) setTimeout(function () { body.scrollTop = sec.offsetTop - body.offsetTop - 8; }, 0); }
+  }
+  // [v5.5] LaTeX in the wiki: KaTeX (vendor/katex, MIT) is loaded the first time the wiki opens
+  var katexP = null;
+  function loadKatex() {
+    if (window.katex) return Promise.resolve(window.katex);
+    if (katexP) return katexP;
+    katexP = new Promise(function (res, rej) {
+      var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'vendor/katex/katex.min.css'; document.head.appendChild(l);
+      var sc = document.createElement('script'); sc.src = 'vendor/katex/katex.min.js'; sc.onload = function () { res(window.katex); }; sc.onerror = function () { katexP = null; rej(); };
+      document.head.appendChild(sc);
+    });
+    return katexP;
+  }
+  function typeset(root, done) {
+    loadKatex().then(function (K) {
+      root.querySelectorAll('.tex[data-tex]').forEach(function (n) {
+        try { K.render(n.dataset.tex, n, { displayMode: n.classList.contains('tex-block'), throwOnError: false }); n.classList.add('typeset'); } catch (e) {}
+      });
+      if (done) done();
+    }, function () {});
   }
   function confirmPrestige() {
     if (!E.canPrestige(S)) return;

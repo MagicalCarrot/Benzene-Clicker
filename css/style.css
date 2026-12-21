@@ -818,8 +818,11 @@ body.season-dse::before { opacity: .09; background-image: repeating-linear-gradi
 .wiki-sec ul { margin: 6px 0; padding-left: 20px; }
 .wiki-guide { color: var(--text) !important; background: var(--panel2); border-left: 3px solid var(--accent); padding: 6px 10px; border-radius: 6px; }
 .wiki-later { font-size: 11px; font-weight: 600; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 1px 7px; vertical-align: middle; }
-.math { font-family: "Cambria Math", "STIX Two Math", "Latin Modern Math", Georgia, serif; font-style: italic; }
-.math-block { font-family: "Cambria Math", "STIX Two Math", "Latin Modern Math", Georgia, serif; font-style: italic; text-align: center; margin: 8px 0; padding: 6px; background: var(--bg); border-radius: 8px; overflow-x: auto; color: var(--text); }
+.tex { font-family: ui-monospace, monospace; font-size: .92em; }
+.tex.typeset { font-family: inherit; font-size: inherit; }
+.tex-block { display: block; text-align: center; margin: 8px 0; padding: 8px; background: var(--bg); border-radius: 8px; overflow-x: auto; color: var(--text); }
+.tex-block .katex-display { margin: 0; }
+.wiki-sec .katex { font-size: 1.05em; }
 .wiki-table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 8px 0; display: block; overflow-x: auto; }
 .wiki-table th, .wiki-table td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
 .wiki-table th { color: var(--muted); font-weight: 600; }

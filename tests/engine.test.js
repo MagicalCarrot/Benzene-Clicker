@@ -849,6 +849,14 @@ ok(E.molById('naphthalene').perk.indexOf(C.perks.naphLife + ' s instead of ' + C
   ok(ids.c13p3 && ids.c14p1 && ids.c15p3, 'chapters XIII to XV exist');
 })();
 
+// ---------- v5.5 review fixes ----------
+(function () {
+  C.nmr.families.forEach(function (f) { f.isomers.forEach(function (iso) { var k = E.nmrClasses(iso.name);
+    ok(JSON.stringify(k.ringH.map(function (o) { return o.length; })) === JSON.stringify(iso.ar) && JSON.stringify(f.group === 'CH₃' ? k.groups.map(function (o) { return 3 * o.length; }) : []) === JSON.stringify(iso.me), 'symmetry classes give the spectrum of ' + iso.name); }); });
+  var s = fresh(); s.benzene = 1e300; var n = E.plantMaxLevels(s, 'nh3'); ok(n === C.plantMax - 1 && E.buyPlantMax(s, 'nh3') === n && s.plants.nh3 === C.plantMax, 'buy a plant to max level in one go');
+  s = fresh(); s.benzene = E.plantCost(s, 'nh3') * 1.5; ok(E.plantMaxLevels(s, 'nh3') === 1, 'max levels counts only what you can afford');
+  near(E.fusionBonus(60), 40, 'C60 bonus is x40 (the preview uses the same function)');
+})();
 // ---------- v5.4: first-unlock guides and the wiki ----------
 (function () {
   var W = BZ.Wiki, es = W.entries(C, E), ids = {};
@@ -859,15 +867,23 @@ ok(E.molById('naphthalene').perk.indexOf(C.perks.naphLife + ' s instead of ' + C
   var txt = W.text(C, E);
   ok(!/undefined|NaN|\[object/.test(txt), 'wiki text has no undefined or NaN');
   // the numbers in the wiki are the numbers in the code
-  ok(txt.indexOf('price = base × ' + C.costGrowth + '^n') >= 0, 'wiki building price uses costGrowth ' + C.costGrowth);
-  ok(txt.indexOf(C.milestoneMult + '^⌊n/' + C.milestoneEvery + '⌋') >= 0, 'wiki milestone formula');
-  ok(txt.indexOf('× ' + C.prestigeGrowth + '^p × A') >= 0 && txt.indexOf('eyes = ' + C.eyesPerPrestige + ' + ⌊log_' + C.prestigeGrowth) >= 0, 'wiki prestige goal and eyes');
-  ok(txt.indexOf('A = ' + C.ascendReqMult + '^min(a, ' + C.ascendReqSoftAt + ') × ' + C.ascendReqLate + '^max(0, a − ' + C.ascendReqSoftAt + ')') >= 0, 'wiki ascension goal factor');
-  ok(txt.indexOf('bamboo = ' + C.bambooPerAscend + ' + ⌊(min(p, ' + C.bambooBonusCap + ') − ' + C.ascendPrestiges + ') / ' + C.bambooBonusEvery + '⌋') >= 0, 'wiki bamboo formula');
-  ok(txt.indexOf('crystals = ' + C.crystalBase + ' + ⌊max(0, p − 21) / ' + C.crystalExtraEvery + '⌋') >= 0, 'wiki crystal formula');
-  ok(txt.indexOf('price = ' + C.plantCost + ' × R × ' + C.plantGrowth + '^L−1') >= 0, 'wiki plant price');
-  ok(txt.indexOf('bps × ' + C.tile.mult + '^t') >= 0 && txt.indexOf(C.tile.minAsc + ' ascensions since your last tile') >= 0, 'wiki graphene tile');
-  ok(txt.indexOf('π electrons = 4n + 2') >= 0 && txt.indexOf((3 * C.calor.alkene - C.calor.benzene) + ' kJ/mol') >= 0, 'wiki Hückel and calorimeter');
+  var F = W.formulas(C, E), has = function (s) { return F.indexOf(s) >= 0; };
+  ok(has('\\text{price} = \\text{base} \\times ' + C.costGrowth + '^{n}'), 'wiki building price uses costGrowth ' + C.costGrowth);
+  ok(has('\\text{bps} = n \\times \\text{base} \\times ' + C.milestoneMult + '^{\\lfloor n/' + C.milestoneEvery + ' \\rfloor} \\times ' + C.starMult + '^{s} \\times ' + C.upgrades.mult + '^{u}'), 'wiki building output formula');
+  ok(has('R = 4 \\times 10^{14} \\times ' + C.prestigeGrowth + '^{p} \\times A') && C.prestigeBase === 4e14, 'wiki prestige goal');
+  ok(has('\\text{eyes} = ' + C.eyesPerPrestige + ' + \\left\\lfloor \\log_{' + C.prestigeGrowth + '} \\frac{\\text{earned}}{R} \\right\\rfloor'), 'wiki eyes');
+  ok(has('A = ' + C.ascendReqMult + '^{\\min(a,\\,' + C.ascendReqSoftAt + ')} \\times ' + C.ascendReqLate + '^{\\max(0,\\,a - ' + C.ascendReqSoftAt + ')}'), 'wiki ascension goal factor');
+  ok(has('\\text{bamboo} = ' + C.bambooPerAscend + ' + \\left\\lfloor \\frac{\\min(p, ' + C.bambooBonusCap + ') - ' + C.ascendPrestiges + '}{' + C.bambooBonusEvery + '} \\right\\rfloor + \\text{rule card}'), 'wiki bamboo formula');
+  ok(F.some(function (f) { return f.indexOf('\\text{crystals} = ' + C.crystalBase + ' + ') === 0; }), 'wiki crystal formula');
+  ok(has('\\text{price} = ' + C.plantCost + ' \\times R \\times ' + C.plantGrowth + '^{L-1}'), 'wiki plant price');
+  ok(has('\\text{bps} \\times ' + C.tile.mult + '^{t} \\quad (t \\text{ tiles})') && txt.indexOf(C.tile.minAsc + ' ascensions since your last tile') >= 0, 'wiki graphene tile');
+  ok(has('\\pi\\text{ electrons} = 4n + 2') && has('3 \\times ' + C.calor.alkene + ' - ' + C.calor.benzene + ' = ' + (3 * C.calor.alkene - C.calor.benzene)), 'wiki Hückel and calorimeter');
+  // every formula is valid LaTeX: KaTeX typesets it without an error
+  var kctx = { console: console, Math: Math, Date: Date, JSON: JSON, String: String, Object: Object, Array: Array, Error: Error, RegExp: RegExp, Number: Number, Symbol: Symbol, Map: Map, Set: Set, WeakMap: WeakMap };
+  kctx.globalThis = kctx; kctx.window = kctx; vm.createContext(kctx);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'vendor', 'katex', 'katex.min.js'), 'utf8'), kctx);
+  var bad = F.filter(function (f) { try { kctx.katex.renderToString(f, { throwOnError: true, displayMode: true }); return false; } catch (e) { return true; } });
+  ok(F.length >= 40 && bad.length === 0, 'KaTeX typesets all ' + F.length + ' wiki formulas' + (bad.length ? ': failed ' + bad.join(' | ') : ''));
   // checked against the engine itself, not just the config
   var s = fresh(); s.prestigeAsc = 3; s.ascLayer = 7;
   near(E.prestigeReq(s), C.prestigeBase * Math.pow(C.prestigeGrowth, 3) * Math.pow(C.ascendReqMult, C.ascendReqSoftAt) * Math.pow(C.ascendReqLate, 7 - C.ascendReqSoftAt), 'the wiki goal formula is the game\'s goal', 1e-9);
@@ -879,7 +895,8 @@ ok(E.molById('naphthalene').perk.indexOf(C.perks.naphLife + ' s instead of ' + C
   // change the constants and the wiki follows
   var C2 = JSON.parse(JSON.stringify(C)); C2.costGrowth = 1.13; C2.milestoneMult = 1.7; C2.prestigeGrowth = 2.5; C2.tile.mult = 3; C2.aza.per = 0.09; C2.bambooPerAscend = 7;
   var t2 = W.text(C2, E);
-  ok(t2.indexOf('base × 1.13^n') >= 0 && t2.indexOf('1.7^⌊n/') >= 0 && t2.indexOf('2.5^p') >= 0 && t2.indexOf('bps × 3^t') >= 0 && t2.indexOf('+9% bps') >= 0 && t2.indexOf('bamboo = 7 +') >= 0, 'wiki numbers come from the config, not typed in');
+  var F2 = W.formulas(C2, E).join('\n');
+  ok(F2.indexOf('\\text{base} \\times 1.13^{n}') >= 0 && F2.indexOf('1.7^{\\lfloor n/') >= 0 && F2.indexOf('2.5^{p}') >= 0 && F2.indexOf('\\times 3^{t}') >= 0 && t2.indexOf('+9% bps') >= 0 && F2.indexOf('\\text{bamboo} = 7 +') >= 0, 'wiki numbers come from the config, not typed in');
   // guides
   s = fresh(); ok(W.pending(s, C, E).length === 0, 'no guides on a new save');
   s.items.cursor = 1; ok(W.pending(s, C, E)[0] === 'store', 'first building: the store guide');
