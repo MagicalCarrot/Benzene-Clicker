@@ -357,6 +357,43 @@ const SIZES = [
       await shot(page, 'phone-10-bottom-tabs');
       if (!(await page.evaluate(() => document.body.classList.contains('color-safe')))) problems.push('phone: colour-safe did not apply');
     }
+    // [v6] sound: Settings → Sound, your own file (kept in IndexedDB across a reload), a refused file, the mute button
+    {
+      if (size.name !== 'phone') await page.click('#tabbtn-settings');
+      await page.waitForTimeout(200);
+      await page.evaluate(() => { const d = document.getElementById('setSecSound'); d.open = true; d.scrollIntoView(); });
+      if (!(await page.isChecked('#setSound'))) await page.click('#setSound');
+      await page.click('[data-gtog="clicks"]');
+      const wav = (() => { const n = 8820, b = Buffer.alloc(44 + n * 2); b.write('RIFF', 0); b.writeUInt32LE(36 + n * 2, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22);
+        b.writeUInt32LE(44100, 24); b.writeUInt32LE(88200, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(n * 2, 40);
+        for (let i = 0; i < n; i++) b.writeInt16LE(Math.round(8000 * Math.sin(2 * Math.PI * 880 * i / 44100) * (1 - i / n)), 44 + i * 2); return b; })();
+      const pick = async (name, mime, buffer) => { const [fc] = await Promise.all([page.waitForEvent('filechooser'), page.click('[data-sndfile="click"]')]); await fc.setFiles({ name, mimeType: mime, buffer }); };
+      await pick('my-tap.wav', 'audio/wav', wav);
+      try { await page.waitForFunction(() => /my-tap\.wav/.test(document.querySelector('[data-ev="click"]').textContent), null, { timeout: 8000 }); }
+      catch (e) { problems.push(size.name + ': adding my own sound file failed: ' + await page.evaluate(() => document.getElementById('toasts').textContent)); }
+      await page.click('[data-sndplay="click"]');
+      for (let i = 0; i < 12; i++) await page.click('#bigBenzene', { force: true, position: { x: 30, y: 30 } }).catch(() => {});
+      await pick('notes.txt', 'text/plain', Buffer.from('not a sound'));
+      await page.waitForTimeout(400);
+      const refused = await page.evaluate(() => /That file type can.t be used/.test(document.getElementById('toasts').textContent));
+      if (!refused) problems.push(size.name + ': a text file was not refused as a sound');
+      const snd = await page.evaluate(() => { const S = BZ.debug.state(), box = document.getElementById('soundBox'), r = box.getBoundingClientRect(), wide = [...box.querySelectorAll('*')].filter(e => e.getBoundingClientRect().right > innerWidth + 1).map(e => e.className || e.tagName);
+        return { src: S.settings.snd.src.click, use: box.querySelector('.snd-use').textContent, right: Math.round(r.right), vw: innerWidth, wide: wide.slice(0, 5), rows: box.querySelectorAll('.snd-ev').length }; });
+      console.log(size.name + ' sound settings: ' + JSON.stringify(snd));
+      if (snd.src !== 'file' || !/Your files: 1/.test(snd.use) || snd.wide.length || snd.rows !== 4) problems.push(size.name + ': sound settings ' + JSON.stringify(snd));
+      await shot(page, size.name + '-19-sound');
+      // the mute button and the M key
+      const mute = await page.evaluate(() => { const b = document.getElementById('muteBtn'), r = b.getBoundingClientRect(); b.click(); const off = BZ.debug.state().settings.sound; b.click(); return { off, on: BZ.debug.state().settings.sound, pressed: b.getAttribute('aria-pressed'), right: Math.round(r.right), vw: innerWidth }; });
+      if (mute.off !== false || mute.on !== true || mute.pressed !== 'false' || mute.right > mute.vw) problems.push(size.name + ': mute button ' + JSON.stringify(mute));
+      // the file is still there after a reload (IndexedDB), and still chosen
+      await page.evaluate(() => BZ.debug.save());
+      await page.reload();
+      await page.waitForTimeout(1200);
+      const kept = await page.evaluate(() => ({ src: BZ.debug.state().settings.snd.src.click, info: BZ.Sound.info('click'), ready: BZ.Sound.ready('click') }));
+      console.log(size.name + ' sound after reload: ' + JSON.stringify(kept));
+      if (kept.src !== 'file' || !kept.info || kept.info.name !== 'my-tap.wav') problems.push(size.name + ': my sound file was lost on reload ' + JSON.stringify(kept));
+      await page.evaluate(() => BZ.Sound.resetAll());
+    }
     // debug.html: the dev kit and the balance lab
     await page.goto(BASE + 'debug.html');
     await page.waitForSelector('.dbg');

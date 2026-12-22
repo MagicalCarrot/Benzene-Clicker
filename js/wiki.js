@@ -231,10 +231,26 @@
           return table(['Snack', 'Price', 'Effect'], C.snacks.map(function (x) { return [x.name, num(x.cost), x.effect === 'bps' ? '+' + pct(x.value) + ' bps for ' + x.sec + ' s' : x.effect === 'bpc' ? '+' + pct(x.value) + ' per click, until prestige' : 'golden benzene +' + pct(x.value) + ' for ' + x.sec + ' s']; })) +
             '<p>Cola (' + num(C.cola.cost) + '): +' + pct(C.cola.buffBps) + ' bps for ' + C.cola.buffSeconds + ' s.</p>';
         } },
+      { id: 'sound', group: 'More', title: 'Sound',
+        when: function (s) { return !!s.settings.sound; },
+        guide: 'Each sound has its own slider in Settings → Sound. Tap the folder next to any sound to use your own mp3 or ogg file instead.',
+        body: function () {
+          var K = C.sound;
+          return '<p>Turn sound on in <b>Settings → Sound</b>, with the speaker button in the top bar, or with the M key. New games start with sound off.</p>' +
+            '<p>How loud one sound plays:</p>' + D('v = v_{\\text{event}} \\times v_{\\text{group}} \\times v_{\\text{all}}, \\quad 0 \\le v \\le 1') +
+            table(['Group', 'Sounds'], K.groups.map(function (g) { return [g.name, K.events.filter(function (e) { return e.group === g.id; }).map(function (e) { return e.name; }).join(', ')]; })) +
+            list(['<b>Built-in sounds</b> are made by the game itself, so they work offline and need no download.',
+              '<b>Your own files:</b> tap the folder next to a sound and pick an mp3, ogg, wav or m4a file, up to ' + K.maxFileMB + ' MB. Only the first ' + K.maxSec + ' s plays. All your files together can be up to ' + K.totalMB + ' MB.',
+              '<b>Where they are kept:</b> in this browser on this device only. They are not uploaded anywhere and are not part of Export save, so add them again on another device.',
+              '<b>If a file won\'t play:</b> the game tries each file when you add it. Some browsers can\'t play every format (some Safari versions can\'t play ogg), so try mp3 or wav.',
+              '<b>Phones:</b> sound starts after your first tap. On an iPhone, the ring/silent switch can mute web sounds.',
+              '<b>Fast clicking:</b> one sound plays at most ' + K.voices + ' copies at once and can\'t restart within ' + K.gapMs + ' ms, so it never crackles.',
+              '<b>Reset all sounds</b> puts every sound back to built-in at its first volume and removes your files.']);
+        } },
       { id: 'settings', group: 'More', title: 'Settings, saves and keys',
         when: null, guide: '',
         body: function () {
-          return list(['<b>Keys:</b> 1 to 9 and 0 buy buildings (Shift buys 10), B is Smart buy, G grabs golden benzene, [ and ] switch tabs.',
+          return list(['<b>Keys:</b> 1 to 9 and 0 buy buildings (Shift buys 10), B is Smart buy, G grabs golden benzene, M turns sound on or off, [ and ] switch tabs.',
             '<b>Seasonal skins:</b> ' + C.seasons.map(function (z) { return z.name; }).join(', ') + '. Auto picks by date.',
             '<b>Language:</b> English, 日本語 and 繁體中文. Everything is translated except chemical names, formulas and people\'s names.',
             '<b>Saves:</b> every ' + C.autosaveSeconds + ' s in this browser. Export/Import as text, Download/Open as a file, and Save history keeps recent copies.']);

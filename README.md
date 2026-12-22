@@ -23,7 +23,7 @@ Saves go to `localStorage` every 10 seconds, with a backup copy and export/impor
 ## Files
 - `js/config.js`: every number in the game, in one place.
 - `js/engine.js`: game logic (no DOM). `js/achievements.js`: the 56 achievements and the tree. `js/story.js`: notebook pages. `js/art.js`: drawn icons and molecule drawings. `js/scenes.js`: the building scenes in the Store.
-- `js/ui.js`, `css/style.css`, `index.html`: the interface. `js/news.js`: the news line and number names. `sw.js`: offline cache, `manifest.webmanifest` + `icons/`: install to home screen.
+- `js/ui.js`, `css/style.css`, `index.html`: the interface. `js/news.js`: the news line and number names. `js/sound.js`: sound (built-in sounds made with Web Audio, your own files in IndexedDB). `sw.js`: offline cache, `manifest.webmanifest` + `icons/`: install to home screen.
 - `js/sim.js`: the balance bot (used by debug.html's Balance lab and the tests).
 - `debug.html`, `js/debug.js`, `css/debug.css`: the developer kit (see v2.1 below).
 - `tests/engine.test.js`: run `node tests/engine.test.js` (no dependencies). `tests/saves/`: saves made by v1, v2.2, v3.0 and v3.4, loaded by the tests.
@@ -245,3 +245,11 @@ From SKY's v5 review and Dots's v5 playtest.
 - **Wiki formulas in LaTeX:** typeset by KaTeX (vendored in `vendor/katex`, MIT), loaded when the wiki opens; the tests typeset all of them.
 - **Japanese and Traditional Chinese:** rewritten to read naturally (Japanese katakana share 41% → about 17%), and now cover the store, progress panel, main Lab lines, the first-unlock guides and times. The notebook story, news ticker, wiki pages and How to play are still English.
 - Unlock tips now sit at the top right on desktop, away from the Progress panel.
+
+## Changelog: v6 Batch 1 (your own sounds)
+- **Sound system** (`js/sound.js`): 24 sound events in 5 groups (Clicks, Store, Rewards, Big moments, Alerts). Loudness is $v = v_{\text{event}} \times v_{\text{group}} \times v_{\text{all}}$, each from 0 to 1. A sound plays at most 6 copies at once and can't restart within 30 ms, so fast clicking never crackles. Sound pauses in a hidden tab and starts after the first tap.
+- **Built-in sounds** are made in code with the Web Audio API (glass taps, a pipette drop, chimes, bubbles, bells, an alarm), so there are no audio files to download or license. New games still start with sound off.
+- **Your own files:** any event can use an mp3, ogg, wav or m4a file, up to 2 MB each and 30 MB in total; only the first 10 s plays. Files are test-played when added and kept in IndexedDB on this device (the save only holds volumes and which source each event uses, so Export save doesn't carry the files).
+- **Settings in sections:** General, Sound and Save fold open and shut. A speaker button in the top bar and the M key turn sound on or off. Reset all sounds puts everything back.
+- Sound guide card, wiki page and Japanese / Traditional Chinese text. Engine tests cover the event list, loudness, saves, file limits and translations; the browser check adds a real file, reloads and checks it is still there.
+

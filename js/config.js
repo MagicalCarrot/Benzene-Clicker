@@ -379,6 +379,49 @@
     historyEvery: 60,              // stats chart: one sample per minute of play
 
     achNormalBps: 0.005,           // [DOC]
-    achSecretBps: 0.10             // [DOC]
+    achSecretBps: 0.10,            // [DOC]
+
+    /* ---------- [v6] Sound ---------- */
+    // Loudness of one sound = event slider x group slider x All sound, each 0 to 1.
+    // Your own files live in IndexedDB on this device (never in the save): per file and total limits below,
+    // and only the first maxSec seconds of a file play. voices = most copies of one sound playing at once,
+    // gapMs = the same sound can't restart sooner than this (fast clicking never crackles).
+    sound: {
+      all: 0.7, maxFileMB: 2, totalMB: 30, maxSec: 10, voices: 6, gapMs: 30,
+      types: ['mp3', 'ogg', 'wav', 'm4a'],
+      groups: [
+        { id: 'clicks', name: 'Clicks', vol: 0.5 },
+        { id: 'store', name: 'Store', vol: 0.7 },
+        { id: 'rewards', name: 'Rewards', vol: 0.8 },
+        { id: 'big', name: 'Big moments', vol: 0.9 },
+        { id: 'alerts', name: 'Alerts', vol: 0.85 }
+      ],
+      events: [
+        { id: 'click', group: 'clicks', name: 'Click the benzene' },
+        { id: 'res', group: 'clicks', name: 'Resonance hit' },
+        { id: 'beat', group: 'clicks', name: 'On the beat' },
+        { id: 'streakLost', group: 'clicks', name: 'Streak lost' },
+        { id: 'buy', group: 'store', name: 'Buy a building' },
+        { id: 'milestone', group: 'store', name: '×2 milestone' },
+        { id: 'upgrade', group: 'store', name: 'Upgrade, Daniel or panda' },
+        { id: 'poor', group: 'store', name: 'Can\'t afford' },
+        { id: 'goldSpawn', group: 'rewards', name: 'Golden benzene appears' },
+        { id: 'gold', group: 'rewards', name: 'Golden benzene clicked' },
+        { id: 'ach', group: 'rewards', name: 'Achievement' },
+        { id: 'page', group: 'rewards', name: 'Notebook page' },
+        { id: 'order', group: 'rewards', name: 'Lab order' },
+        { id: 'reaction', group: 'rewards', name: 'Reaction' },
+        { id: 'right', group: 'rewards', name: 'Right answer' },
+        { id: 'dye', group: 'rewards', name: 'New dye' },
+        { id: 'synth', group: 'rewards', name: 'Synthesis done' },
+        { id: 'fuse', group: 'big', name: 'Fusion' },
+        { id: 'prestige', group: 'big', name: 'Prestige' },
+        { id: 'ascend', group: 'big', name: 'Ascend' },
+        { id: 'tile', group: 'big', name: 'Graphene tile' },
+        { id: 'takeover', group: 'alerts', name: 'Machinery takeover' },
+        { id: 'destroy', group: 'alerts', name: 'Machines destroyed' },
+        { id: 'wrong', group: 'alerts', name: 'Wrong or antiaromatic' }
+      ]
+    }
   };
 })(typeof window !== 'undefined' ? window : globalThis);
