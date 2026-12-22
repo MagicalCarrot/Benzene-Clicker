@@ -501,7 +501,7 @@
     if (goldens.length >= 3) return;
     var fx = $('fx');
     var g = el('button', 'golden', GOLD_SVG);
-    g.type = 'button'; g.setAttribute('aria-label', 'Golden benzene! Click it');
+    g.type = 'button'; g.setAttribute('aria-label', L('Golden benzene! Click it'));
     var w = window.innerWidth, h = window.innerHeight;
     g.style.left = (20 + Math.random() * Math.max(10, w - 114)) + 'px';
     g.style.top = (80 + Math.random() * Math.max(10, h - 180)) + 'px';
@@ -548,7 +548,7 @@
     var timer = setInterval(function () {
       if (made >= count) { clearInterval(timer); return; }
       made++;
-      var b = el('button', 'storm-ring', STORM_SVG); b.type = 'button'; b.setAttribute('aria-label', 'Golden ring');
+      var b = el('button', 'storm-ring', STORM_SVG); b.type = 'button'; b.setAttribute('aria-label', L('Golden ring'));
       b.style.left = (20 + Math.random() * Math.max(10, window.innerWidth - 80)) + 'px';
       b.style.top = (90 + Math.random() * Math.max(10, window.innerHeight - 200)) + 'px';
       var gone = function () { if (b.parentNode) b.remove(); if (--left === 0) { if (hits > S.stormBest) S.stormBest = hits; toast('Ring storm over', hits + ' of ' + count + ' rings: +' + fmt(total) + ' benzene.', 'gold'); } };
@@ -857,7 +857,7 @@
     box.hidden = !ups.length;
     box.innerHTML = ups.map(function (u) {
       var d = E.itemDef(u.id), can = u.cost <= S.benzene, pb = E.payback(S, D, u.id, true);
-      return '<button type="button" class="upg' + (can ? ' can' : '') + '" data-id="' + u.id + '" aria-label="Buy ' + esc(u.name) + ': ' + esc(d.name) + ' ×' + C.upgrades.mult + ' for ' + fmt(u.cost) + '">' +
+      return '<button type="button" class="upg' + (can ? ' can' : '') + '" data-id="' + u.id + '" aria-label="' + esc(LF('Buy {0}: {1} ×{2} for {3}', L(u.name), L(d.name), C.upgrades.mult, fmt(u.cost))) + '">' +
         '<span class="upg-ic">' + ic(ITEM_IC[u.id]) + '</span><span class="upg-t">' + esc(u.name) +
         (best && best.upgrade && best.id === u.id ? ' <span class="best-tag">best</span>' : '') + '</span>' +
         '<small>' + esc(d.name) + ' ×' + C.upgrades.mult + ' · ' + fmt(u.cost) + (isFinite(pb) ? ' · pays back in ' + BZ.fmtTime(Math.max(1, Math.ceil(pb))) : '') + '</small></button>';
@@ -1267,7 +1267,7 @@
     clk.svg = big.querySelector('svg.mol'); clk.g = clk.svg.querySelector('g.spin'); clk.dbl = m.dbl;
     applySpin();
     toggleClass(big, 'coronene', mol.id === 'coronene');
-    big.setAttribute('aria-label', 'Click the ' + mol.name.toLowerCase());
+    big.setAttribute('aria-label', LF('Click the {0}', L(mol.name).toLowerCase()));
     setHTML($('miniClick'), BZ.Art.molecule([0], { R: 30, pad: 6 }).svg);
   }
   /* Optional smooth spin: each click adds angular speed, friction slows it, then it eases forward to rest
@@ -1420,13 +1420,13 @@
         sel.length === 1 ? (partnersOf(sel[0]).indexOf(c.slot) >= 0 ? ' partner' : '') :
         sel.length ? '' : soloOK(c.slot) ? ' can' : canAdd(c.slot) ? ' pair' : '');
       out.push('<polygon class="' + cls + '" data-slot="' + c.slot + '" points="' + c.pts.map(function (p) { return p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' ') + '">' +
-        '<title>' + (filled ? 'Fused' : soloOK(c.slot) ? 'Can fuse on its own' : canAdd(c.slot) ? 'Needs a partner hexagon' : 'Empty slot ' + c.slot) + '</title></polygon>');
+        '<title>' + esc(filled ? L('Fused') : soloOK(c.slot) ? L('Can fuse on its own') : canAdd(c.slot) ? L('Needs a partner hexagon') : LF('Empty slot {0}', c.slot)) + '</title></polygon>');
       if (!filled) out.push('<text class="slotno" x="' + c.c[0].toFixed(1) + '" y="' + c.c[1].toFixed(1) + '">' + (s ? '+' : '') + '</text>');
     });
     out.push('<g class="mol">' + BZ.Art.molecule(sl, { R: BRx, aza: S.fusion.aza }).inner + '</g>');
     if (azaMode) E.azaSites(S).forEach(function (a) { // [v5] tap a CH corner to put N there
       var p = BZ.Art.hexVerts(BZ.Art.slotHex(a[0]), BRx)[a[1]], on = (S.fusion.aza || []).some(function (z) { return z[0] === a[0] && z[1] === a[1]; });
-      out.push('<circle class="aza-site' + (on ? ' on' : '') + '" data-aza="' + a[0] + ',' + a[1] + '" cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="' + (BRx * 0.28).toFixed(1) + '"><title>' + (on ? 'Take the N off (the NH₃ is not refunded)' : 'Put N here (1 NH₃)') + '</title></circle>');
+      out.push('<circle class="aza-site' + (on ? ' on' : '') + '" data-aza="' + a[0] + ',' + a[1] + '" cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="' + (BRx * 0.28).toFixed(1) + '"><title>' + esc(L(on ? 'Take the N off (the NH₃ is not refunded)' : 'Put N here (1 NH₃)')) + '</title></circle>');
     });
     if (!E.inPaper(S, 'p5')) BZ.Art.clar(sl).slots.forEach(function (k) { // [v4] Clar sextets drawn as circles
       var c = BZ.Art.center(BZ.Art.slotHex(k), BRx); out.push('<circle class="clar" cx="' + c[0].toFixed(1) + '" cy="' + c[1].toFixed(1) + '" r="' + (BRx * 0.5).toFixed(1) + '"/>');
@@ -1449,15 +1449,20 @@
     }
     h += '<div class="muted clar-line" title="Clar sextets: the most rings you can circle, no two sharing a carbon, with every other carbon still in a double bond. Each one past the first adds bps.">Clar sextets: <b class="hl">' + D.clar + '</b> · +' + Math.round(C.clarBps * 100) + '% each past the first' + (D.clar > 1 ? ' → <b class="hl">+' + Math.round(C.clarBps * (D.clar - 1) * 100) + '%</b>' : '') + '</div>';
     h += '<div class="muted">' + LF('Spare rings: {0}', '<b class="hl">' + S.rings + '</b>') + (sl.length < 7 ? ' · ' + LF('next fusion costs {0}', '<b class="hl">' + next + '</b>') : '') + '</div>';
-    if (E.boardFull(S)) h += '<div class="muted bank-line">Ring bank: the board is full, so each spare ring gives +' + Math.round(C.ringBank.per * 100) + '% bps until you ascend (up to ' + C.ringBank.cap + ' rings)' + (D.bankRings ? ': <b>+' + Math.round((D.bankMult - 1) * 100) + '%</b> now' : '') + '.</div>';
-    if (E.inPaper(S, 'p5')) h += '<div class="preview bad">Fusion is switched off during Paper 5.</div>';
+    if (E.boardFull(S)) h += '<div class="muted bank-line">' + (D.bankRings ? LF('Ring bank: the board is full, so each spare ring gives +{0}% bps until you ascend (up to {1} rings): <b>+{2}%</b> now.', Math.round(C.ringBank.per * 100), C.ringBank.cap, Math.round((D.bankMult - 1) * 100))
+      : LF('Ring bank: the board is full, so each spare ring gives +{0}% bps until you ascend (up to {1} rings).', Math.round(C.ringBank.per * 100), C.ringBank.cap)) + '</div>';
+    // [v5.6] every line here is one template, so it reads whole in Japanese and Chinese
+    var cr = E.crystalsOnAscend(S), crys = LF(cr === 1 ? 'Your next ascend gives {0} crystal.' : 'Your next ascend gives {0} crystals.', cr);
+    if (E.inPaper(S, 'p5')) h += '<div class="preview bad">' + L('Fusion is switched off during Paper 5.') + '</div>';
     else if (sel.length) h += selPreview(sl);   // [v5.5] a picked hexagon always gets its Fuse button, whatever ring is complete
-    else if (sl.length === 37) h += '<div class="preview ok">Circumcircumcoronene, C<sub>96</sub>H<sub>24</sub>, is complete. Your next ascend gives ' + E.crystalsOnAscend(S) + ' crystals.' +
-      (E.canTile(S) ? ' You can also lay it down as a <b>graphene tile</b> (under Progress).' : ' After ' + C.tile.minAsc + ' ascensions since your last tile (now ' + (S.ascLayer || 0) + '), you can lay it down as a graphene tile.') + '</div>';
-    else if (sl.length >= 19 && E.outer2Open(S) && !sel.length) h += '<div class="preview ok">' + (sl.length === 19 ? 'Circumcoronene is complete. ' : '') + 'The third ring is open: ' + (37 - sl.length) + ' hexagons to go to circumcircumcoronene, C<sub>96</sub>H<sub>24</sub>. Each costs ' + C.circum.ringCost + ' ring. Your next ascend gives ' + E.crystalsOnAscend(S) + ' crystals.</div>';
-    else if (sl.length === 19) h += '<div class="preview ok">Circumcoronene, C<sub>54</sub>H<sub>18</sub>, is complete. Your next ascend gives ' + E.crystalsOnAscend(S) + ' crystals.' + (S.lattice.circum2 ? '' : ' The Lattice node Circumcircumcoronene opens 18 more hexagons around it.') + '</div>';
-    else if (sl.length >= 7 && E.outerOpen(S) && !sel.length) h += '<div class="preview ok">' + (sl.length === 7 ? 'Coronene is complete. ' : '') + 'The outer ring is open: each outer hexagon costs ' + C.circum.ringCost + ' ring, and some spots need a partner so no carbon is left without a double bond. Your next ascend gives ' + E.crystalsOnAscend(S) + ' crystal' + (E.crystalsOnAscend(S) === 1 ? '' : 's') + '.</div>';
-    else if (sl.length === 7) h += '<div class="preview ok">Coronene is complete. Your next ascend gives ' + E.crystalsOnAscend(S) + ' crystal' + (E.crystalsOnAscend(S) === 1 ? '' : 's') + '.' + (S.lattice.circum ? '' : ' The Lattice node Circumcoronene opens 12 more hexagons around it.') + '</div>';
+    else if (sl.length === 37) h += '<div class="preview ok">' + L('Circumcircumcoronene, C<sub>96</sub>H<sub>24</sub>, is complete.') + ' ' + crys + ' ' +
+      (E.canTile(S) ? L('You can also lay it down as a <b>graphene tile</b> (under Progress).') : LF('After {0} ascensions since your last tile (now {1}), you can lay it down as a graphene tile.', C.tile.minAsc, S.ascLayer || 0)) + '</div>';
+    else if (sl.length >= 19 && E.outer2Open(S) && !sel.length) h += '<div class="preview ok">' + (sl.length === 19 ? L('Circumcoronene is complete.') + ' ' : '') +
+      LF('The third ring is open: {0} hexagons to go to circumcircumcoronene, C<sub>96</sub>H<sub>24</sub>. Each costs {1} ring.', 37 - sl.length, C.circum.ringCost) + ' ' + crys + '</div>';
+    else if (sl.length === 19) h += '<div class="preview ok">' + L('Circumcoronene, C<sub>54</sub>H<sub>18</sub>, is complete.') + ' ' + crys + (S.lattice.circum2 ? '' : ' ' + LF('The Lattice node Circumcircumcoronene opens {0} more hexagons around it.', 18)) + '</div>';
+    else if (sl.length >= 7 && E.outerOpen(S) && !sel.length) h += '<div class="preview ok">' + (sl.length === 7 ? L('Coronene is complete.') + ' ' : '') +
+      LF('The outer ring is open: each outer hexagon costs {0} ring, and some spots need a partner so no carbon is left without a double bond.', C.circum.ringCost) + ' ' + crys + '</div>';
+    else if (sl.length === 7) h += '<div class="preview ok">' + L('Coronene is complete.') + ' ' + crys + (S.lattice.circum ? '' : ' ' + LF('The Lattice node Circumcoronene opens {0} more hexagons around it.', 12)) + '</div>';
     else h += '<div class="preview"><span class="key can"></span><span class="key pair"></span>' + L('Tap an empty hexagon. Dashed ones fuse on their own; dotted ones need a partner (a double fusion).') + '</div>';
     box.innerHTML = h;
   }
@@ -1474,7 +1479,7 @@
       else h += '<div class="preview ' + (pv.ok ? 'ok' : '') + '">' + LF('Makes {0}', '<b>' + esc(pv.mol.name) + '</b> ' + formula(pv.mol)) +
         ', bps ×' + fmt(E.fusionBonus(pv.mol.C, S.mod === 'thin'), { small: 2 }) + '.<br>' + esc(pv.mol.perk) +
         '<button class="btn btn-primary" type="button" data-act="fuse"' + (pv.ok ? '' : ' disabled') + '>' +
-        (pv.ok ? LF(pv.cost === 1 ? 'Fuse for {0} ring' : 'Fuse for {0} rings', pv.cost) : LF('Needs {0} rings', pv.cost)) + '</button>' +
+        (pv.ok ? LF(pv.cost === 1 ? 'Fuse for {0} ring' : 'Fuse for {0} rings', pv.cost) : LF(pv.cost - S.rings === 1 ? 'Need {0} more ring' : 'Need {0} more rings', pv.cost - S.rings)) + '</button>' +
         (sel.length === 1 && partnersOf(sel[0]).length ? '<small class="muted">Or tap a glowing hexagon for a double fusion.</small>' : '') + '</div>';
     }
     return h;
@@ -1614,12 +1619,12 @@
   function ringPick(base) { // a benzene ring with the group on top and tappable o/m/p positions
     var R = 26, cx = 60, cy = 62, pts = [], out = [];
     for (var k = 0; k < 6; k++) { var a = (-90 + 60 * k) * Math.PI / 180; pts.push((cx + R * Math.cos(a)).toFixed(1) + ',' + (cy + R * Math.sin(a)).toFixed(1)); }
-    out.push('<svg viewBox="0 0 120 124" class="di-ring" role="group" aria-label="Pick a position"><polygon points="' + pts.join(' ') + '" class="di-bond"/>');
+    out.push('<svg viewBox="0 0 120 124" class="di-ring" role="group" aria-label="' + esc(L('Pick a position')) + '"><polygon points="' + pts.join(' ') + '" class="di-bond"/>');
     out.push('<line x1="60" y1="36" x2="60" y2="20" class="di-bond"/><text x="60" y="14" class="di-grp">' + (BASE_GROUP[base] || '') + '</text>');
     [['o', [1, 5]], ['m', [2, 4]], ['p', [3]]].forEach(function (pp) {
       pp[1].forEach(function (k) {
         var a = (-90 + 60 * k) * Math.PI / 180, x = cx + (R + 13) * Math.cos(a), y = cy + (R + 13) * Math.sin(a);
-        out.push('<g class="di-pos' + (DI.pos === pp[0] ? ' on' : '') + '" data-dipos="' + pp[0] + '" tabindex="0" role="button" aria-label="' + { o: 'ortho', m: 'meta', p: 'para' }[pp[0]] + '"><circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="10"/><text x="' + x.toFixed(1) + '" y="' + (y + 4).toFixed(1) + '">' + pp[0] + '</text></g>');
+        out.push('<g class="di-pos' + (DI.pos === pp[0] ? ' on' : '') + '" data-dipos="' + pp[0] + '" tabindex="0" role="button" aria-label="' + esc(L({ o: 'ortho', m: 'meta', p: 'para' }[pp[0]])) + '"><circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="10"/><text x="' + x.toFixed(1) + '" y="' + (y + 4).toFixed(1) + '">' + pp[0] + '</text></g>');
       });
     });
     return out.join('') + '</svg>';
@@ -1724,16 +1729,18 @@
   }
   function isoCaption(iso, fam) {
     var k = E.nmrClasses(iso.name), n = k.ringH.length + (fam.group === 'CH₃' ? k.groups.length : 0);
-    return '<small class="iso-cap"><b class="hl">' + k.ringH.length + '</b> ring-H colour' + (k.ringH.length === 1 ? '' : 's') + (fam.group === 'CH₃' ? ' + <b class="hl">' + k.groups.length + '</b> methyl' : '') + ' = <b class="hl">' + n + '</b> line' + (n === 1 ? '' : 's') + '</small>';
+    var a = LF(k.ringH.length === 1 ? '<b class="hl">{0}</b> ring-H colour' : '<b class="hl">{0}</b> ring-H colours', k.ringH.length),
+      b = fam.group === 'CH₃' ? ' + ' + LF('<b class="hl">{0}</b> methyl', k.groups.length) : '';
+    return '<small class="iso-cap">' + a + b + ' = ' + LF(n === 1 ? '<b class="hl">{0}</b> line' : '<b class="hl">{0}</b> lines', n) + '</small>';
   }
   function nmrSvg(iso, fam, colour) {
     var W = 300, Hh = 96, base = 76, sig = [];
     iso.ar.forEach(function (n, i) { sig.push({ x: 40 + i * 26, n: n, c: colour ? NMR_COL[i % 3] : '' }); });
     iso.me.forEach(function (n, i) { sig.push({ x: 220 + i * 22, n: n, c: colour ? NMR_GCOL[i % 3] : '' }); });
     var mx = Math.max.apply(null, sig.map(function (q) { return q.n; }));
-    var out = ['<svg viewBox="0 0 ' + W + ' ' + Hh + '" class="nmr-svg" role="img" aria-label="Simplified spectrum"><line x1="8" y1="' + base + '" x2="292" y2="' + base + '" class="nmr-ax"/>'];
+    var out = ['<svg viewBox="0 0 ' + W + ' ' + Hh + '" class="nmr-svg" role="img" aria-label="' + esc(L('Simplified spectrum')) + '"><line x1="8" y1="' + base + '" x2="292" y2="' + base + '" class="nmr-ax"/>'];
     sig.forEach(function (q) { var h = 12 + 50 * q.n / mx; out.push('<line x1="' + q.x + '" y1="' + base + '" x2="' + q.x + '" y2="' + (base - h) + '" class="nmr-pk"' + (q.c ? ' style="stroke:' + q.c + '"' : '') + '/><text x="' + q.x + '" y="' + (base - h - 4) + '" class="nmr-t">' + q.n + 'H</text>'); });
-    out.push('<text x="80" y="92" class="nmr-t">ring H (left side)</text>');
+    out.push('<text x="80" y="92" class="nmr-t">' + esc(L('ring H (left side)')) + '</text>');
     if (iso.me.length) out.push('<text x="235" y="92" class="nmr-t">' + (fam.group === 'CH₃' ? 'CH₃ H' : '') + '</text>');
     return out.join('') + '</svg>';
   }
@@ -1743,20 +1750,20 @@
     var wait = Math.max(0, Math.ceil(S.nmrNext - S.time));
     var key = [S.nmr.fam, S.nmr.ans, wait > 0, Math.ceil(wait / 10), S.nmrSolved, nmrHint, !!nmrReview && !S.nmr.fam, BZ.I18N.lang()].join('|');
     if (box._k === key) return; box._k = key;
-    var h = '<h3>' + ic('stats') + ' Spectrum puzzle</h3><p class="muted">A simplified ¹H NMR spectrum: one line for each kind of hydrogen, labelled with how many H it stands for. Hydrogens that symmetry swaps give the same line. Name the isomer for a ring shard. Solved: <b>' + S.nmrSolved + '</b>.</p>';
+    var h = '<h3>' + ic('stats') + ' ' + L('Spectrum puzzle') + '</h3><p class="muted">' + LF('A simplified ¹H NMR spectrum: one line for each kind of hydrogen, labelled with how many H it stands for. Hydrogens that symmetry swaps give the same line. Name the isomer for a ring shard. Solved: <b>{0}</b>.', S.nmrSolved) + '</p>';
     if (nmrReview && !S.nmr.fam) { // [v5.5] answer review: which hydrogens make which line
       var rf = E.nmrFamily(nmrReview.fam), ri = rf.isomers[nmrReview.ans];
-      h += '<div class="nmr-review"><p>' + (nmrReview.right ? '<b class="hl-ok">Right.</b> ' : '<b class="hl-bad">Not quite.</b> ') + 'It was <b>' + esc(ri.name) + '</b>. Each colour is one kind of hydrogen, and each kind gives one line, as tall as the number of H in it.</p>' +
+      h += '<div class="nmr-review"><p>' + (nmrReview.right ? '<b class="hl-ok">' + L('Right.') + '</b> ' : '<b class="hl-bad">' + L('Not quite.') + '</b> ') + LF('It was <b>{0}</b>. Each colour is one kind of hydrogen, and each kind gives one line, as tall as the number of H in it.', esc(ri.name)) + '</p>' +
         '<div class="nmr-pair">' + isoSvg(ri, rf) + nmrSvg(ri, rf, true) + '</div>' + isoCaption(ri, rf) +
-        (wait ? '<p class="muted">Next sample in ' + BZ.fmtTime(wait) + '.</p>' : '') + '<button type="button" class="btn" data-nmr="close">OK</button></div>';
-    } else if (wait) h += '<div class="preview">The machine is cooling down: next sample in ' + BZ.fmtTime(wait) + '.</div>';
+        (wait ? '<p class="muted">' + LF('Next sample in {0}.', BZ.fmtTime(wait)) + '</p>' : '') + '<button type="button" class="btn" data-nmr="close">' + L('OK') + '</button></div>';
+    } else if (wait) h += '<div class="preview">' + LF('The machine is cooling down: next sample in {0}.', BZ.fmtTime(wait)) + '</div>';
     else if (!S.nmr.fam) h += '<button type="button" class="btn btn-primary" data-nmr="new">' + L('Run a sample') + '</button>';
     else {
       var f = E.nmrFamily(S.nmr.fam), iso = f.isomers[S.nmr.ans];
-      h += '<p>This sample is ' + esc(f.name) + '. Which one?</p>' + nmrSvg(iso, f) + '<div class="nmr-opts">' +
+      h += '<p>' + LF('This sample is {0}. Which one?', esc(f.name)) + '</p>' + nmrSvg(iso, f) + '<div class="nmr-opts">' +
         f.isomers.map(function (x, i) { return '<button type="button" class="btn nmr-opt" data-nmr="' + i + '">' + (nmrHint ? isoSvg(x, f) : '') + '<span>' + esc(x.name) + '</span>' + (nmrHint ? isoCaption(x, f) : '') + '</button>'; }).join('') + '</div>' +
         '<button type="button" class="btn btn-ghost nmr-hint" data-nmr="hint">' + L(nmrHint ? 'Hide the hint' : 'Hint: how to read it') + '</button>' +
-        (nmrHint ? '<p class="muted">Count the lines in the spectrum. In each drawing, hydrogens with the same colour sit in the same kind of spot (a turn or flip of the ring swaps them), so they give one line together. Pick the drawing with the same number of colours as lines, and check the heights.</p>' : '');
+        (nmrHint ? '<p class="muted">' + L('Count the lines in the spectrum. In each drawing, hydrogens with the same colour sit in the same kind of spot (a turn or flip of the ring swaps them), so they give one line together. Pick the drawing with the same number of colours as lines, and check the heights.') + '</p>' : '');
     }
     box.innerHTML = h;
   }
@@ -1970,7 +1977,7 @@
       lo = Math.floor(lo); hi = Math.max(lo + 1, Math.ceil(hi));
       var X = function (t) { return l + (W - l - r) * (t - t0) / Math.max(1, t1 - t0); };
       var Y = function (v) { return tp + (H - tp - bt) * (1 - (v - lo) / (hi - lo)); };
-      var s = '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="bps over time">';
+      var s = '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(L('bps over time')) + '">';
       var step = Math.max(1, Math.ceil((hi - lo) / 4));
       for (var v = lo; v <= hi; v += step) s += '<line class="grid" x1="' + l + '" x2="' + (W - r) + '" y1="' + Y(v).toFixed(1) + '" y2="' + Y(v).toFixed(1) + '"/><text class="axis" x="' + (l - 4) + '" y="' + (Y(v) + 3).toFixed(1) + '" text-anchor="end">' + fmt(Math.pow(10, v)) + '</text>';
       S.hist.marks.forEach(function (m) { if (m >= t0 && m <= t1) s += '<line class="mark" x1="' + X(m).toFixed(1) + '" x2="' + X(m).toFixed(1) + '" y1="' + tp + '" y2="' + (H - bt) + '"/>'; });
@@ -1983,7 +1990,7 @@
     var runs = S.hist.runs;
     if (runs.length) {
       var mx = Math.max.apply(null, runs), bw = 320 / Math.max(10, runs.length);
-      h += '<div class="card"><h4>Run lengths <small>last ' + runs.length + ' prestiges · newest ' + BZ.fmtTime(runs[runs.length - 1]) + '</small></h4><svg class="chart" viewBox="0 0 320 80" style="height:auto" role="img" aria-label="Run lengths">' +
+      h += '<div class="card"><h4>Run lengths <small>last ' + runs.length + ' prestiges · newest ' + BZ.fmtTime(runs[runs.length - 1]) + '</small></h4><svg class="chart" viewBox="0 0 320 80" style="height:auto" role="img" aria-label="' + esc(L('Run lengths')) + '">' +
         runs.map(function (t, i) { var hh = Math.max(2, 74 * t / mx); return '<rect class="runbar" x="' + (i * bw + 1).toFixed(1) + '" y="' + (78 - hh).toFixed(1) + '" width="' + Math.max(1, bw - 2).toFixed(1) + '" height="' + hh.toFixed(1) + '" rx="2"/>'; }).join('') + '</svg></div>';
     }
     var bd = E.breakdown(D);
@@ -2026,7 +2033,7 @@
     if (Math.random() < E.goldenChance(S, dt * sp, D)) { spawnGolden(); if (Math.random() < E.goldenPair(S)) spawnGolden(); }
     if (now - lastAch > 500) { lastAch = now; checkAch(); }
     if (now - lastSave > C.autosaveSeconds * 1000) save();
-    if (now - lastTitle > 1000) { lastTitle = now; document.title = (titleAlert && document.hidden && Math.floor(now / 1000) % 2 ? '★ ' + titleAlert + ' · ' : '') + fmt(Math.floor(S.benzene)) + ' benzene · Benzene Clicker'; }
+    if (now - lastTitle > 1000) { lastTitle = now; document.title = (titleAlert && document.hidden && Math.floor(now / 1000) % 2 ? '★ ' + titleAlert + ' · ' : '') + LF('{0} benzene · {1}', fmt(Math.floor(S.benzene)), L('Benzene Clicker')); }   // [v5.6.1] the tab title in the player's language
   }
 
   // [v4] machine sabotage: sparks pop up during a takeover; each one tapped cuts what the machines divert
@@ -2035,7 +2042,7 @@
   function sparks(now) {
     if (!S.takeover.active || (S.takeover.cut || 0) >= C.sparkMax || now - sparkAt < 2500 || document.querySelectorAll('.spark').length >= 2) return;
     sparkAt = now;
-    var b = el('button', 'spark', SPARK_SVG); b.type = 'button'; b.setAttribute('aria-label', 'Spark: tap to sabotage the machines');
+    var b = el('button', 'spark', SPARK_SVG); b.type = 'button'; b.setAttribute('aria-label', L('Spark: tap to sabotage the machines'));
     b.style.left = (20 + Math.random() * Math.max(10, window.innerWidth - 80)) + 'px';
     b.style.top = (90 + Math.random() * Math.max(10, window.innerHeight - 200)) + 'px';
     b.addEventListener('click', function () {
@@ -2048,7 +2055,7 @@
 
   // [v4] when the tab is in the background, the title flashes for golden benzene, orders and takeovers
   var titleAlert = '', sessionStart = performance.now();
-  function alertTitle(msg) { if (document.hidden) titleAlert = msg; }
+  function alertTitle(msg) { if (document.hidden) titleAlert = L(msg); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) titleAlert = ''; });
 
   // [v4] scene budget: if frames drop below 50 fps for 3 s on the Store, freeze scene motion and redraw less often

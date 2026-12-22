@@ -42,7 +42,7 @@
   "Red Panda store": "レッサーパンダの店",
   "Bought with bamboo. Kept forever.": "竹で買います。ずっと残ります。",
   "rings": "環",
-  "Every prestige gives one ring. Fuse rings onto your molecule. Only real molecules (with a Kekulé structure) are allowed, and the k-th fusion costs k rings.": "転生するたびに環が1つもらえます。環を分子にくっつけましょう。Kekulé構造が書ける本物の分子だけが作れて、k回目の融合には環がk個いります。",
+  "Every prestige gives one ring. Fuse rings onto your molecule. Only real molecules (with a Kekulé structure) are allowed. Up to coronene, the k-th fusion costs k rings; past coronene, each new hexagon costs {0} ring.": "転生するたびに環が1つもらえます。環を分子に融合しましょう。作れるのはKekulé構造が書ける本物の分子だけです。coroneneまでは、k回目の融合に環がk個かかります。coroneneより先は、新しい六角形1つにつき環{0}個です。",
   "Exam papers": "試験",
   "Each paper is a run with one rule changed. Reach the goal to get a grade and a permanent reward. Starting a paper puts your current run aside, and you get it back when the paper ends.": "試験はルールが1つ違う周回です。目標に届くと成績とずっと続くごほうびがもらえます。試験中、今の周回はしまっておき、終わると元に戻ります。",
   "Lab notebook": "実験日誌",
@@ -184,7 +184,7 @@
   "streak lost": "連続がとぎれた"
  },
  "zh": {
-  "Benzene Clicker": "苯點擊器",
+  "Benzene Clicker": "苯環工坊",
   "benzene": "苯",
   "per click": "每次點擊",
   "Machinery takeover!": "機器叛變!",
@@ -219,7 +219,7 @@
   "Red Panda store": "小熊貓商店",
   "Bought with bamboo. Kept forever.": "用竹子購買。永久保留。",
   "rings": "環",
-  "Every prestige gives one ring. Fuse rings onto your molecule. Only real molecules (with a Kekulé structure) are allowed, and the k-th fusion costs k rings.": "每次轉生得到一個環。把環融合到你的分子上。只有真正的分子(有Kekulé結構)才可以,第 k 次融合要 k 個環。",
+  "Every prestige gives one ring. Fuse rings onto your molecule. Only real molecules (with a Kekulé structure) are allowed. Up to coronene, the k-th fusion costs k rings; past coronene, each new hexagon costs {0} ring.": "每次轉生得到一個環。把環融合到你的分子上。只可以做出能畫出 Kekulé 結構的真正分子。在 coronene 之前,第 k 次融合要 k 個環;超過 coronene 後,每個新的六邊形要 {0} 個環。",
   "Exam papers": "試卷",
   "Each paper is a run with one rule changed. Reach the goal to get a grade and a permanent reward. Starting a paper puts your current run aside, and you get it back when the paper ends.": "每份試卷是改了一條規則的一輪。達到目標就會得到成績和永久獎勵。開始試卷時,目前的一輪會先放在一旁,試卷結束後會還給你。",
   "Lab notebook": "實驗筆記",
@@ -510,7 +510,9 @@
     return true;
   }
   function walk(e, from) {
-    if (!e || e.nodeType !== 1 || SKIP[e.tagName] || isFormula(e) || e.hasAttribute('data-noi18n')) return;
+    if (!e || e.nodeType !== 1 || e.hasAttribute('data-noi18n')) return;
+    if (e.tagName === 'svg' || e.tagName === 'SVG') { doAttrs(e); return; }   // a drawing's own label, never its insides
+    if (SKIP[e.tagName] || isFormula(e)) return;
     doAttrs(e);
     var leaf = !from && isLeaf(e);
     if (leaf && doLeaf(e)) { var inner = e.querySelectorAll('*'); for (var i = 0; i < inner.length; i++) doAttrs(inner[i]); return; }
