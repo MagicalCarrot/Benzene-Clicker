@@ -379,10 +379,13 @@ const SIZES = [
       if (!refused) problems.push(size.name + ': a text file was not refused as a sound');
       const snd = await page.evaluate(() => { const S = BZ.debug.state(), box = document.getElementById('soundBox'), r = box.getBoundingClientRect(), wide = [...box.querySelectorAll('*')].filter(e => e.getBoundingClientRect().right > innerWidth + 1).map(e => e.className || e.tagName);
         return { src: S.settings.snd.src.click, use: box.querySelector('.snd-use').textContent, right: Math.round(r.right), vw: innerWidth, wide: wide.slice(0, 5), rows: box.querySelectorAll('.snd-ev').length }; });
+      const oneLine = await page.evaluate(() => [...document.querySelectorAll('#soundBox .snd-ctl')].every(c => new Set([...c.children].map(x => Math.round(x.getBoundingClientRect().top + x.getBoundingClientRect().height / 2))).size === 1));
+      if (!oneLine) problems.push(size.name + ': a sound row\'s controls wrap onto two lines');
       console.log(size.name + ' sound settings: ' + JSON.stringify(snd));
       if (snd.src !== 'file' || !/Your files: 1/.test(snd.use) || snd.wide.length || snd.rows !== 4) problems.push(size.name + ': sound settings ' + JSON.stringify(snd));
       await shot(page, size.name + '-19-sound');
       // the mute button and the M key
+      if (size.name === 'phone') { const bar = await page.evaluate(() => Math.round(document.getElementById('miniBank').getBoundingClientRect().width)); console.log('phone top bar with the mute button: mini counter ' + bar + ' px'); if (bar < 50) problems.push('phone: the mini counter is squeezed to ' + bar + ' px'); }
       const mute = await page.evaluate(() => { const b = document.getElementById('muteBtn'), r = b.getBoundingClientRect(); b.click(); const off = BZ.debug.state().settings.sound; b.click(); return { off, on: BZ.debug.state().settings.sound, pressed: b.getAttribute('aria-pressed'), right: Math.round(r.right), vw: innerWidth }; });
       if (mute.off !== false || mute.on !== true || mute.pressed !== 'false' || mute.right > mute.vw) problems.push(size.name + ': mute button ' + JSON.stringify(mute));
       // the file is still there after a reload (IndexedDB), and still chosen

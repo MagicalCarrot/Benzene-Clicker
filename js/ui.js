@@ -1698,20 +1698,20 @@
         h += '<div class="snd-evs">';
         K.events.filter(function (e) { return e.group === g.id; }).forEach(function (e) {
           var src = sn.src[e.id], has = !!(BZ.Sound && BZ.Sound.info(e.id));
-          h += '<div class="snd-ev" data-ev="' + e.id + '"><div class="snd-name"><b>' + esc(e.name) + '</b><small>' + sndSrcLabel(e.id) + '</small></div>' +
+          h += '<div class="snd-ev" data-ev="' + e.id + '"><div class="snd-name"><b>' + esc(e.name) + '</b><div class="snd-srcline"><small>' + sndSrcLabel(e.id) + '</small>' +
+            (has ? '<button type="button" class="snd-x" data-sndclear="' + e.id + '" aria-label="Remove my file" title="Remove my file">×</button>' : '') + '</div></div>' +
             '<div class="snd-ctl"><button type="button" class="snd-btn" data-sndplay="' + e.id + '" aria-label="Play" title="Play">' + ic('play') + '</button>' +
             sndRange('v:' + e.id, sn.v[e.id], e.name) +
             '<select data-sndsrc="' + e.id + '" aria-label="' + esc(LF('Sound for {0}', L(e.name))) + '"><option value="built"' + (src === 'built' ? ' selected' : '') + '>Built-in</option>' +
             (has ? '<option value="file"' + (src === 'file' ? ' selected' : '') + '>My file</option>' : '') + '<option value="off"' + (src === 'off' ? ' selected' : '') + '>Off</option></select>' +
-            '<button type="button" class="snd-btn" data-sndfile="' + e.id + '" aria-label="Use my file" title="Use my file">' + ic('folder') + '</button>' +
-            (has ? '<button type="button" class="snd-btn snd-x" data-sndclear="' + e.id + '" aria-label="Remove my file" title="Remove my file">×</button>' : '') + '</div></div>';
+            '<button type="button" class="snd-btn" data-sndfile="' + e.id + '" aria-label="Use my file" title="Use my file">' + ic('folder') + '</button></div></div>';
         });
         h += '</div>';
       }
       h += '</div>';
     });
     var u = BZ.Sound ? BZ.Sound.usage() : { files: 0, bytes: 0 };
-    h += '<p class="hint snd-use">Your files: <b>' + u.files + '</b> · <b>' + (Math.round(u.bytes / 1048576 * 10) / 10) + ' MB</b> of ' + K.totalMB + ' MB · kept on this device only</p>' +
+    h += '<p class="hint snd-use">Your files: <b>' + u.files + '</b> · <b>' + (Math.round(u.bytes / 1048576 * 100) / 100) + ' MB</b> of ' + K.totalMB + ' MB · kept on this device only</p>' +
       '<p class="hint">mp3, ogg, wav or m4a, up to ' + K.maxFileMB + ' MB each. Only the first ' + K.maxSec + ' s of a file plays. Your sound files are not part of Export save.</p>' +
       '<div class="setting-buttons"><button type="button" class="btn btn-danger" id="sndReset">Reset all sounds</button></div>' +
       '<input type="file" id="sndFile" accept=".mp3,.ogg,.wav,.m4a,audio/*" hidden>';
