@@ -412,7 +412,7 @@ const SIZES = [
       const oneLine = await page.evaluate(() => [...document.querySelectorAll('#soundBox .snd-ctl')].every(c => new Set([...c.children].map(x => Math.round(x.getBoundingClientRect().top + x.getBoundingClientRect().height / 2))).size === 1));
       if (!oneLine) problems.push(size.name + ': a sound row\'s controls wrap onto two lines');
       console.log(size.name + ' sound settings: ' + JSON.stringify(snd));
-      if (snd.src !== 'file' || !/Your files: 1/.test(snd.use) || snd.wide.length || snd.rows !== 5) problems.push(size.name + ': sound settings ' + JSON.stringify(snd));
+      if (snd.src !== 'file' || !/Your files: 2/.test(snd.use) || snd.wide.length || snd.rows !== 5) problems.push(size.name + ': sound settings ' + JSON.stringify(snd));
       await shot(page, size.name + '-19-sound');
       // the mute button and the M key
       if (size.name === 'phone') { const bar = await page.evaluate(() => Math.round(document.getElementById('miniBank').getBoundingClientRect().width)); console.log('phone top bar with the mute button: mini counter ' + bar + ' px'); if (bar < 50) problems.push('phone: the mini counter is squeezed to ' + bar + ' px'); }
