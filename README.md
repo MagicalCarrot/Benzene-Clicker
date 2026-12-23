@@ -1,5 +1,6 @@
 # Benzene-Clicker
-A benzene-themed incremental game, inspired by Cookie Clicker, originally designed by @BillyLawistaken.
+A benzene-themed incremental game, inspired by Cookie Clicker, originally designed by [@BillyLawistaken](https://github.com/BillyLawistaken)
+.
 
 Play it on https://magicalcarrot.github.io/Benzene-Clicker/.
 
