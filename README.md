@@ -23,7 +23,7 @@ Saves go to `localStorage` every 10 seconds, with a backup copy and export/impor
 ## Files
 - `js/config.js`: every number in the game, in one place.
 - `js/engine.js`: game logic (no DOM). `js/achievements.js`: the 56 achievements and the tree. `js/story.js`: notebook pages. `js/art.js`: drawn icons and molecule drawings. `js/scenes.js`: the building scenes in the Store.
-- `js/ui.js`, `css/style.css`, `index.html`: the interface. `js/news.js`: the news line and number names. `sw.js`: offline cache, `manifest.webmanifest` + `icons/`: install to home screen.
+- `js/ui.js`, `css/style.css`, `index.html`: the interface. `js/news.js`: the news line and number names. `js/sound.js`: sound (built-in sounds made with Web Audio, your own files in IndexedDB). `sw.js`: offline cache, `manifest.webmanifest` + `icons/`: install to home screen.
 - `js/sim.js`: the balance bot (used by debug.html's Balance lab and the tests).
 - `debug.html`, `js/debug.js`, `css/debug.css`: the developer kit (see v2.1 below).
 - `tests/engine.test.js`: run `node tests/engine.test.js` (no dependencies). `tests/saves/`: saves made by v1, v2.2, v3.0 and v3.4, loaded by the tests.
@@ -245,3 +245,24 @@ From SKY's v5 review and Dots's v5 playtest.
 - **Wiki formulas in LaTeX:** typeset by KaTeX (vendored in `vendor/katex`, MIT), loaded when the wiki opens; the tests typeset all of them.
 - **Japanese and Traditional Chinese:** rewritten to read naturally (Japanese katakana share 41% → about 17%), and now cover the store, progress panel, main Lab lines, the first-unlock guides and times. The notebook story, news ticker, wiki pages and How to play are still English.
 - Unlock tips now sit at the top right on desktop, away from the Progress panel.
+
+## Changelog: v6 Batch 1 (your own sounds)
+- **Sound system** (`js/sound.js`): 24 sound events in 5 groups (Clicks, Store, Rewards, Big moments, Alerts). Loudness is $v = v_{\text{event}} \times v_{\text{group}} \times v_{\text{all}}$, each from 0 to 1. A sound plays at most 6 copies at once and can't restart within 30 ms, so fast clicking never crackles. Sound pauses in a hidden tab and starts after the first tap.
+- **Built-in sounds** are made in code with the Web Audio API (glass taps, a pipette drop, chimes, bubbles, bells, an alarm), so there are no audio files to download or license. New games still start with sound off.
+- **Your own files:** any event can use an mp3, ogg, wav or m4a file, up to 2 MB each and 30 MB in total; only the first 10 s plays. Files are test-played when added and kept in IndexedDB on this device (the save only holds volumes and which source each event uses, so Export save doesn't carry the files).
+- **Settings in sections:** General, Sound and Save fold open and shut. A speaker button in the top bar and the M key turn sound on or off. Reset all sounds puts everything back.
+- Sound guide card, wiki page and Japanese / Traditional Chinese text. Engine tests cover the event list, loudness, saves, file limits and translations; the browser check adds a real file, reloads and checks it is still there.
+
+## Changelog: v6 Batch 2 (sounds you can play with)
+- **Molecule chords:** fusing plays the molecule's own chord. Its Hückel levels are $E_k = \alpha + x_k\beta$ with $x_k$ the eigenvalues of the carbon adjacency matrix (Jacobi method in `js/sound.js`); each distinct bonding level $x_k > 0$ is one note, $(3 - x_k) \times 7$ semitones above C3, snapped to the major pentatonic scale. An N adds $h = 0.5$ on the diagonal. Tests check the $\pi$ energies against the textbook values (benzene $8\beta$, naphthalene $13.683\beta$, coronene $34.572\beta$) and that anthracene and phenanthrene sound different.
+- **Beat tick:** a 25th sound event, off by default: a soft tick on each 0.5 s beat while a resonance streak runs.
+- **More for a sound (⋯):** use your own file, record up to 2 s with the microphone, a pitch spread of up to ±10% per play, and start/end trim with a waveform.
+- **Music:** one looping track of your own (up to 15 MB), with its own slider, ducked for 1.5 s under big moments.
+- **Export sounds / Import sounds:** every file and slider in one `.bzsound` file, to move them to another device.
+
+## Changelog: v6 Batch 3 (less clutter)
+- **Next line:** the line under the counter now names something you can do right now (fuse, buy a Lattice node, a spectrum puzzle, a full reagent plant, ascend, lay a tile) before the next thing to save up for, and a tap opens the right Lab section. It can be switched off.
+- **Simple view:** hides flavour quotes, the news line, tab explanations, finished syntheses and the dye list once every dye is made. Nothing is removed.
+- **Save picture** (Stats): a 1200 × 630 PNG of your molecule, formula, prestiges, ascensions, tiles, bps and play time.
+- **Phone pass:** the browser check now opens every Lab section at 390 px and fails on anything wider than the screen; the phone mini counter uses short numbers (665 K).
+

@@ -78,6 +78,7 @@
       }
       away = (Date.now() - S.lastSeen) / 1000;
     } else S = E.newState();
+    if (BZ.Sound) BZ.Sound.init(S);   // [v6] loads your own sound files from IndexedDB
     if (away > 10) welcomeBack(away);
     S.lastSeen = Date.now();
   }
@@ -235,7 +236,7 @@
         '<div class="row-desc">' + esc(def.desc) + '</div><div class="row-quote">“' + esc(def.quote) + '”</div></div>';
       var buy = el('button', 'row-buy'); buy.type = 'button';
       buy.addEventListener('click', function () {
-        if (withUndo('Bought ' + def.name, function () { return E.buyDaniel(S, def.id); })) { bump(buy); flash(row); sfx('buy'); afterPurchase(); }
+        if (withUndo('Bought ' + def.name, function () { return E.buyDaniel(S, def.id); })) { bump(buy); flash(row); sfx('upgrade'); afterPurchase(); }
       });
       row.appendChild(buy);
       list.appendChild(row);
@@ -275,7 +276,7 @@
         '<div class="row-main"><div class="row-title"><span>' + esc(def.name) + '</span><span class="row-owned"></span></div>' +
         '<div class="row-desc"></div><div class="row-quote">“' + esc(def.quote) + '”</div></div>';
       var buy = el('button', 'row-buy'); buy.type = 'button';
-      buy.addEventListener('click', function () { if (E.buyPanda(S, def.id)) { bump(buy); flash(row); sfx('buy'); afterPurchase(); } });
+      buy.addEventListener('click', function () { if (E.buyPanda(S, def.id)) { bump(buy); flash(row); sfx('upgrade'); afterPurchase(); } });
       row.appendChild(buy);
       var r = { row: row, owned: row.querySelector('.row-owned'), desc: row.querySelector('.row-desc'), buy: buy, def: def };
       if (def.id === 'heated') {
@@ -394,9 +395,9 @@
         floatText(r.def.name + ' ×' + C.milestoneMult + '!', rect.left + rect.width / 2, rect.top, 'gold');
       }
       if (r.scene && !S.settings.reduceMotion) { r.scene.classList.remove('grow'); void r.scene.offsetWidth; r.scene.classList.add('grow'); }
-      sfx('buy');
+      sfx(id !== 'cola' && (E.starsOf(n) > E.starsOf(before) || Math.floor(n / C.milestoneEvery) > Math.floor(before / C.milestoneEvery)) ? 'milestone' : 'buy');
       afterPurchase();
-    }
+    } else sfx('poor');
   }
   function flash(node) {
     if (S.settings.reduceMotion) return;
@@ -415,7 +416,8 @@
     if (activeTab === 'store') renderStore(); // buttons light up the moment you can afford them
     floatText('+' + fmt(gain), x, y, res ? 'res' : D.gold1 ? 'gold' : '');
     if (S.settings.particles && !S.settings.reduceMotion) burst(x, y, D.gold1 ? '#ffcc4d' : null);
-    sfx('click'); ripple();
+    if (timing === 'beat' && S.streak >= 2) sfx('beat', { n: S.streak }); else sfx(res ? 'res' : 'click');
+    ripple();
     var b = $('bigBenzene');
     b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
     clearTimeout(doClick.t); doClick.t = setTimeout(function () { b.classList.remove('pop'); }, 90);
@@ -439,27 +441,14 @@
     if (st >= 2 && !(timing && timing !== 'beat')) tag.textContent = 'Streak ' + st + ' · clicks ×' + (1 + C.streak.per * Math.min(st, C.streak.max)).toFixed(2) + (st === S.streakBest && st >= 5 ? ' · best!' : '');
     if (st >= 1 && st !== before && !S.settings.reduceMotion) { ring.classList.remove('on'); void ring.offsetWidth; ring.classList.add('on'); }
     if (st === 0) ring.classList.remove('on');
-    if (before >= 5 && st === 0) floatText('Streak lost', window.innerWidth / 2, 160, '');
+    if (before >= 5 && st === 0) { floatText('Streak lost', window.innerWidth / 2, 160, ''); sfx('streakLost'); }
   }
 
   // [v4] short vibration (Android browsers; others ignore it)
   function buzz(ms) { if (S.settings.haptics && navigator.vibrate) { try { navigator.vibrate(ms); } catch (e) {} } }
 
-  /* tiny synth sounds (off by default) */
-  var actx = null;
-  function sfx(kind) {
-    if (!S.settings.sound) return;
-    try {
-      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
-      var o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime;
-      var f = { click: 520 + Math.random() * 80, buy: 760, gold: 990, reset: 330, bad: 180 }[kind] || 600;
-      o.type = kind === 'bad' ? 'sawtooth' : 'triangle';
-      o.frequency.setValueAtTime(f, t);
-      o.frequency.exponentialRampToValueAtTime(f * (kind === 'bad' ? 0.6 : 1.5), t + 0.08);
-      g.gain.setValueAtTime(0.06, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
-      o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + 0.13);
-    } catch (e) { /* audio not available */ }
-  }
+  /* [v6] sounds: js/sound.js plays the event (built-in, your own file or off), at its slider levels */
+  function sfx(id, o) { if (BZ.Sound) BZ.Sound.play(id, o); }
 
   function ripple() {
     if (S.settings.reduceMotion) return;
@@ -501,6 +490,7 @@
     if (goldens.length >= 3) return;
     var fx = $('fx');
     var g = el('button', 'golden', GOLD_SVG);
+    sfx('goldSpawn');
     g.type = 'button'; g.setAttribute('aria-label', L('Golden benzene! Click it'));
     var w = window.innerWidth, h = window.innerHeight;
     g.style.left = (20 + Math.random() * Math.max(10, w - 114)) + 'px';
@@ -667,7 +657,7 @@
     if (!E.canPrestige(S)) return;
     var go = function () {
       var gain = E.prestige(S);
-      if (gain) { toast(L('Prestiged!'), '+' + gain + ' eyes. Spend them in the Daniel store.', 'eye'); afterPurchase(); save(); }
+      if (gain) { sfx('prestige'); toast(L('Prestiged!'), '+' + gain + ' eyes. Spend them in the Daniel store.', 'eye'); afterPurchase(); save(); }
     };
     if (!S.settings.confirmReset) return go();
     modal('Prestige?', '<p>You will gain <b>' + E.eyesOnPrestige(S) + ' eyes</b> ' + ic('eye') + ' and <b>1 ring</b> ' + ic('ring') + ' for the Lab.</p>' + overflowLine() +
@@ -700,7 +690,7 @@
     var k = E.bulkCount(S); if (k < 2) return;
     var go = function () {
       var r = E.bulkPrestige(S);
-      if (r.k) { toast('Took ' + r.k + ' prestiges', '+' + r.eyes + ' eyes, +' + r.k + ' rings.', 'eye'); afterPurchase(); save(); }
+      if (r.k) { sfx('prestige'); toast('Took ' + r.k + ' prestiges', '+' + r.eyes + ' eyes, +' + r.k + ' rings.', 'eye'); afterPurchase(); save(); }
     };
     if (!S.settings.confirmReset) return go();
     modal('Take ' + k + ' prestiges at once?', '<p>This run already passes the next <b>' + k + '</b> prestige goals. You get the eyes and rings for all of them, and your benzene and normal-store items reset once.</p>' +
@@ -712,7 +702,7 @@
     if (!E.canTile(S)) return;
     var t1 = BZ.Engine.sheetFormula(S.tiles + 1);
     var go = function () {
-      if (E.layTile(S)) { sel = []; toast('Graphene tile laid', 'Your sheet is now C' + t1.C + 'H' + t1.H + '. bps ×' + fmt(Math.pow(C.tile.mult, S.tiles), { small: 0 }) + ' forever.', 'crystal'); afterPurchase(); save(); }
+      if (E.layTile(S)) { sel = []; sfx('tile'); toast('Graphene tile laid', 'Your sheet is now C' + t1.C + 'H' + t1.H + '. bps ×' + fmt(Math.pow(C.tile.mult, S.tiles), { small: 0 }) + ' forever.', 'crystal'); afterPurchase(); save(); }
     };
     modal('Lay a graphene tile?', '<p>Your circumcircumcoronene joins your graphene sheet as tile ' + (S.tiles + 1) + '. The sheet becomes <b>C<sub>' + t1.C + '</sub>H<sub>' + t1.H + '</sub></b> (H/C = ' + (t1.H / t1.C).toFixed(3) + ').</p>' +
       '<p>You get <b>bps ×' + C.tile.mult + ' forever</b>, +' + C.tile.crystals + ' crystals, and <b>bulk prestige</b>: when a run passes several goals, take them all in one go.</p>' +
@@ -724,7 +714,7 @@
     var go = function () {
       var c0 = S.crystalsTotal, pickEl = document.querySelector('input[name="ascMod"]:checked');
       var gain = E.ascend(S, pickEl ? pickEl.value : '');
-      if (gain) { sel = []; toast(L('Ascended!'), '+' + gain + ' bamboo' + (S.crystalsTotal > c0 ? ', +' + (S.crystalsTotal - c0) + ' crystals' : '') + '.', 'bamboo'); afterPurchase(); save(); }
+      if (gain) { sel = []; sfx('ascend'); toast(L('Ascended!'), '+' + gain + ' bamboo' + (S.crystalsTotal > c0 ? ', +' + (S.crystalsTotal - c0) + ' crystals' : '') + '.', 'bamboo'); afterPurchase(); save(); }
     };
     if (!S.settings.confirmReset && S.ascends < 1) return go();
     var cr = E.crystalsOnAscend(S);
@@ -740,6 +730,7 @@
     got.forEach(function (a) { toast(LF(a.secret ? 'Secret achievement: {0}' : 'Achievement: {0}', L(a.name)), L(a.desc), a.secret ? 'eye' : 'gold'); });
     E.checkCards(S).forEach(function (c) { toast(LF('Chemist card: {0}', c.name), c.year + ': ' + L(c.fact), 'gold'); got.push(c); });
     var pg = E.checkStory(S);
+    if (got.length) sfx('ach'); else if (pg.length) sfx('page');
     pg.forEach(function (x) { newPages[x.page.id] = 1; toast(L('New notebook page'), x.page.title, 'eye'); });
     if (got.length || pg.length) D = E.derive(S);
   }
@@ -933,9 +924,9 @@
       if (ev.order.reward === 'rush') toast('Order done: rush!', 'bps ×' + C.orders.rushMult + ' for ' + C.orders.rushSec + 's.', 'gold');
       else if (ev.ring) toast('Order done: a whole ring!', 'Three shards fit together. +1 ring for the Lab.', 'gold');
       else toast(ev.shards > 1 ? LF('Order done: {0} ring shards', ev.shards) : L('Order done: ring shard'), LF('{0} of {1} toward your next ring.', S.shards, C.orders.shardsPerRing), 'gold');
-      sfx('buy');
+      sfx('order');
     } else if (ev.missed && ev.order.kind === 'nobuy') toast('Order missed', 'You bought something, so the no-shopping order failed.', '');
-    else if (ev.started) { sfx('click'); alertTitle('New lab order'); }
+    else if (ev.started) { alertTitle('New lab order'); }
   }
 
   /* ---------------- scene themes [v3] ---------------- */
@@ -1190,7 +1181,7 @@
     var rate = D ? D.bps * (S.takeover.active ? 1 - C.takeover.bpsSteal : 1) : 0;
     var b = fmt(Math.floor(Math.min(Number.MAX_VALUE, S.benzene + rate * since)));
     setText($('benzene'), b);
-    setText($('miniBenzene'), b);
+    setText($('miniBenzene'), window.innerWidth <= 420 ? fmt(Math.floor(Math.min(Number.MAX_VALUE, S.benzene + rate * since)), { compact: true }) : b);
   }
 
   // Full refresh (10× a second). Hidden tabs are skipped; their badges use cheap checks.
@@ -1365,7 +1356,30 @@
       else if (cur < C.milestoneEvery && S.prestigeTotal === 0 && !E.canPrestige(S))
         g = { name: C.milestoneEvery + ' Cursors (×' + C.milestoneMult + ' Cursor output)', miss: E.itemCost(S, 'cursor', C.milestoneEvery - cur, D.mostExpensive) - S.benzene };
     }
-    setHTML($('nextGoal'), LF('Next: {0}', esc(L(g.name))) + '<span>' + (g.miss > 0 ? (g.noEta ? LF('{0} more', fmt(g.miss)) : eta(g.miss)) : L('ready')) + '</span>');
+    // [v6] what next: something you can do right now comes before the next thing to save up for
+    var act = !E.canPrestige(S) && whatNext();
+    var ng = $('nextGoal'); ng.hidden = S.settings.whatNext === false;
+    if (act) { g = { name: act.name, miss: 0 }; nextGo = act.go; } else nextGo = null;
+    toggleClass(ng, 'go', !!nextGo); if (nextGo) { ng.setAttribute('role', 'button'); ng.tabIndex = 0; } else { ng.removeAttribute('role'); ng.removeAttribute('tabindex'); }
+    setHTML(ng, LF('Next: {0}', esc(L(g.name))) + '<span>' + (g.miss > 0 ? (g.noEta ? LF('{0} more', fmt(g.miss)) : eta(g.miss)) : L('ready')) + (nextGo ? ' →' : '') + '</span>');
+  }
+
+  // [v6] the most useful thing to do right now, from numbers the game already has (null: nothing is waiting)
+  var nextGo = null;
+  function whatNext() {
+    if (S.paper.id) return null;
+    if (E.canTile(S)) return { name: 'Lay a graphene tile', go: null };
+    if (E.canAscend(S)) return { name: 'Ascend', go: null };
+    var labOn = E.benchUnlocked(S) || S.ringsTotal > 0;
+    if (labOn && S.fusion.slots.length < 7 && !E.inPaper(S, 'p5') && S.rings >= E.fusionCost(S, 1)) return { name: 'Fuse a ring in the Lab', go: 'fusion' };
+    if (C.lattice.some(function (n) { return !n.future && (!S.lattice[n.id] || n.repeat) && (n.tier !== 2 || E.tier2Open(S)) && E.nodeCost(S, n.id) <= S.crystals; })) return { name: 'Buy a Lattice node', go: 'fusion' };
+    if (E.nmrUnlocked(S) && S.time >= S.nmrNext) return { name: 'Solve a spectrum puzzle', go: 'nmr' };
+    if (E.benchUnlocked(S) && C.plants.some(function (pl) { return (S.reag[pl.id] || 0) >= E.plantCap(S, pl.id); })) return { name: 'Use your reagents: a plant is full', go: 'bench' };
+    return null;
+  }
+  function goNext() {
+    if (!nextGo) return;
+    S.settings.labSub = nextGo; switchTab('lab'); renderLabSubs();
   }
 
   /* ---- exam banner ---- */
@@ -1683,10 +1697,243 @@
       return '<button type="button" class="btn" data-dye="' + d.id + '"><i class="sw" style="background:' + d.color + '"></i>+ ' + esc(d.partner) + '</button>'; }).join('') + '</div>';
     else h += '<button type="button" class="btn btn-primary" data-diazo="1"' + (E.canDiazo(S) ? '' : ' disabled') + '>Diazotise aniline (1 HNO₃)</button>' +
       (!anil ? '<div class="preview">Run the Reduction to aniline on the bench first.</div>' : !E.hasReagent(S, 'diazo') ? '<div class="preview">No HNO₃ yet: the nitric acid plant makes more.</div>' : '');
-    h += '<div class="dye-list">' + C.dyes.map(function (d) {
+    h += '<div class="dye-list' + (C.dyes.every(function (d) { return S.dyes[d.id]; }) ? ' all-made' : '') + '">' + C.dyes.map(function (d) {
       return '<div class="dye' + (S.dyes[d.id] ? ' made' : '') + '"><i class="sw" style="background:' + d.color + '"></i><div><b>' + esc(d.name) + '</b> <span class="muted">' + esc(d.f) + '</span><div class="muted small">from ' + esc(d.partner) + (S.dyes[d.id] ? ' · made' : '') + '</div></div></div>'; }).join('') + '</div>';
     box.innerHTML = h;
   }
+  /* ---------- [v6] sound settings ---------- */
+  var sndOpen = {}, sndPick = '', sndMore = {}, sndRec = null;
+  function sndSrcLabel(id) {
+    var src = S.settings.snd.src[id], m = BZ.Sound && BZ.Sound.info(id);
+    if (src === 'off') return 'Off';
+    if (src === 'file' && m) return 'My file: <span id="sndfn-' + id + '" data-noi18n>' + esc(m.name) + '</span> · ' + (Math.round(Math.min(m.dur, C.sound.maxSec) * 10) / 10) + ' s';
+    return 'Built-in';
+  }
+  function sndRange(key, v, label) { return '<input type="range" min="0" max="100" step="1" data-sv="' + key + '" value="' + Math.round(v * 100) + '" aria-label="' + esc(label) + '">'; }
+  function renderSoundBox() {
+    var box = $('soundBox'); if (!box || !S) return;
+    var K = C.sound, sn = S.settings.snd, h = '', X = BZ.Sound;
+    h += '<div class="snd-all"><span>All sound</span>' + sndRange('all', sn.all, 'All sound') + '</div>';
+    K.groups.forEach(function (g) {
+      var open = !!sndOpen[g.id];
+      h += '<div class="snd-grp' + (open ? ' open' : '') + '"><div class="snd-gh"><button type="button" class="snd-tog" data-gtog="' + g.id + '" aria-expanded="' + open + '">' + esc(g.name) + '</button>' + sndRange('g:' + g.id, sn.g[g.id], g.name) + '</div>';
+      if (open) {
+        h += '<div class="snd-evs">';
+        K.events.filter(function (e) { return e.group === g.id; }).forEach(function (e) {
+          var src = sn.src[e.id], m = X && X.info(e.id), has = !!m, more = !!sndMore[e.id];
+          h += '<div class="snd-ev' + (more ? ' more' : '') + '" data-ev="' + e.id + '"><div class="snd-name"><b>' + esc(e.name) + '</b><div class="snd-srcline"><small>' + sndSrcLabel(e.id) + '</small>' +
+            (sn.p[e.id] ? '<small class="snd-tag">±' + Math.round(sn.p[e.id] * 100) + '%</small>' : '') + '</div></div>' +
+            '<div class="snd-ctl"><button type="button" class="snd-btn" data-sndplay="' + e.id + '" aria-label="Play" title="Play">' + ic('play') + '</button>' +
+            sndRange('v:' + e.id, sn.v[e.id], e.name) +
+            '<select data-sndsrc="' + e.id + '" aria-label="' + esc(LF('Sound for {0}', L(e.name))) + '"><option value="built"' + (src === 'built' ? ' selected' : '') + '>Built-in</option>' +
+            (has ? '<option value="file"' + (src === 'file' ? ' selected' : '') + '>My file</option>' : '') + '<option value="off"' + (src === 'off' ? ' selected' : '') + '>Off</option></select>' +
+            '<button type="button" class="snd-btn" data-sndmore="' + e.id + '" aria-expanded="' + more + '" aria-label="More for this sound" title="More for this sound">⋯</button></div>';
+          if (more) {
+            h += '<div class="snd-more"><div class="snd-acts">' +
+              '<button type="button" class="btn" data-sndfile="' + e.id + '">' + ic('folder') + ' Use my file</button>' +
+              '<button type="button" class="btn" data-sndrec="' + e.id + '">' + (sndRec && sndRec.id === e.id ? 'Stop recording' : '● Record ' + K.recSec + ' s') + '</button>' +
+              (has ? '<button type="button" class="btn btn-danger" data-sndclear="' + e.id + '">Remove my file</button>' : '') + '</div>' +
+              '<label class="snd-sl"><span>Pitch spread</span>' + '<input type="range" min="0" max="' + Math.round(K.pitchMax * 100) + '" step="1" data-sv="p:' + e.id + '" value="' + Math.round(sn.p[e.id] * 100) + '" aria-label="' + esc(L('Pitch spread')) + '"><b>±' + Math.round(sn.p[e.id] * 100) + '%</b></label>';
+            if (has && src === 'file') {
+              var top = Math.min(m.dur, K.maxSec), t10 = Math.round(top * 10);
+              h += '<canvas class="snd-wave" id="sndwave-' + e.id + '" width="600" height="80" aria-hidden="true"></canvas>' +
+                '<label class="snd-sl"><span>Start</span><input type="range" min="0" max="' + t10 + '" step="1" data-sv="ts:' + e.id + '" value="' + Math.round(Math.min(sn.ts[e.id], top) * 10) + '" aria-label="' + esc(L('Start')) + '"><b>' + (Math.round(Math.min(sn.ts[e.id], top) * 10) / 10) + ' s</b></label>' +
+                '<label class="snd-sl"><span>End</span><input type="range" min="0" max="' + t10 + '" step="1" data-sv="te:' + e.id + '" value="' + Math.round((sn.te[e.id] > 0 ? Math.min(sn.te[e.id], top) : top) * 10) + '" aria-label="' + esc(L('End')) + '"><b>' + (Math.round((sn.te[e.id] > 0 ? Math.min(sn.te[e.id], top) : top) * 10) / 10) + ' s</b></label>';
+            }
+            h += '</div>';
+          }
+          h += '</div>';
+        });
+        h += '</div>';
+      }
+      h += '</div>';
+    });
+    // [v6 batch 2] music: your own track on a loop
+    var mu = X && X.musicInfo(), playing = X && X.musicPlaying();
+    h += '<div class="snd-music"><div class="snd-name"><b>Music</b><div class="snd-srcline"><small>' + (mu ? '<span id="sndfn-music" data-noi18n>' + esc(mu.name) + '</span>' : 'Your own track, on a loop') + '</small></div></div>' +
+      '<div class="snd-ctl">' + (mu ? '<button type="button" class="snd-btn" data-music="toggle" aria-label="' + esc(L(playing ? 'Stop the music' : 'Play the music')) + '" title="' + esc(L(playing ? 'Stop the music' : 'Play the music')) + '">' + (playing ? '■' : ic('play')) + '</button>' : '') +
+      sndRange('music', sn.music, 'Music') +
+      '<button type="button" class="snd-btn" data-music="file" aria-label="Use my file" title="Use my file">' + ic('folder') + '</button>' +
+      (mu ? '<button type="button" class="snd-btn snd-xb" data-music="clear" aria-label="Remove my file" title="Remove my file">×</button>' : '') + '</div></div>';
+    var u = X ? X.usage() : { files: 0, bytes: 0 };
+    h += '<p class="hint snd-use">Your files: <b>' + u.files + '</b> · <b>' + (Math.round(u.bytes / 1048576 * 100) / 100) + ' MB</b> of ' + K.totalMB + ' MB · kept on this device only</p>' +
+      '<p class="hint">mp3, ogg, wav or m4a, up to ' + K.maxFileMB + ' MB each (music up to ' + K.musicMB + ' MB). Only the first ' + K.maxSec + ' s of a sound plays. Your sound files are not part of Export save: use Export sounds to move them.</p>' +
+      '<div class="setting-buttons"><button type="button" class="btn" id="sndExport">Export sounds</button><button type="button" class="btn" id="sndImport">Import sounds</button>' +
+      '<button type="button" class="btn btn-danger" id="sndReset">Reset all sounds</button></div>' +
+      '<input type="file" id="sndFile" accept=".mp3,.ogg,.wav,.m4a,audio/*" hidden><input type="file" id="sndPackFile" accept=".bzsound,.json,application/json" hidden>';
+    box.innerHTML = h;
+    drawWaves();
+  }
+  // a waveform for each open sound that uses your file, with the part that plays highlighted
+  function drawWaves() {
+    var box = $('soundBox'); if (!box || !BZ.Sound) return;
+    box.querySelectorAll('canvas.snd-wave').forEach(function (cv) {
+      var id = cv.id.slice(8), buf = BZ.Sound.buffer(id), g = cv.getContext && cv.getContext('2d'); if (!g) return;
+      var W = cv.width, H = cv.height, sn = S.settings.snd, top = Math.min(BZ.Sound.info(id).dur, C.sound.maxSec);
+      g.clearRect(0, 0, W, H);
+      var w = BZ.Sound.window(top, sn.ts[id], sn.te[id]), x0 = w.start / top * W, x1 = (w.start + w.dur) / top * W;
+      g.fillStyle = 'rgba(62,230,200,.12)'; g.fillRect(x0, 0, x1 - x0, H);
+      if (!buf) { g.fillStyle = '#8b98b5'; g.font = '13px sans-serif'; g.fillText(L('Tap Play once to see the waveform'), 8, H / 2 + 4); return; }
+      var d = buf.getChannelData(0), n = Math.min(d.length, Math.floor(top * buf.sampleRate)), step = Math.max(1, Math.floor(n / W));
+      g.strokeStyle = '#3ee6c8'; g.beginPath();
+      for (var x = 0; x < W; x++) { var lo = 1, hi = -1; for (var i = x * step; i < Math.min(n, (x + 1) * step); i++) { var v = d[i]; if (v < lo) lo = v; if (v > hi) hi = v; } if (hi < lo) { lo = hi = 0; } g.moveTo(x + 0.5, H / 2 - hi * H / 2); g.lineTo(x + 0.5, H / 2 - lo * H / 2 + 1); }
+      g.stroke();
+    });
+  }
+  function setMuteBtn() {
+    var b = $('muteBtn'); if (!b || !S) return;
+    var on = !!S.settings.sound;
+    var hh = '<span class="icn">' + ic(on ? 'sound' : 'mute') + '</span>'; if (b._h !== hh) { b.innerHTML = hh; b._h = hh; }
+    b.setAttribute('aria-pressed', on ? 'false' : 'true');
+    var lb = L(on ? 'Turn sound off' : 'Turn sound on'); b.setAttribute('aria-label', lb); b.title = lb;
+    if ($('setSound')) $('setSound').checked = on;
+  }
+  function setSoundOn(on) {
+    S.settings.sound = !!on; setMuteBtn();
+    if (on && BZ.Sound) { BZ.Sound.unlock(); sfx('buy'); }
+    if (BZ.Sound) BZ.Sound.musicSync();
+    save();
+  }
+  var SND_ERR = {
+    type: ['That file type can\'t be used', 'Use an mp3, ogg, wav or m4a file.'],
+    size: ['That file is too big', 'Each sound file can be up to ' + C.sound.maxFileMB + ' MB.'],
+    total: ['Not enough room for your sounds', 'All your sound files together can be up to ' + C.sound.totalMB + ' MB. Remove one first.'],
+    decode: ['This browser can\'t play that file', 'Try an mp3 or wav file instead.'],
+    store: ['The file could not be kept', 'This browser didn\'t let the game store it. Private windows often block this.'],
+    audio: ['No sound here', 'This browser doesn\'t support web audio.'],
+    musicSize: ['That file is too big', 'Music can be up to ' + C.sound.musicMB + ' MB.'],
+    mic: ['No recording', 'The microphone could not be used. The browser may have asked for permission and been told no.']
+  };
+  function sndPreviewId(k) {
+    if (k === 'all') return 'buy';
+    if (k.indexOf('g:') === 0) return C.sound.events.filter(function (x) { return x.group === k.slice(2); })[0].id;
+    return k.slice(k.indexOf(':') + 1);
+  }
+  function addSoundFile(id, f) {
+    var X = BZ.Sound, p = id === 'music' ? X.setMusic(f) : X.setFile(id, f);
+    return p.then(function (m) {
+      if (id === 'music') { toast(L('Music added'), LF('{0} plays on a loop.', m.name), ''); save(); X.musicSync(); renderSoundBox(); return; }
+      toast(L('Sound added'), LF('{0} now plays for {1}.', m.name, L(X.evDef(id).name)), '');
+      save(); renderSoundBox(); sfx(id, { force: true });
+    }, function (err) {
+      var x = SND_ERR[err && err.message] || SND_ERR.decode; toast(L(x[0]), L(x[1]), 'danger');
+    });
+  }
+  function soundEvents() {
+    var box = $('soundBox'); if (!box) return;
+    box.addEventListener('input', function (e) {
+      var t = e.target, k = t.getAttribute && t.getAttribute('data-sv'); if (!k) return;
+      var raw = +t.value || 0, v = Math.max(0, Math.min(1, raw / 100)), sn = S.settings.snd, id = k.slice(k.indexOf(':') + 1), lab = t.parentNode.querySelector('b');
+      if (k === 'all') { sn.all = v; BZ.Sound.musicVolume(); }
+      else if (k === 'music') { sn.music = v; BZ.Sound.musicVolume(); }
+      else if (k.indexOf('g:') === 0) sn.g[id] = v;
+      else if (k.indexOf('v:') === 0) sn.v[id] = v;
+      else if (k.indexOf('p:') === 0) { sn.p[id] = Math.min(C.sound.pitchMax, raw / 100); if (lab) lab.textContent = '±' + Math.round(raw) + '%'; }
+      else if (k.indexOf('ts:') === 0 || k.indexOf('te:') === 0) {
+        var sec = raw / 10, top = +t.max / 10, ts = k[1] === 's';
+        if (ts) sn.ts[id] = sec; else sn.te[id] = sec >= top ? 0 : sec;   // the end slider at the far right means "to the end"
+        if (lab) lab.textContent = (Math.round(sec * 10) / 10) + ' s';
+        drawWaves();
+      }
+    });
+    box.addEventListener('change', function (e) {
+      var t = e.target, k = t.getAttribute && t.getAttribute('data-sv');
+      if (k) { // let go of a slider: hear how it sounds now
+        if (k !== 'music') sfx(sndPreviewId(k), { force: true });
+        save(); if (k.indexOf('p:') === 0) renderSoundBox(); return;
+      }
+      var ev = t.getAttribute && t.getAttribute('data-sndsrc');
+      if (ev) { S.settings.snd.src[ev] = t.value; if (t.value !== 'off') sfx(ev, { force: true }); save(); renderSoundBox(); return; }
+      if (t.id === 'sndFile') {
+        var f = t.files && t.files[0], id2 = sndPick; t.value = '';
+        if (f && id2) addSoundFile(id2, f);
+        return;
+      }
+      if (t.id === 'sndPackFile') {
+        var pf = t.files && t.files[0]; t.value = ''; if (!pf) return;
+        var rd = new FileReader();
+        rd.onload = function () {
+          BZ.Sound.importPack(String(rd.result)).then(function (r) {
+            save(); renderSoundBox(); BZ.Sound.musicSync();
+            toast(L('Sounds imported'), r.skipped.length ? LF('{0} files added, {1} could not be used here.', r.files, r.skipped.length) : LF('{0} files added.', r.files), r.skipped.length ? 'danger' : '');
+          }, function () { toast(L('That is not a sound pack'), L('Pick a file made with Export sounds.'), 'danger'); });
+        };
+        rd.readAsText(pf);
+      }
+    });
+    box.addEventListener('click', function (e) {
+      var t = e.target.closest('button'); if (!t) return;
+      var X = BZ.Sound;
+      if (t.dataset.gtog) { sndOpen[t.dataset.gtog] = !sndOpen[t.dataset.gtog]; renderSoundBox(); var nb = box.querySelector('[data-gtog="' + t.dataset.gtog + '"]'); if (nb) nb.focus(); return; }
+      if (t.dataset.sndplay) { sfx(t.dataset.sndplay, { force: true, n: 6, chord: t.dataset.sndplay === 'fuse' ? X.chord(S.fusion.slots, S.fusion.aza) : null }); setTimeout(drawWaves, 300); return; }
+      if (t.dataset.sndmore) { sndMore[t.dataset.sndmore] = !sndMore[t.dataset.sndmore]; renderSoundBox(); var mb = box.querySelector('[data-sndmore="' + t.dataset.sndmore + '"]'); if (mb) mb.focus(); return; }
+      if (t.dataset.sndfile) { sndPick = t.dataset.sndfile; $('sndFile').click(); return; }
+      if (t.dataset.sndclear) { X.clearFile(t.dataset.sndclear).then(function () { save(); renderSoundBox(); }); return; }
+      if (t.dataset.sndrec) {
+        var rid = t.dataset.sndrec;
+        if (sndRec) { sndRec.ctl.stop(); return; }
+        sndRec = { id: rid, ctl: X.record() }; renderSoundBox();
+        sndRec.ctl.done.then(function (f) { sndRec = null; return addSoundFile(rid, f); }, function () { sndRec = null; renderSoundBox(); toast(L(SND_ERR.mic[0]), L(SND_ERR.mic[1]), 'danger'); });
+        return;
+      }
+      if (t.dataset.music === 'toggle') { S.settings.snd.musicOn = !X.musicPlaying(); if (S.settings.snd.musicOn && !S.settings.sound) setSoundOn(true); X.musicSync(); save(); setTimeout(renderSoundBox, 150); return; }
+      if (t.dataset.music === 'file') { sndPick = 'music'; $('sndFile').click(); return; }
+      if (t.dataset.music === 'clear') { X.clearMusic().then(function () { save(); renderSoundBox(); }); return; }
+      if (t.id === 'sndExport') {
+        X.exportPack().then(function (txt) {
+          var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'application/json' })); a.download = 'benzene-clicker-sounds.bzsound';
+          document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+          toast(L('Sounds exported'), L('Open the file with Import sounds on your other device.'), '');
+        }, function () { toast(L(SND_ERR.store[0]), L(SND_ERR.store[1]), 'danger'); });
+        return;
+      }
+      if (t.id === 'sndImport') { $('sndPackFile').click(); return; }
+      if (t.id === 'sndReset') {
+        modal('Reset all sounds?', '<p>Every event goes back to its built-in sound and volume, and your sound files and music are removed from this device.</p>',
+          [{ label: 'Cancel' }, { label: 'Reset', cls: 'btn-danger', fn: function () { X.resetAll().then(function () { save(); renderSoundBox(); toast(L('Sounds reset'), null, ''); }); } }]);
+      }
+    });
+    $('muteBtn').addEventListener('click', function () { setSoundOn(!S.settings.sound); });
+    if (BZ.Sound) BZ.Sound.loaded().then(function () { renderSoundBox(); });
+  }
+
+  /* ---------- [v6] share card: a picture of your molecule and progress ---------- */
+  function shareCanvas() {
+    var W = 1200, H = 630, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    var g = cv.getContext && cv.getContext('2d'); if (!g) return null;
+    var bg = g.createLinearGradient(0, 0, W, H); bg.addColorStop(0, '#0b1020'); bg.addColorStop(1, '#132045'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    // the molecule, drawn as its hexagons, centred in the left half
+    var Art = BZ.Art, slots = S.fusion.slots.length ? S.fusion.slots : [0], R0 = 30;
+    var pts = []; slots.forEach(function (sl) { Art.hexVerts(Art.slotHex(sl), R0).forEach(function (p) { pts.push(p); }); });
+    var minx = Math.min.apply(null, pts.map(function (p) { return p[0]; })), maxx = Math.max.apply(null, pts.map(function (p) { return p[0]; }));
+    var miny = Math.min.apply(null, pts.map(function (p) { return p[1]; })), maxy = Math.max.apply(null, pts.map(function (p) { return p[1]; }));
+    var k = Math.min(440 / (maxx - minx), 440 / (maxy - miny), 4), cx = 300 - (minx + maxx) / 2 * k, cy = 315 - (miny + maxy) / 2 * k;
+    g.lineJoin = 'round';
+    slots.forEach(function (sl) {
+      var v = Art.hexVerts(Art.slotHex(sl), R0), c = Art.center(Art.slotHex(sl), R0);
+      g.beginPath(); v.forEach(function (p, i) { var x = cx + p[0] * k, y = cy + p[1] * k; if (i) g.lineTo(x, y); else g.moveTo(x, y); }); g.closePath();
+      g.fillStyle = 'rgba(62,230,200,.08)'; g.fill(); g.strokeStyle = '#e7edf8'; g.lineWidth = Math.max(2, 3 * k / 4); g.stroke();
+      g.beginPath(); g.arc(cx + c[0] * k, cy + c[1] * k, R0 * k * 0.55, 0, Math.PI * 2); g.strokeStyle = 'rgba(62,230,200,.7)'; g.lineWidth = Math.max(1.5, 2 * k / 4); g.stroke();
+    });
+    var m = E.curMol(S), tr = function (x) { return BZ.I18N.t(x); };
+    g.fillStyle = '#3ee6c8'; g.font = '700 30px Outfit, sans-serif'; g.fillText(tr('Benzene Clicker'), 640, 110);
+    g.fillStyle = '#e7edf8'; g.font = '700 54px Outfit, sans-serif'; g.fillText(m.name, 640, 180);
+    g.fillStyle = '#8b98b5'; g.font = '500 30px Inter, sans-serif'; g.fillText('C' + m.C + 'H' + m.H, 640, 225);
+    var rows = [[tr('Prestiges'), fmt(S.prestigeTotal)], [tr('Ascends'), fmt(S.ascends)], [tr('Graphene tile'), fmt(S.tiles || 0)], [tr('Benzene per second'), fmt(D.bps, { small: 1 })], [tr('Play time'), BZ.fmtTime(Math.floor(S.time))]];
+    rows.forEach(function (r, i) {
+      var y = 300 + i * 56;
+      g.fillStyle = '#8b98b5'; g.font = '400 26px Inter, sans-serif'; g.fillText(r[0], 640, y);
+      g.fillStyle = '#e7edf8'; g.font = '700 30px Inter, sans-serif'; g.textAlign = 'right'; g.fillText(r[1], 1140, y); g.textAlign = 'left';
+    });
+    g.fillStyle = '#5b6a8a'; g.font = '400 20px Inter, sans-serif'; g.fillText('magicalcarrot.github.io/Benzene-Clicker', 640, 590);
+    return cv;
+  }
+  function saveShareCard() {
+    var cv = shareCanvas(); if (!cv) { toast(L('No picture here'), L('This browser cannot draw the picture.'), 'danger'); return; }
+    var done = function (url) { var a = document.createElement('a'); a.href = url; a.download = 'benzene-clicker.png'; document.body.appendChild(a); a.click(); setTimeout(function () { if (url.indexOf('blob:') === 0) URL.revokeObjectURL(url); a.remove(); }, 1000); toast(L('Picture saved'), L('benzene-clicker.png is in your downloads.'), ''); };
+    if (cv.toBlob) cv.toBlob(function (b) { done(b ? URL.createObjectURL(b) : cv.toDataURL('image/png')); }, 'image/png'); else done(cv.toDataURL('image/png'));
+  }
+
   function buildDyeSetting() {
     var sel2 = $('setDye'); if (!sel2) return;
     var made = C.dyes.filter(function (d) { return S.dyes[d.id]; });
@@ -1774,7 +2021,7 @@
       '<div class="heat-wrap"><div class="heat-target" style="left:' + (win[0] * 100) + '%;width:' + ((win[1] - win[0]) * 100) + '%">Target</div>' +
       '<div class="heat"><div class="heat-band" style="left:' + (win[0] * 100) + '%;width:' + ((win[1] - win[0]) * 100) + '%"></div><div class="heat-needle" id="heatNeedle"></div></div></div>' +
       '<div class="heat-info" id="heatInfo">Press and hold to start</div><button type="button" class="btn btn-primary heat-btn" id="heatBtn">Hold to heat</button>',
-      [{ label: 'Cancel' }, { label: 'Just run it', fn: function () { if (E.startReaction(S, id)) { sfx('buy'); afterPurchase(); } } }]);
+      [{ label: 'Cancel' }, { label: 'Just run it', fn: function () { if (E.startReaction(S, id)) { sfx('reaction'); afterPurchase(); } } }]);
     var T = 0.2, v = 0, inWin = 0, total = 0, hold = false, started = false, last = 0, done = false, btn = $('heatBtn');
     var down = function (e) { if (e) e.preventDefault(); hold = true; if (!started) { started = true; last = performance.now(); requestAnimationFrame(step); } };
     var up = function () { hold = false; };
@@ -1793,7 +2040,7 @@
         done = true;
         var frac = inWin / dur, y = E.heatYield(S, frac);
         closeModal();
-        if (E.startReaction(S, id, null, frac)) { toast(LF('{0} heated', L(rx.name)), LF('{0}% of the time in the zone: yield {1}%.', Math.round(frac * 100), Math.round(y * 100)), frac > 0.7 ? 'gold' : ''); sfx('buy'); afterPurchase(); }
+        if (E.startReaction(S, id, null, frac)) { toast(LF('{0} heated', L(rx.name)), LF('{0}% of the time in the zone: yield {1}%.', Math.round(frac * 100), Math.round(y * 100)), frac > 0.7 ? 'gold' : ''); sfx('reaction'); afterPurchase(); }
         return;
       }
       requestAnimationFrame(step);
@@ -1806,25 +2053,25 @@
     if (ds.dibase) DI.base = ds.dibase; else if (ds.dirx) DI.rx = ds.dirx; else if (ds.dipos) DI.pos = ds.dipos;
     else if (ds.digo) {
       var r = E.disub(S, DI.base, DI.rx, DI.pos);
-      if (r) { toast(LF(r.major ? 'Main product: {0}' : 'Side product: {0}', L(r.name)), LF(r.major ? 'Right position! Yield {0}%: +{1}% bps.' : 'The group points elsewhere, so little forms. Yield {0}%: +{1}% bps.', Math.round(r.y * 100), Math.round(r.v * 100)), r.major ? 'gold' : ''); sfx(r.major ? 'gold' : 'buy'); afterPurchase(); }
+      if (r) { toast(LF(r.major ? 'Main product: {0}' : 'Side product: {0}', L(r.name)), LF(r.major ? 'Right position! Yield {0}%: +{1}% bps.' : 'The group points elsewhere, so little forms. Yield {0}%: +{1}% bps.', Math.round(r.y * 100), Math.round(r.v * 100)), r.major ? 'gold' : ''); sfx(r.major ? 'right' : 'reaction'); afterPurchase(); }
     } else if (ds.hkn) HK.n = +ds.hkn; else if (ds.hkq) HK.q = +ds.hkq; else if (ds.hkx) HK.x = ds.hkx;
     else if (ds.calor) {
-      if (E.measureCalor(S)) { toast('Resonance energy: ' + (3 * C.calor.alkene - C.calor.benzene) + ' kJ/mol', 'Benzene is that much more stable than three double bonds. +' + Math.round(C.calor.bps * 100) + '% bps forever.', 'gold'); sfx('gold'); afterPurchase(); }
+      if (E.measureCalor(S)) { toast('Resonance energy: ' + (3 * C.calor.alkene - C.calor.benzene) + ' kJ/mol', 'Benzene is that much more stable than three double bonds. +' + Math.round(C.calor.bps * 100) + '% bps forever.', 'gold'); sfx('right'); afterPurchase(); }
     } else if (ds.diazo) {
-      if (E.diazotise(S)) { toast('Benzenediazonium chloride', 'Keep it cold: couple it within ' + C.diazoSec + 's or it falls apart.', ''); sfx('buy'); afterPurchase(); }
+      if (E.diazotise(S)) { toast('Benzenediazonium chloride', 'Keep it cold: couple it within ' + C.diazoSec + 's or it falls apart.', ''); sfx('reaction'); afterPurchase(); }
     } else if (ds.dye) {
       var dr2 = E.couple(S, ds.dye);
-      if (dr2) { toast(LF(dr2.first ? 'New dye: {0}' : 'Another batch: {0}', L(dr2.dye.name)), dr2.first ? LF('{0} ({1}). +{2}% bps forever, and a new scene colour in Settings.', L(dr2.dye.colour), dr2.dye.f, Math.round(C.dyeBps * 100)) : LF('+{0}% bps for {1} min.', Math.round(C.dyeBuff * 100), C.dyeBuffSec / 60), 'gold'); sfx('gold'); afterPurchase(); buildDyeSetting(); }
+      if (dr2) { toast(LF(dr2.first ? 'New dye: {0}' : 'Another batch: {0}', L(dr2.dye.name)), dr2.first ? LF('{0} ({1}). +{2}% bps forever, and a new scene colour in Settings.', L(dr2.dye.colour), dr2.dye.f, Math.round(C.dyeBps * 100)) : LF('+{0}% bps for {1} min.', Math.round(C.dyeBuff * 100), C.dyeBuffSec / 60), 'gold'); sfx(dr2.first ? 'dye' : 'reaction'); afterPurchase(); buildDyeSetting(); }
     } else if (ds.hkgo) {
       var h = E.tryRing(S, HK.n, HK.q, HK.x);
-      if (h && !h.wait) { hkLast = h; if (h.kind === 'aromatic' && h.isNew) { toast(LF('Aromatic: {0}', L(h.name)), '+' + Math.round(C.huckel.foundBps * 100) + '% bps forever.', 'gold'); sfx('gold'); } else if (h.kind === 'anti') { toast('Antiaromatic!', LF('{0} falls apart. −{1}% bps for {2} s.', L(h.name), Math.round(C.huckel.antiCut * 100), C.huckel.antiSec), 'danger'); sfx('bad'); } afterPurchase(); }
+      if (h && !h.wait) { hkLast = h; if (h.kind === 'aromatic' && h.isNew) { toast(LF('Aromatic: {0}', L(h.name)), '+' + Math.round(C.huckel.foundBps * 100) + '% bps forever.', 'gold'); sfx('right'); } else if (h.kind === 'anti') { toast('Antiaromatic!', LF('{0} falls apart. −{1}% bps for {2} s.', L(h.name), Math.round(C.huckel.antiCut * 100), C.huckel.antiSec), 'danger'); sfx('wrong'); } afterPurchase(); }
     } else if (ds.nmr) {
       if (ds.nmr === 'new') { E.nmrNew(S); nmrReview = null; }
       else if (ds.nmr === 'hint') nmrHint = !nmrHint;
       else if (ds.nmr === 'close') nmrReview = null;
       else {
         var res = E.nmrAnswer(S, +ds.nmr); if (res) nmrReview = res;
-        if (res) { if (res.right) { toast(LF('Right: {0}', L(res.answer)), res.ring ? L('Three shards: +1 ring!') : res.shards > 1 ? LF('+{0} ring shards.', res.shards) : L('+1 ring shard.'), 'gold'); sfx('gold'); } else { toast('Not quite', LF('It was {0}. Count the lines: each one is a set of H that symmetry swaps.', L(res.answer)), ''); } afterPurchase(); }
+        if (res) { if (res.right) { toast(LF('Right: {0}', L(res.answer)), res.ring ? L('Three shards: +1 ring!') : res.shards > 1 ? LF('+{0} ring shards.', res.shards) : L('+1 ring shard.'), 'gold'); sfx('right'); } else { sfx('wrong'); toast('Not quite', LF('It was {0}. Count the lines: each one is a set of H that symmetry swaps.', L(res.answer)), ''); } afterPurchase(); }
       }
       $('nmrBox')._k = '';
     } else if (ds.synth) {
@@ -1846,15 +2093,15 @@
     } else if (t.dataset.act === 'azaMode') { azaMode = !azaMode; renderLab();
     } else if (t.dataset.aza) {
       var az = t.dataset.aza.split(',').map(Number), r = E.toggleAza(S, az[0], az[1]);
-      if (r.ok && !r.removed) { toast(LF('N in the ring: {0}', L(r.info.name)), L(r.first ? 'New for your gallery! Used 1 NH₃.' : 'Used 1 NH₃.'), r.first ? 'gold' : ''); sfx('buy'); }
-      else if (!r.ok) toast(r.why === 'nh3' ? 'No NH₃ left' : r.why === 'max' ? 'Two N at most' : 'Not there', r.why === 'nh3' ? 'The ammonia plant makes more over time (Bench tab).' : r.why === 'max' ? 'Take one off first.' : 'Only a CH can become N.', '');
+      if (r.ok && !r.removed) { toast(LF('N in the ring: {0}', L(r.info.name)), L(r.first ? 'New for your gallery! Used 1 NH₃.' : 'Used 1 NH₃.'), r.first ? 'gold' : ''); sfx('upgrade'); }
+      else if (!r.ok) { sfx('poor'); toast(r.why === 'nh3' ? 'No NH₃ left' : r.why === 'max' ? 'Two N at most' : 'Not there', r.why === 'nh3' ? 'The ammonia plant makes more over time (Bench tab).' : r.why === 'max' ? 'Take one off first.' : 'Only a CH can become N.', ''); }
       afterPurchase(); renderLab();
     } else if (t.dataset.plant) {
-      if (t.dataset.plantMax ? E.buyPlantMax(S, t.dataset.plant) : E.buyPlant(S, t.dataset.plant)) { sfx('buy'); toast(LF('{0} level {1}', L(E.plantDef(t.dataset.plant).name), S.plants[t.dataset.plant]), LF('Makes {0} faster and stores more.', E.plantDef(t.dataset.plant).unit), ''); afterPurchase(); }
+      if (t.dataset.plantMax ? E.buyPlantMax(S, t.dataset.plant) : E.buyPlant(S, t.dataset.plant)) { sfx('upgrade'); toast(LF('{0} level {1}', L(E.plantDef(t.dataset.plant).name), S.plants[t.dataset.plant]), LF('Makes {0} faster and stores more.', E.plantDef(t.dataset.plant).unit), ''); afterPurchase(); }
     } else if (t.dataset.act === 'fuse') {
       var m = E.fuse(S, sel);
       if (m) {
-        sel = []; sfx('gold');
+        sel = []; sfx('fuse', { chord: BZ.Sound && BZ.Sound.chord(S.fusion.slots, S.fusion.aza) });
         toast(LF('Fused: {0}', L(m.name)), L(m.perk || ''), 'gold');
         afterPurchase();
       }
@@ -1862,7 +2109,7 @@
       modal('Forget the saved route?', '<p>Auto-fuse will follow the standard route to coronene, and your next ascend records the route you fused in that ascension.</p>',
         [{ label: 'Keep it' }, { label: 'Forget it', cls: 'btn-primary', fn: function () { E.clearRoute(S); render(true); save(); } }]);
     } else if (t.dataset.node) {
-      if (E.buyNode(S, t.dataset.node)) { sfx('buy'); toast(LF('Lattice: {0}', L(E.nodeDef(t.dataset.node).name)), L(E.nodeDef(t.dataset.node).desc), 'gold'); afterPurchase(); }
+      if (E.buyNode(S, t.dataset.node)) { sfx('upgrade'); toast(LF('Lattice: {0}', L(E.nodeDef(t.dataset.node).name)), L(E.nodeDef(t.dataset.node).desc), 'gold'); afterPurchase(); }
     } else if (t.dataset.rx) {
       if (E.canReact(S, t.dataset.rx)) heatGame(t.dataset.rx); // [v4] heat it yourself, or just run it
     }
@@ -1921,7 +2168,7 @@
     modal('Paper ' + r.id.slice(1) + ' finished', '<p>Grade <b style="font-size:22px">' + E.gradeName(r.grade) + '</b> in ' + BZ.fmtTime(Math.round(r.time)) + '.</p>' +
       '<p>Reward: ' + esc(r.def.reward) + (full ? '.' : ', at half strength. Get a 4 or better for the full reward.') + '</p><p class="muted">Your old run is back.</p>',
       [{ label: 'Nice', cls: 'btn-primary' }]);
-    sfx('gold');
+    sfx('ach');
   }
 
   /* ---- Notebook ---- */
@@ -2017,7 +2264,7 @@
     D = E.derive(S);
     if (ev.takeover) {
       toast('Machinery takeover!', 'Your machines are stealing benzene. Destroy them fast for 125% back!', 'danger');
-      sfx('bad'); alertTitle('Machinery takeover!');
+      sfx('takeover'); alertTitle('Machinery takeover!');
     }
     if (ev.bench) ev.bench.forEach(function (b) { toast(LF('{0} ready', L(b.rx.pname)), LF('Yield {0}%: {1} for {2} min.', Math.round(b.y * 100), L(b.rx.desc), C.bench.dur / 60), ''); });
     if (ev.destroyed) toast('Robot smashed the machines', 'Recovered ' + fmt(ev.destroyed.back) + ' benzene (' + Math.round(ev.destroyed.pct * 100) + '%).', 'gold');
@@ -2027,7 +2274,7 @@
     if (ev.order) orderEvent(ev.order);
     sparks(now);
     var sy = E.checkSynth(S, Date.now()); // [v4] long syntheses run on the real clock
-    if (sy) { toast(LF('Synthesis done: {0}', L(sy.name)), LF('{0}, forever.', L(sy.reward)), 'gold'); sfx('gold'); D = E.derive(S); save(); }
+    if (sy) { toast(LF('Synthesis done: {0}', L(sy.name)), LF('{0}, forever.', L(sy.reward)), 'gold'); sfx('synth'); D = E.derive(S); save(); }
     var sess = (now - sessionStart) / 1000; if (sess > S.rec.session) S.rec.session = sess;
     if (ev.autoGolden) goldens.slice().forEach(function (g) { if (now - g.born > C.autoGoldenDelay * 1000) g.node.click(); });
     if (Math.random() < E.goldenChance(S, dt * sp, D)) { spawnGolden(); if (Math.random() < E.goldenPair(S)) spawnGolden(); }
@@ -2046,7 +2293,7 @@
     b.style.left = (20 + Math.random() * Math.max(10, window.innerWidth - 80)) + 'px';
     b.style.top = (90 + Math.random() * Math.max(10, window.innerHeight - 200)) + 'px';
     b.addEventListener('click', function () {
-      if (E.sparkHit(S)) { toast('Sabotage!', 'The machines now divert ' + Math.round(E.stealShare(S) * 100) + '% of bps.', 'gold'); sfx('buy'); }
+      if (E.sparkHit(S)) { toast('Sabotage!', 'The machines now divert ' + Math.round(E.stealShare(S) * 100) + '% of bps.', 'gold'); sfx('destroy'); }
       b.remove(); D = E.derive(S);
     });
     $('fx').appendChild(b);
@@ -2072,8 +2319,17 @@
       else if (now - slowSince > 3000) { setLite(true); toast('Scenes simplified', 'The game was slowing down, so scene motion is paused. Turn this off in Settings.', ''); }
     } else slowSince = 0;
   }
+  // [v6 batch 2] the beat you can hear: while a streak runs, a soft tick on each 0.5 s beat after your last hit
+  var tickT0 = -1, tickK = 0;
+  function beatTick(now) {
+    if (!S.settings.sound || S.settings.snd.src.tick === 'off' || S.streak < 1) return;
+    var t = now / 1000, dt = t - S.streakT, k = Math.floor(dt / C.streak.beat + 1e-6);
+    if (S.streakT !== tickT0) { tickT0 = S.streakT; tickK = 0; }
+    if (k >= 1 && k <= 2 && k > tickK) { tickK = k; sfx('tick'); }
+  }
   function frame() {
     var now = performance.now();
+    beatTick(now);
     budget(now);
     if (now - lastRender > renderGap) { lastRender = now; render(); }
     else renderCounters();
@@ -2135,6 +2391,8 @@
   }
 
   function applySettings() {
+    if (BZ.Sound) BZ.Sound.setState(S); renderSoundBox(); setMuteBtn();
+    toggleClass(document.body, 'simple', !!S.settings.simple); if ($('setSimple')) { $('setSimple').checked = !!S.settings.simple; $('setWhatNext').checked = S.settings.whatNext !== false; }
     BZ.fmt.notation = S.settings.notation;
     toggleClass($('miniClick'), 'left', !!S.settings.miniLeft);
     buildDyeSetting(); applyDye();
@@ -2264,7 +2522,7 @@
     $('upgList').addEventListener('click', function (e) {
       var b = e.target.closest('.upg'); if (!b) return;
       var id = b.dataset.id, name = E.upgName(id, E.upgTier(S, id));
-      if (withUndo(LF('Bought {0}', L(name)), function () { return E.buyUpgrade(S, id); })) { toast(LF('Upgrade: {0}', L(name)), LF('{0} ×{1} for the rest of this run.', L(E.itemDef(id).name), C.upgrades.mult), ''); sfx('buy'); afterPurchase(); }
+      if (withUndo(LF('Bought {0}', L(name)), function () { return E.buyUpgrade(S, id); })) { toast(LF('Upgrade: {0}', L(name)), LF('{0} ×{1} for the rest of this run.', L(E.itemDef(id).name), C.upgrades.mult), ''); sfx('upgrade'); afterPurchase(); }
     });
     $('storeList').addEventListener('click', function (e) { // tap a scene to hear from that building
       var sc = e.target.closest('.row-scene'); if (!sc) return;
@@ -2282,6 +2540,7 @@
         e.preventDefault(); return;
       }
       if (e.key === 'b' || e.key === 'B') { doSmartBuy(); e.preventDefault(); return; }
+      if (e.key === 'm' || e.key === 'M') { setSoundOn(!S.settings.sound); toast(L(S.settings.sound ? 'Sound is on' : 'Sound is off'), null, ''); e.preventDefault(); return; }
       if (e.key === '[' || e.key === ']') {
         var tabs = Array.prototype.filter.call(document.querySelectorAll('.tab:not(.tab-more)'), function (x) { return !x.hidden; });
         var i = tabs.findIndex(function (x) { return x.dataset.tab === activeTab; });
@@ -2300,7 +2559,7 @@
     $('toDestroy').addEventListener('click', function () {
       var pct = Math.round(E.takeoverReturn(S) * 100);
       var back = E.destroyMachines(S);
-      if (back > 0) { toast('Machines destroyed!', 'Recovered ' + fmt(back) + ' benzene (' + pct + '%).', 'gold'); afterPurchase(); }
+      if (back > 0) { sfx('destroy'); toast('Machines destroyed!', 'Recovered ' + fmt(back) + ' benzene (' + pct + '%).', 'gold'); afterPurchase(); }
     });
 
     $('setNotation').addEventListener('change', function (e) { S.settings.notation = e.target.value; applySettings(); render(true); });
@@ -2317,7 +2576,13 @@
     $('undoBtn').addEventListener('click', doUndo);
     $('saveHistory').addEventListener('click', function (e) { var b = e.target.closest('[data-hist]'); if (b) restoreHistory(+b.dataset.hist); });
     $('setParticles').addEventListener('change', function (e) { S.settings.particles = e.target.checked; });
-    $('setSound').addEventListener('change', function (e) { S.settings.sound = e.target.checked; sfx('buy'); });
+    $('setSound').addEventListener('change', function (e) { setSoundOn(e.target.checked); });
+    $('setSimple').addEventListener('change', function (e) { S.settings.simple = e.target.checked; applySettings(); render(true); });
+    $('setWhatNext').addEventListener('change', function (e) { S.settings.whatNext = e.target.checked; render(true); });
+    $('nextGoal').addEventListener('click', goNext);
+    $('nextGoal').addEventListener('keydown', function (e) { if (nextGo && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); goNext(); } });
+    $('shareBtn').addEventListener('click', saveShareCard);
+    soundEvents();
     $('setMotion').addEventListener('change', function (e) { S.settings.reduceMotion = e.target.checked; applySettings(); });
     $('setConfirm').addEventListener('change', function (e) { S.settings.confirmReset = e.target.checked; });
     $('setSpin').addEventListener('change', function (e) { S.settings.spin = e.target.checked; applySettings(); });

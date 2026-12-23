@@ -25,6 +25,7 @@
       <div class="cur cur-rings" id="curRings" title="Rings: fuse them on the Lab board" hidden><i data-icon="ring"></i><span id="rings">0</span></div>
       <div class="cur cur-bamboo" title="Bamboo: spent in the Red Panda store"><i data-icon="bamboo"></i><span id="bamboo">0</span></div>
       <div class="cur cur-crystal" id="curCrystals" title="Coronene crystals: spent on the Lattice" hidden><i data-icon="crystal"></i><span id="crystals">0</span></div>
+      <button class="cur help-btn" id="muteBtn" type="button" aria-label="Turn sound on" title="Turn sound on" aria-pressed="true"><i data-icon="sound"></i></button>
       <button class="cur help-btn" id="wikiBtn" type="button" aria-label="Wiki" title="Wiki"><i data-icon="book"></i></button>
       <button class="cur help-btn" id="helpBtn" type="button" aria-label="How to play" title="How to play"><i data-icon="help"></i></button>
     </div>
@@ -177,7 +178,7 @@
       </div>
 
       <div class="tab-body" id="tab-stats" role="tabpanel" aria-labelledby="tabbtn-stats" hidden>
-        <div class="panel-head"><h2>Stats</h2></div>
+        <div class="panel-head"><h2>Stats</h2><button class="btn" id="shareBtn" type="button">Save picture</button></div>
         <div id="dash" class="dash"></div>
         <dl id="statsList" class="stats"></dl>
       </div>
@@ -185,6 +186,7 @@
       <div class="tab-body" id="tab-settings" role="tabpanel" aria-labelledby="tabbtn-settings" hidden>
         <div class="panel-head"><h2>Settings</h2></div>
         <div class="settings">
+          <details class="set-sec" id="setSecGeneral" open><summary>General</summary><div class="set-body">
           <label class="setting"><span>Language</span><select id="setLang"></select></label>
           <label class="setting"><span>Number style</span><select id="setNotation"><option value="short">Short names (1.5 M)</option><option value="sci">Scientific (1.50e6)</option><option value="eng">Engineering (1.50e6, 15.0e6)</option><option value="cjk">萬 / 億 (150萬)</option></select></label>
           <label class="setting"><span>Skeletal formula (hide C and H letters)</span><input type="checkbox" id="setSkeletal"></label>
@@ -194,13 +196,20 @@
           <label class="setting"><span>Scene theme</span><select id="setTheme"></select></label>
           <label class="setting"><span>Seasonal skin</span><select id="setSeason"></select></label>
           <label class="setting" id="setDyeRow" hidden><span>Scene colour (from your dyes)</span><select id="setDye"></select></label>
+          <label class="setting"><span>Simple view (hide finished things and long explanations)</span><input type="checkbox" id="setSimple"></label>
+          <label class="setting"><span>Show the “Next” line under the counter</span><input type="checkbox" id="setWhatNext" checked></label>
           <label class="setting"><span>Click particles</span><input type="checkbox" id="setParticles" checked></label>
-          <label class="setting"><span>Sound effects</span><input type="checkbox" id="setSound"></label>
           <label class="setting"><span>Reduce motion</span><input type="checkbox" id="setMotion"></label>
           <label class="setting"><span>Ask before prestige / ascend</span><input type="checkbox" id="setConfirm" checked></label>
           <label class="setting"><span>Simplify scenes if the game slows down</span><input type="checkbox" id="setAutoLite" checked></label>
           <label class="setting"><span>Vibrate on golden benzene and stars (Android)</span><input type="checkbox" id="setHaptics"></label>
           <label class="setting"><span>Colour-safe palette (no red vs green)</span><input type="checkbox" id="setColorSafe"></label>
+          </div></details>
+          <details class="set-sec" id="setSecSound"><summary>Sound</summary><div class="set-body">
+          <label class="setting"><span>Sound on</span><input type="checkbox" id="setSound"></label>
+          <div id="soundBox" class="sound-box"></div>
+          </div></details>
+          <details class="set-sec" id="setSecSave"><summary>Save</summary><div class="set-body">
           <div class="setting-buttons">
             <button class="btn" id="saveBtn" type="button">Save now</button>
             <button class="btn" id="exportBtn" type="button">Export save</button>
@@ -211,7 +220,8 @@
             <button class="btn btn-danger" id="resetBtn" type="button">Wipe save</button>
           </div>
           <p class="hint" id="saveInfo">Saves to this browser automatically.</p>
-          <div id="saveHistory" class="save-history"></div>
+<div id="saveHistory" class="save-history"></div>
+          </div></details>
         </div>
       </div>
     </section>
@@ -248,6 +258,7 @@
 <script src="js/i18n.js"></script>
 <script src="js/lang/ja.js"></script>
 <script src="js/lang/zh.js"></script>
+<script src="js/sound.js"></script>
 <script src="js/wiki.js"></script>
 <script src="js/ui.js"></script>
 <div id="numWave" class="num-wave" hidden aria-hidden="true"></div>

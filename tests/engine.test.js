@@ -7,7 +7,7 @@ var ctx = { console: console, Math: Math, Date: Date, JSON: JSON,
   atob: function (b) { return Buffer.from(b, 'base64').toString('binary'); },
   unescape: unescape, escape: escape, encodeURIComponent: encodeURIComponent, decodeURIComponent: decodeURIComponent };
 ctx.globalThis = ctx; vm.createContext(ctx);
-['config', 'format', 'achievements', 'story', 'art', 'engine', 'scenes', 'news', 'i18n', 'lang/ja', 'lang/zh', 'wiki'].forEach(function (f) {
+['config', 'format', 'achievements', 'story', 'art', 'engine', 'scenes', 'news', 'i18n', 'lang/ja', 'lang/zh', 'sound', 'wiki'].forEach(function (f) {
   vm.runInContext(fs.readFileSync(path.join(dir, f + '.js'), 'utf8'), ctx, { filename: f + '.js' });
 });
 var BZ = ctx.BZ, E = BZ.Engine, C = BZ.CONFIG;
@@ -946,6 +946,92 @@ ok(E.molById('naphthalene').perk.indexOf(C.perks.naphLife + ' s instead of ' + C
   I.set('ja'); ok(I.t('Buy 50 T-shirts') === 'Tシャツを50枚買う' && I.t('Reach 3 prestiges') === '転生3回に届く', 't() finds a key with the numbers taken out');
   ok(I.t('Ready in 2 h, even if you close the game.') === 'ゲームを閉じていても2時間で完成します。', 'templates fill numbers back in');
   I.set('en');
+})();
+
+// ---------- v6: sound ----------
+(function () {
+  var K = C.sound, X = BZ.Sound, gids = K.groups.map(function (g) { return g.id; }), ids = {};
+  ok(K.events.length === 25 && K.groups.length === 5, '25 sound events in 5 groups');
+  K.events.forEach(function (e) { ok(!ids[e.id] && gids.indexOf(e.group) >= 0 && e.name, 'sound event ' + e.id + ' is complete'); ids[e.id] = 1;
+    ok(X.built.indexOf(e.id) >= 0, 'built-in sound for ' + e.id); });
+  ok(X.built.length === K.events.length, 'no built-in sound without an event');
+  // every sound the interface asks for is a real event (and every event is used somewhere)
+  var ui = fs.readFileSync(path.join(dir, 'ui.js'), 'utf8'), used = {};
+  ui.replace(/sfx\('([A-Za-z]+)'/g, function (m, id) { used[id] = 1; return m; });
+  ui.replace(/'([A-Za-z]+)' : '([A-Za-z]+)'\)/g, function (m, a, b) { if (ids[a] && ids[b]) { used[a] = used[b] = 1; } return m; });
+  Object.keys(used).forEach(function (id) { ok(ids[id], 'ui.js plays a configured sound: ' + id); });
+  K.events.forEach(function (e) { ok(used[e.id], 'the game plays ' + e.id + ' somewhere'); });
+  // defaults, loudness, saves
+  var s = fresh(), sn = s.settings.snd;
+  ok(s.settings.sound === false, 'new games start with sound off');
+  ok(sn.all === K.all && K.groups.every(function (g) { return sn.g[g.id] === g.vol; }) && K.events.every(function (e) { return sn.v[e.id] === 1 && sn.src[e.id] === (e.def || 'built') && sn.p[e.id] === 0 && sn.ts[e.id] === 0 && sn.te[e.id] === 0; }) && sn.src.tick === 'off' && sn.music === K.music && sn.musicOn === false, 'sound defaults: every group and event (the beat tick starts off)');
+  near(X.level(sn, 'click'), K.all * K.groups[0].vol, 'loudness = event x group x All sound');
+  sn.all = 0.5; sn.g.big = 0.4; sn.v.prestige = 0.25; near(X.level(sn, 'prestige'), 0.05, 'loudness 0.5 x 0.4 x 0.25 = 0.05');
+  near(X.level(sn, 'nope'), 0, 'an unknown event is silent');
+  sn.src.click = 'file'; sn.src.res = 'off'; s.settings.sound = true;
+  var b = E.deserialize(E.serialize(s));
+  ok(b.settings.sound && b.settings.snd.all === 0.5 && b.settings.snd.g.big === 0.4 && b.settings.snd.v.prestige === 0.25 && b.settings.snd.src.click === 'file' && b.settings.snd.src.res === 'off', 'sound settings save and load');
+  var old = E.deserialize(JSON.stringify({ benzene: 5, settings: { sound: true } }));
+  ok(old.settings.sound === true && old.settings.snd.all === K.all && old.settings.snd.src.ascend === 'built', 'an older save (one sound switch) keeps it on and gets the new defaults');
+  var bad = E.deserialize(JSON.stringify({ benzene: 5, settings: { snd: { all: 7, g: { clicks: -3 }, v: { buy: 'x' }, src: { buy: 'http://x', gold: 'off' } } } }));
+  ok(bad.settings.snd.all === 1 && bad.settings.snd.g.clicks === 0 && bad.settings.snd.v.buy === 1 && bad.settings.snd.src.buy === 'built' && bad.settings.snd.src.gold === 'off', 'broken sound settings are clamped to 0..1 and built/file/off');
+  // which files can be added (before they are read)
+  var MB = 1048576, f = function (name, size, type) { return { name: name, size: size, type: type || '' }; };
+  ok(X.check(f('tap.mp3', 1000), 0) === '' && X.check(f('a.OGG', 1000), 0) === '' && X.check(f('x.wav', 1000), 0) === '' && X.check(f('y.m4a', 1000), 0) === '', 'mp3, ogg, wav and m4a are accepted');
+  ok(X.check(f('voice', 1000, 'audio/webm'), 0) === '', 'any audio/* type is tried too');
+  ok(X.check(f('notes.txt', 10, 'text/plain'), 0) === 'type', 'a text file is refused');
+  ok(X.check(f('big.mp3', K.maxFileMB * MB + 1), 0) === 'size' && X.check(f('ok.mp3', K.maxFileMB * MB), 0) === '', 'per-file limit is ' + K.maxFileMB + ' MB');
+  ok(X.check(f('a.mp3', MB), K.totalMB * MB - MB / 2) === 'total' && X.check(f('a.mp3', MB), K.totalMB * MB - MB) === '', 'total limit is ' + K.totalMB + ' MB');
+  // with no browser audio, playing does nothing and never throws
+  X.setState(s); var threw = false; try { X.play('click'); X.play('beat', { n: 9 }); X.play('nope'); } catch (e) { threw = true; } ok(!threw, 'playing without web audio is safe');
+  // the page, the offline cache, the wiki and both languages
+  var html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8'), sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  ok(/id="setSecSound"/.test(html) && /id="soundBox"/.test(html) && /id="muteBtn"/.test(html) && /id="setSecGeneral"/.test(html) && /id="setSecSave"/.test(html), 'Settings has General, Sound and Save sections and a mute button');
+  ok(html.indexOf('js/sound.js') > 0 && html.indexOf('js/sound.js') < html.indexOf('js/ui.js') && sw.indexOf("'js/sound.js'") > 0, 'sound.js loads before ui.js and is in the offline cache');
+  var W = BZ.Wiki, pg = W.get('sound', C, E), txt = pg.body();
+  ok(pg && txt.indexOf(K.maxFileMB + ' MB') >= 0 && txt.indexOf(K.totalMB + ' MB') >= 0 && txt.indexOf(K.maxSec + ' s') >= 0 && txt.indexOf(K.voices + ' copies') >= 0, 'wiki Sound page uses the numbers from config');
+  ok(K.events.every(function (e) { return txt.indexOf(e.name) >= 0; }), 'wiki Sound page lists every event');
+  var s2 = fresh(); ok(W.pending(s2, C, E).indexOf('sound') < 0, 'no sound guide while sound is off'); s2.settings.sound = true; ok(W.pending(s2, C, E).indexOf('sound') >= 0, 'turning sound on brings its guide');
+  var I = BZ.I18N;
+  K.events.map(function (e) { return e.name.replace(/\d+/, '{0}'); }).concat(K.groups.map(function (g) { return g.name; }), ['Sound', 'General', 'Sound on', 'All sound', 'Built-in', 'My file', 'Use my file', 'Reset all sounds', 'Turn sound on', 'Turn sound off', 'Sound for {0}', 'Sound added', '{0} now plays for {1}.'])
+    .forEach(function (k) { ok(k in I.T.ja && k in I.T.zh, 'translated: ' + k); });
+  I.set('ja'); ok(I.t('Each sound file can be up to 2 MB.') === '音のファイルは1つ2 MBまでです。' && I.f('{0} now plays for {1}.', 'tap.mp3', I.t('Prestige')) === '「転生」でtap.mp3が鳴るようになりました。', 'sound messages in Japanese');
+  I.set('zh'); ok(I.t('Use an mp3, ogg, wav or m4a file.') === '請使用 mp3、ogg、wav 或 m4a 檔案。', 'sound messages in Chinese'); I.set('en');
+})();
+
+// ---------- v6 batches 2 and 3 ----------
+(function () {
+  var K = C.sound, X = BZ.Sound;
+  // molecule chords: the same numbers as plan-v6/huckel.py (NumPy) and the textbook Hückel pi energies
+  var ch = function (sl, aza) { return X.chord(sl, aza || []); };
+  var bz = ch([0]); ok(bz.C === 6 && bz.H === 6 && bz.notes.join(' ') === 'G3 D4', 'benzene chord: G3 D4'); near(bz.piEnergy, 8, 'benzene pi energy 8 beta', 1e-9);
+  var nap = ch([0, 1]); ok(nap.notes.join(' ') === 'E3 A3 C4 D4 E4', 'naphthalene chord'); near(nap.piEnergy, 13.683, 'naphthalene pi energy 13.683 beta', 1e-4);
+  var an = ch([0, 1, 4]), ph = ch([0, 1, 3]);
+  ok(an.C === 14 && ph.C === 14 && an.notes.join(' ') === 'E3 G3 A3 D4 G4' && ph.notes.join(' ') === 'E3 G3 A3 C4 E4', 'anthracene and phenanthrene (both C14H10) sound different');
+  near(an.piEnergy, 19.314, 'anthracene pi energy', 1e-4); near(ph.piEnergy, 19.448, 'phenanthrene pi energy', 1e-4);
+  near(ch([0, 1, 2, 3]).piEnergy, 22.505, 'pyrene pi energy', 1e-4);
+  var co = ch([0, 1, 2, 3, 4, 5, 6]); ok(co.C === 24 && co.H === 12 && co.notes.join(' ') === 'D3 G3 A3 C4 D4 E4', 'coronene chord'); near(co.piEnergy, 34.572, 'coronene pi energy', 1e-4);
+  var big = []; for (var i = 0; i < 37; i++) big.push(i); var cc = ch(big); ok(cc.C === 96 && cc.H === 24 && cc.notes.length === K.chord.max, 'circumcircumcoronene C96H24: chord capped at ' + K.chord.max + ' notes');
+  var py = ch([0], [[0, 0]]); ok(py.x[0] > 2 && py.notes.join(' ') !== bz.notes.join(' '), 'an N (h = 0.5) changes the chord: pyridine ' + py.notes.join(' '));
+  ok(bz.freqs.every(function (f, i) { return i === 0 || f > bz.freqs[i - 1]; }) && Math.abs(bz.freqs[0] - 196) < 0.1, 'chord notes rise from the most stable level (G3 = 196 Hz)');
+  var ev = X.eigSym([[0, 1, 0], [1, 0, 1], [0, 1, 0]]); near(ev[0], Math.SQRT2, 'eigenvalues of the allyl matrix: sqrt 2'); near(ev[1], 0, 'allyl: 0'); near(ev[2], -Math.SQRT2, 'allyl: -sqrt 2');
+  // trim and pitch spread
+  var w = X.window(4, 0.5, 2); near(w.start, 0.5, 'trim: starts at 0.5 s'); near(w.dur, 1.5, 'trim: plays 1.5 s');
+  w = X.window(30, 0, 0); near(w.dur, K.maxSec, 'no trim: the first ' + K.maxSec + ' s'); w = X.window(4, 3, 1); near(w.dur, 1, 'an end before the start plays to the end');
+  var s = E.deserialize(JSON.stringify({ benzene: 1, settings: { snd: { p: { click: 0.9 }, ts: { click: -2 }, te: { click: 99 }, music: 3, musicOn: true } } }));
+  ok(s.settings.snd.p.click === K.pitchMax && s.settings.snd.ts.click === 0 && s.settings.snd.te.click === K.maxSec && s.settings.snd.music === 1 && s.settings.snd.musicOn === true, 'pitch spread, trim and music volume are clamped');
+  // settings for the Next line and Simple view
+  s = fresh(); ok(s.settings.whatNext === true && s.settings.simple === false, 'the Next line is on and Simple view off for new games');
+  s.settings.simple = true; s.settings.whatNext = false; var b = E.deserialize(E.serialize(s)); ok(b.settings.simple === true && b.settings.whatNext === false, 'Simple view and the Next line save');
+  var html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  ok(/id="setSimple"/.test(html) && /id="setWhatNext"/.test(html) && /id="shareBtn"/.test(html), 'Settings has Simple view and the Next line switch; Stats has Save picture');
+  // wiki
+  var W = BZ.Wiki, pg = W.get('chords', C, E); ok(pg && pg.body().indexOf('G3 D4') >= 0 && pg.body().indexOf('34.572') >= 0, 'wiki Molecule chords page shows computed chords');
+  var st = W.get('sound', C, E).body(); ok(st.indexOf(K.musicMB + ' MB') >= 0 && st.indexOf(K.recSec + ' s') >= 0 && st.indexOf('Export sounds') >= 0, 'wiki Sound page covers music, recording and sound packs');
+  var I = BZ.I18N;
+  ['Beat tick', 'Molecule chords', 'Music', 'Pitch spread', 'Start', 'End', 'Export sounds', 'Import sounds', 'Simple view (hide finished things and long explanations)', 'Save picture',
+    'Fuse a ring in the Lab', 'Buy a Lattice node', 'Solve a spectrum puzzle', 'Lay a graphene tile', 'Use your reagents: a plant is full', 'Sounds imported', 'Music added']
+    .forEach(function (k) { ok(k in I.T.ja && k in I.T.zh, 'translated: ' + k); });
 })();
 console.log(pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

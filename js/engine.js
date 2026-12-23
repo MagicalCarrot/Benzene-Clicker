@@ -55,10 +55,17 @@
       ascLayer: 0, ascCarry: 0, tiles: 0, bulkPrestiges: 0,
       settings: { buyAmt: 1, notation: 'short', particles: true, sound: false, skeletal: false, spin: false, compact: false, theme: 'lab', orbit: false,
         reduceMotion: !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches), confirmReset: true, autoLite: true, haptics: false, colorSafe: false,
-        labSub: 'fusion', miniLeft: false, dye: '', season: 'auto', lang: 'en' }  // [v5] Lab section shown, phone clicker button on the left
+        labSub: 'fusion', miniLeft: false, dye: '', season: 'auto', lang: 'en', snd: soundDefaults(), whatNext: true, simple: false }  // [v5] Lab section shown, phone clicker button on the left
     };
   }
 
+  // [v6] sound settings: every group and event key is there from the start, so merge() keeps them from a save
+  function soundDefaults() {
+    var K = C.sound, o = { all: K.all, g: {}, v: {}, src: {}, p: {}, ts: {}, te: {}, music: K.music, musicOn: false };
+    K.groups.forEach(function (g) { o.g[g.id] = g.vol; });
+    K.events.forEach(function (e) { o.v[e.id] = 1; o.src[e.id] = e.def || 'built'; o.p[e.id] = 0; o.ts[e.id] = 0; o.te[e.id] = 0; });
+    return o;
+  }
   /* ---------------- derived values ---------------- */
   function itemDef(id) {
     for (var i = 0; i < C.items.length; i++) if (C.items[i].id === id) return C.items[i];
@@ -1467,6 +1474,14 @@
     (s.fusion.route || []).concat(s.fusionLast && s.fusionLast.length ? [routeMol(s.fusionLast) && routeMol(s.fusionLast).id] : []).concat(s.crystalsTotal > 0 ? ['coronene'] : [])
       .forEach(function (id) { if (id && molById(id) && !s.gallery[id]) s.gallery[id] = now0; });
     if (!Array.isArray(s.fusion.aza)) s.fusion.aza = [];
+    // [v6] sound: volumes between 0 and 1, sources only built / file / off
+    var sn = s.settings.snd, c01 = function (x, d) { x = +x; return isFinite(x) ? Math.max(0, Math.min(1, x)) : d; };
+    sn.all = c01(sn.all, C.sound.all);
+    C.sound.groups.forEach(function (g) { sn.g[g.id] = c01(sn.g[g.id], g.vol); });
+    var cl = function (x, lo, hi, d) { x = +x; return isFinite(x) ? Math.max(lo, Math.min(hi, x)) : d; };
+    sn.music = c01(sn.music, C.sound.music);
+    C.sound.events.forEach(function (e) { sn.v[e.id] = c01(sn.v[e.id], 1); if (['built', 'file', 'off'].indexOf(sn.src[e.id]) < 0) sn.src[e.id] = e.def || 'built';
+      sn.p[e.id] = cl(sn.p[e.id], 0, C.sound.pitchMax, 0); sn.ts[e.id] = cl(sn.ts[e.id], 0, C.sound.maxSec, 0); sn.te[e.id] = cl(sn.te[e.id], 0, C.sound.maxSec, 0); });
     var f = s.fusion, slots = (f.slots || []).filter(function (x) { return x === (x | 0) && x >= 0 && x <= 36; });
     if (slots.indexOf(0) < 0 || !molOf(slots)) s.fusion = freshFusion(s);
     else {
@@ -1530,7 +1545,7 @@
     tick: tick, prestigeReq: prestigeReq, canPrestige: canPrestige, eyesOnPrestige: eyesOnPrestige,
     prestige: prestige, canAscend: canAscend, bambooOnAscend: bambooOnAscend, ascend: ascend,
     checkAchievements: checkAchievements, offlineGain: offlineGain,
-    serialize: serialize, deserialize: deserialize, exportSave: exportSave, importSave: importSave,
+    serialize: serialize, deserialize: deserialize, soundDefaults: soundDefaults, exportSave: exportSave, importSave: importSave,
     milestoneMult: milestoneMult, tierMult: tierMult, addBenzene: addBenzene,
     // v2
     breakdown: breakdown, molOf: molOf, molById: molById, curMol: curMol, hasPerk: hasPerk, inPaper: inPaper,

@@ -231,10 +231,39 @@
           return table(['Snack', 'Price', 'Effect'], C.snacks.map(function (x) { return [x.name, num(x.cost), x.effect === 'bps' ? '+' + pct(x.value) + ' bps for ' + x.sec + ' s' : x.effect === 'bpc' ? '+' + pct(x.value) + ' per click, until prestige' : 'golden benzene +' + pct(x.value) + ' for ' + x.sec + ' s']; })) +
             '<p>Cola (' + num(C.cola.cost) + '): +' + pct(C.cola.buffBps) + ' bps for ' + C.cola.buffSeconds + ' s.</p>';
         } },
+      { id: 'sound', group: 'More', title: 'Sound',
+        when: function (s) { return !!s.settings.sound; },
+        guide: 'Each sound has its own slider in Settings → Sound. Tap ⋯ next to any sound to use your own mp3 or ogg file instead.',
+        body: function () {
+          var K = C.sound;
+          return '<p>Turn sound on in <b>Settings → Sound</b>, with the speaker button in the top bar, or with the M key. New games start with sound off.</p>' +
+            '<p>How loud one sound plays:</p>' + D('v = v_{\\text{event}} \\times v_{\\text{group}} \\times v_{\\text{all}}, \\quad 0 \\le v \\le 1') +
+            table(['Group', 'Sounds'], K.groups.map(function (g) { return [g.name, K.events.filter(function (e) { return e.group === g.id; }).map(function (e) { return e.name; }).join(', ')]; })) +
+            list(['<b>Built-in sounds</b> are made by the game itself, so they work offline and need no download.',
+              '<b>Your own files:</b> tap ⋯ next to a sound, then Use my file, and pick an mp3, ogg, wav or m4a file, up to ' + K.maxFileMB + ' MB. Only the first ' + K.maxSec + ' s plays. All your files together can be up to ' + K.totalMB + ' MB.',
+              '<b>Where they are kept:</b> in this browser on this device only. They are not uploaded anywhere and are not part of Export save, so add them again on another device.',
+              '<b>If a file won\'t play:</b> the game tries each file when you add it. Some browsers can\'t play every format (some Safari versions can\'t play ogg), so try mp3 or wav.',
+              '<b>Phones:</b> sound starts after your first tap. On an iPhone, the ring/silent switch can mute web sounds.',
+              '<b>Fast clicking:</b> one sound plays at most ' + K.voices + ' copies at once and can\'t restart within ' + K.gapMs + ' ms, so it never crackles.',
+              '<b>More for a sound (⋯):</b> use your own file, record up to ' + K.recSec + ' s with the microphone, set a pitch spread (each play shifts by a random amount up to ±' + Math.round(K.pitchMax * 100) + '%), and trim where your file starts and ends.',
+              '<b>Beat tick:</b> switch it to Built-in and a soft tick plays on each ' + C.streak.beat + ' s beat while a resonance streak runs. Clicks on the beat ring higher as the streak grows.',
+              '<b>Music:</b> one track of your own, up to ' + K.musicMB + ' MB, plays on a loop with its own slider. It gets quieter for ' + K.duckSec + ' s under big moments.',
+              '<b>Export sounds</b> saves every file of yours and all the sliders in one file; <b>Import sounds</b> opens it on another device.',
+              '<b>Reset all sounds</b> puts every sound back to built-in at its first volume and removes your files and music.']);
+        } },
+      { id: 'chords', group: 'More', title: 'Molecule chords',
+        when: null, guide: '',
+        body: function () {
+          var Q = C.sound.chord, ex = BZ.Sound ? [[0], [0, 1], [0, 1, 2, 3], [0, 1, 2, 3, 4, 5, 6]].map(function (sl) { var c = BZ.Sound.chord(sl, []); return c ? ['C<sub>' + c.C + '</sub>H<sub>' + c.H + '</sub>', M(c.piEnergy.toFixed(3) + '\\beta'), c.notes.join(' ')] : null; }).filter(Boolean) : [];
+          return '<p>When you fuse, the molecule plays its own chord, worked out from its Hückel ' + M('\\pi') + ' levels. With ' + M('n') + ' carbons and adjacency matrix ' + M('A') + ', the levels are</p>' +
+            D('E_k = \\alpha + x_k \\beta, \\qquad x_k \\text{ an eigenvalue of } A, \\quad \\beta < 0') +
+            '<p>Each different bonding level (' + M('x_k > 0') + ') is one note, the most stable one lowest. It sits ' + M('(3 - x_k) \\times ' + Q.semis) + ' semitones above the base note, snapped to the major pentatonic scale so every chord sounds good. An N in the ring adds ' + M('h = ' + Q.hN) + ' on its diagonal (' + M('\\alpha_N = \\alpha + ' + Q.hN + '\\beta') + '), so it changes the chord too.</p>' +
+            (ex.length ? table(['Molecule', 'π energy ' + M('E_\\pi - n\\alpha'), 'Chord'], ex) : '');
+        } },
       { id: 'settings', group: 'More', title: 'Settings, saves and keys',
         when: null, guide: '',
         body: function () {
-          return list(['<b>Keys:</b> 1 to 9 and 0 buy buildings (Shift buys 10), B is Smart buy, G grabs golden benzene, [ and ] switch tabs.',
+          return list(['<b>Keys:</b> 1 to 9 and 0 buy buildings (Shift buys 10), B is Smart buy, G grabs golden benzene, M turns sound on or off, [ and ] switch tabs.',
             '<b>Seasonal skins:</b> ' + C.seasons.map(function (z) { return z.name; }).join(', ') + '. Auto picks by date.',
             '<b>Language:</b> English, 日本語 and 繁體中文. Everything is translated except chemical names, formulas and people\'s names.',
             '<b>Saves:</b> every ' + C.autosaveSeconds + ' s in this browser. Export/Import as text, Download/Open as a file, and Save history keeps recent copies.']);
