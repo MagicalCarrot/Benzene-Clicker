@@ -178,7 +178,7 @@
       </div>
 
       <div class="tab-body" id="tab-stats" role="tabpanel" aria-labelledby="tabbtn-stats" hidden>
-        <div class="panel-head"><h2>Stats</h2></div>
+        <div class="panel-head"><h2>Stats</h2><button class="btn" id="shareBtn" type="button">Save picture</button></div>
         <div id="dash" class="dash"></div>
         <dl id="statsList" class="stats"></dl>
       </div>
@@ -196,6 +196,8 @@
           <label class="setting"><span>Scene theme</span><select id="setTheme"></select></label>
           <label class="setting"><span>Seasonal skin</span><select id="setSeason"></select></label>
           <label class="setting" id="setDyeRow" hidden><span>Scene colour (from your dyes)</span><select id="setDye"></select></label>
+          <label class="setting"><span>Simple view (hide finished things and long explanations)</span><input type="checkbox" id="setSimple"></label>
+          <label class="setting"><span>Show the “Next” line under the counter</span><input type="checkbox" id="setWhatNext" checked></label>
           <label class="setting"><span>Click particles</span><input type="checkbox" id="setParticles" checked></label>
           <label class="setting"><span>Reduce motion</span><input type="checkbox" id="setMotion"></label>
           <label class="setting"><span>Ask before prestige / ascend</span><input type="checkbox" id="setConfirm" checked></label>

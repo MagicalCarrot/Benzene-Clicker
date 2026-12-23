@@ -951,7 +951,7 @@ ok(E.molById('naphthalene').perk.indexOf(C.perks.naphLife + ' s instead of ' + C
 // ---------- v6: sound ----------
 (function () {
   var K = C.sound, X = BZ.Sound, gids = K.groups.map(function (g) { return g.id; }), ids = {};
-  ok(K.events.length === 24 && K.groups.length === 5, '24 sound events in 5 groups');
+  ok(K.events.length === 25 && K.groups.length === 5, '25 sound events in 5 groups');
   K.events.forEach(function (e) { ok(!ids[e.id] && gids.indexOf(e.group) >= 0 && e.name, 'sound event ' + e.id + ' is complete'); ids[e.id] = 1;
     ok(X.built.indexOf(e.id) >= 0, 'built-in sound for ' + e.id); });
   ok(X.built.length === K.events.length, 'no built-in sound without an event');
@@ -964,7 +964,7 @@ ok(E.molById('naphthalene').perk.indexOf(C.perks.naphLife + ' s instead of ' + C
   // defaults, loudness, saves
   var s = fresh(), sn = s.settings.snd;
   ok(s.settings.sound === false, 'new games start with sound off');
-  ok(sn.all === K.all && K.groups.every(function (g) { return sn.g[g.id] === g.vol; }) && K.events.every(function (e) { return sn.v[e.id] === 1 && sn.src[e.id] === 'built'; }), 'sound defaults: every group and event');
+  ok(sn.all === K.all && K.groups.every(function (g) { return sn.g[g.id] === g.vol; }) && K.events.every(function (e) { return sn.v[e.id] === 1 && sn.src[e.id] === (e.def || 'built') && sn.p[e.id] === 0 && sn.ts[e.id] === 0 && sn.te[e.id] === 0; }) && sn.src.tick === 'off' && sn.music === K.music && sn.musicOn === false, 'sound defaults: every group and event (the beat tick starts off)');
   near(X.level(sn, 'click'), K.all * K.groups[0].vol, 'loudness = event x group x All sound');
   sn.all = 0.5; sn.g.big = 0.4; sn.v.prestige = 0.25; near(X.level(sn, 'prestige'), 0.05, 'loudness 0.5 x 0.4 x 0.25 = 0.05');
   near(X.level(sn, 'nope'), 0, 'an unknown event is silent');
@@ -997,6 +997,41 @@ ok(E.molById('naphthalene').perk.indexOf(C.perks.naphLife + ' s instead of ' + C
     .forEach(function (k) { ok(k in I.T.ja && k in I.T.zh, 'translated: ' + k); });
   I.set('ja'); ok(I.t('Each sound file can be up to 2 MB.') === '音のファイルは1つ2 MBまでです。' && I.f('{0} now plays for {1}.', 'tap.mp3', I.t('Prestige')) === '「転生」でtap.mp3が鳴るようになりました。', 'sound messages in Japanese');
   I.set('zh'); ok(I.t('Use an mp3, ogg, wav or m4a file.') === '請使用 mp3、ogg、wav 或 m4a 檔案。', 'sound messages in Chinese'); I.set('en');
+})();
+
+// ---------- v6 batches 2 and 3 ----------
+(function () {
+  var K = C.sound, X = BZ.Sound;
+  // molecule chords: the same numbers as plan-v6/huckel.py (NumPy) and the textbook Hückel pi energies
+  var ch = function (sl, aza) { return X.chord(sl, aza || []); };
+  var bz = ch([0]); ok(bz.C === 6 && bz.H === 6 && bz.notes.join(' ') === 'G3 D4', 'benzene chord: G3 D4'); near(bz.piEnergy, 8, 'benzene pi energy 8 beta', 1e-9);
+  var nap = ch([0, 1]); ok(nap.notes.join(' ') === 'E3 A3 C4 D4 E4', 'naphthalene chord'); near(nap.piEnergy, 13.683, 'naphthalene pi energy 13.683 beta', 1e-4);
+  var an = ch([0, 1, 4]), ph = ch([0, 1, 3]);
+  ok(an.C === 14 && ph.C === 14 && an.notes.join(' ') === 'E3 G3 A3 D4 G4' && ph.notes.join(' ') === 'E3 G3 A3 C4 E4', 'anthracene and phenanthrene (both C14H10) sound different');
+  near(an.piEnergy, 19.314, 'anthracene pi energy', 1e-4); near(ph.piEnergy, 19.448, 'phenanthrene pi energy', 1e-4);
+  near(ch([0, 1, 2, 3]).piEnergy, 22.505, 'pyrene pi energy', 1e-4);
+  var co = ch([0, 1, 2, 3, 4, 5, 6]); ok(co.C === 24 && co.H === 12 && co.notes.join(' ') === 'D3 G3 A3 C4 D4 E4', 'coronene chord'); near(co.piEnergy, 34.572, 'coronene pi energy', 1e-4);
+  var big = []; for (var i = 0; i < 37; i++) big.push(i); var cc = ch(big); ok(cc.C === 96 && cc.H === 24 && cc.notes.length === K.chord.max, 'circumcircumcoronene C96H24: chord capped at ' + K.chord.max + ' notes');
+  var py = ch([0], [[0, 0]]); ok(py.x[0] > 2 && py.notes.join(' ') !== bz.notes.join(' '), 'an N (h = 0.5) changes the chord: pyridine ' + py.notes.join(' '));
+  ok(bz.freqs.every(function (f, i) { return i === 0 || f > bz.freqs[i - 1]; }) && Math.abs(bz.freqs[0] - 196) < 0.1, 'chord notes rise from the most stable level (G3 = 196 Hz)');
+  var ev = X.eigSym([[0, 1, 0], [1, 0, 1], [0, 1, 0]]); near(ev[0], Math.SQRT2, 'eigenvalues of the allyl matrix: sqrt 2'); near(ev[1], 0, 'allyl: 0'); near(ev[2], -Math.SQRT2, 'allyl: -sqrt 2');
+  // trim and pitch spread
+  var w = X.window(4, 0.5, 2); near(w.start, 0.5, 'trim: starts at 0.5 s'); near(w.dur, 1.5, 'trim: plays 1.5 s');
+  w = X.window(30, 0, 0); near(w.dur, K.maxSec, 'no trim: the first ' + K.maxSec + ' s'); w = X.window(4, 3, 1); near(w.dur, 1, 'an end before the start plays to the end');
+  var s = E.deserialize(JSON.stringify({ benzene: 1, settings: { snd: { p: { click: 0.9 }, ts: { click: -2 }, te: { click: 99 }, music: 3, musicOn: true } } }));
+  ok(s.settings.snd.p.click === K.pitchMax && s.settings.snd.ts.click === 0 && s.settings.snd.te.click === K.maxSec && s.settings.snd.music === 1 && s.settings.snd.musicOn === true, 'pitch spread, trim and music volume are clamped');
+  // settings for the Next line and Simple view
+  s = fresh(); ok(s.settings.whatNext === true && s.settings.simple === false, 'the Next line is on and Simple view off for new games');
+  s.settings.simple = true; s.settings.whatNext = false; var b = E.deserialize(E.serialize(s)); ok(b.settings.simple === true && b.settings.whatNext === false, 'Simple view and the Next line save');
+  var html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  ok(/id="setSimple"/.test(html) && /id="setWhatNext"/.test(html) && /id="shareBtn"/.test(html), 'Settings has Simple view and the Next line switch; Stats has Save picture');
+  // wiki
+  var W = BZ.Wiki, pg = W.get('chords', C, E); ok(pg && pg.body().indexOf('G3 D4') >= 0 && pg.body().indexOf('34.572') >= 0, 'wiki Molecule chords page shows computed chords');
+  var st = W.get('sound', C, E).body(); ok(st.indexOf(K.musicMB + ' MB') >= 0 && st.indexOf(K.recSec + ' s') >= 0 && st.indexOf('Export sounds') >= 0, 'wiki Sound page covers music, recording and sound packs');
+  var I = BZ.I18N;
+  ['Beat tick', 'Molecule chords', 'Music', 'Pitch spread', 'Start', 'End', 'Export sounds', 'Import sounds', 'Simple view (hide finished things and long explanations)', 'Save picture',
+    'Fuse a ring in the Lab', 'Buy a Lattice node', 'Solve a spectrum puzzle', 'Lay a graphene tile', 'Use your reagents: a plant is full', 'Sounds imported', 'Music added']
+    .forEach(function (k) { ok(k in I.T.ja && k in I.T.zh, 'translated: ' + k); });
 })();
 console.log(pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

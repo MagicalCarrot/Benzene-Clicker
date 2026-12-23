@@ -20,10 +20,10 @@ const SIZES = [
 ];
 
 (async () => {
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required'] });   // [v6] a fake microphone for Record
   const problems = [];
   for (const size of SIZES) {
-    const ctx = await browser.newContext(size);
+    const ctx = await browser.newContext(Object.assign({ permissions: ['microphone'], acceptDownloads: true }, size));
     const page = await ctx.newPage();
     page.on('pageerror', e => problems.push(size.name + ' page error: ' + e.message));
     page.on('console', m => { if (m.type() === 'error' && !/fonts\.g/.test(m.text())) problems.push(size.name + ' console: ' + m.text()); });
@@ -367,7 +367,8 @@ const SIZES = [
       const wav = (() => { const n = 8820, b = Buffer.alloc(44 + n * 2); b.write('RIFF', 0); b.writeUInt32LE(36 + n * 2, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22);
         b.writeUInt32LE(44100, 24); b.writeUInt32LE(88200, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(n * 2, 40);
         for (let i = 0; i < n; i++) b.writeInt16LE(Math.round(8000 * Math.sin(2 * Math.PI * 880 * i / 44100) * (1 - i / n)), 44 + i * 2); return b; })();
-      const pick = async (name, mime, buffer) => { const [fc] = await Promise.all([page.waitForEvent('filechooser'), page.click('[data-sndfile="click"]')]); await fc.setFiles({ name, mimeType: mime, buffer }); };
+      const openMore = async id => { if (!(await page.isVisible('[data-sndfile="' + id + '"]'))) await page.click('[data-sndmore="' + id + '"]'); };
+      const pick = async (name, mime, buffer, id) => { id = id || 'click'; await openMore(id); const [fc] = await Promise.all([page.waitForEvent('filechooser'), page.click('[data-sndfile="' + id + '"]')]); await fc.setFiles({ name, mimeType: mime, buffer }); };
       await pick('my-tap.wav', 'audio/wav', wav);
       try { await page.waitForFunction(() => /my-tap\.wav/.test(document.querySelector('[data-ev="click"]').textContent), null, { timeout: 8000 }); }
       catch (e) { problems.push(size.name + ': adding my own sound file failed: ' + await page.evaluate(() => document.getElementById('toasts').textContent)); }
@@ -377,12 +378,41 @@ const SIZES = [
       await page.waitForTimeout(400);
       const refused = await page.evaluate(() => /That file type can.t be used/.test(document.getElementById('toasts').textContent));
       if (!refused) problems.push(size.name + ': a text file was not refused as a sound');
+      // [v6 batch 2] trim and pitch spread for my file, the molecule chord, a recording, music, and a sound pack round trip
+      await openMore('click');
+      const trim = await page.evaluate(() => ({ wave: !!document.getElementById('sndwave-click'), ts: !!document.querySelector('[data-sv="ts:click"]'), te: !!document.querySelector('[data-sv="te:click"]'), p: !!document.querySelector('[data-sv="p:click"]') }));
+      if (!trim.wave || !trim.ts || !trim.te || !trim.p) problems.push(size.name + ': trim and pitch controls missing ' + JSON.stringify(trim));
+      await page.evaluate(() => { const r = document.querySelector('[data-sv="p:click"]'); r.value = 5; r.dispatchEvent(new Event('input', { bubbles: true })); r.dispatchEvent(new Event('change', { bubbles: true })); });
+      const chordOk = await page.evaluate(() => { const c = BZ.Sound.chord([0], []); return c.notes.join(' ') + ' | ' + BZ.debug.state().settings.snd.p.click; });
+      if (chordOk !== 'G3 D4 | 0.05') problems.push(size.name + ': chord / pitch spread ' + chordOk);
+      await openMore('res');
+      await page.click('[data-sndrec="res"]');
+      try { await page.waitForFunction(() => BZ.Sound.info('res') && BZ.debug.state().settings.snd.src.res === 'file', null, { timeout: 9000 }); }
+      catch (e) { problems.push(size.name + ': recording with the (fake) microphone failed: ' + await page.evaluate(() => document.getElementById('toasts').textContent)); }
+      console.log(size.name + ' recording: ' + JSON.stringify(await page.evaluate(() => BZ.Sound.info('res'))));
+      { const [fc] = await Promise.all([page.waitForEvent('filechooser'), page.click('[data-music="file"]')]); await fc.setFiles({ name: 'loop.wav', mimeType: 'audio/wav', buffer: wav }); }
+      try { await page.waitForFunction(() => BZ.Sound.musicInfo() && BZ.Sound.musicInfo().name === 'loop.wav', null, { timeout: 9000 }); } catch (e) { problems.push(size.name + ': adding music failed: ' + await page.evaluate(() => document.getElementById('toasts').textContent)); }
+      await page.waitForTimeout(500);
+      const mus = await page.evaluate(() => ({ playing: BZ.Sound.musicPlaying(), on: BZ.debug.state().settings.snd.musicOn }));
+      console.log(size.name + ' music: ' + JSON.stringify(mus));
+      if (!mus.on || !mus.playing) problems.push(size.name + ': music did not start ' + JSON.stringify(mus));
+      if (await page.isVisible('[data-music="toggle"]')) { await page.click('[data-music="toggle"]'); await page.waitForTimeout(300); if (await page.evaluate(() => BZ.Sound.musicPlaying())) problems.push(size.name + ': music did not stop'); }
+      const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#sndExport')]);
+      const packPath = await dl.path(), pack = fs.readFileSync(packPath, 'utf8'), pk = JSON.parse(pack);
+      console.log(size.name + ' sound pack: ' + dl.suggestedFilename() + ' ' + pack.length + ' bytes, files ' + Object.keys(pk.files).join(','));
+      if (!pk.files.click || !pk.files.music || pk.format !== 'benzene-clicker-sounds') problems.push(size.name + ': sound pack is missing files');
+      await page.evaluate(() => BZ.Sound.resetAll());
+      await page.evaluate(() => { BZ.debug.refresh(); });
+      await page.setInputFiles('#sndPackFile', { name: 'pack.bzsound', mimeType: 'application/json', buffer: Buffer.from(pack) });
+      try { await page.waitForFunction(() => BZ.Sound.info('click') && BZ.Sound.musicInfo() && BZ.debug.state().settings.snd.p.click === 0.05, null, { timeout: 9000 }); }
+      catch (e) { problems.push(size.name + ': importing the sound pack failed: ' + await page.evaluate(() => document.getElementById('toasts').textContent)); }
+      await page.evaluate(() => { BZ.debug.state().settings.snd.musicOn = false; BZ.Sound.musicSync(); });
       const snd = await page.evaluate(() => { const S = BZ.debug.state(), box = document.getElementById('soundBox'), r = box.getBoundingClientRect(), wide = [...box.querySelectorAll('*')].filter(e => e.getBoundingClientRect().right > innerWidth + 1).map(e => e.className || e.tagName);
         return { src: S.settings.snd.src.click, use: box.querySelector('.snd-use').textContent, right: Math.round(r.right), vw: innerWidth, wide: wide.slice(0, 5), rows: box.querySelectorAll('.snd-ev').length }; });
       const oneLine = await page.evaluate(() => [...document.querySelectorAll('#soundBox .snd-ctl')].every(c => new Set([...c.children].map(x => Math.round(x.getBoundingClientRect().top + x.getBoundingClientRect().height / 2))).size === 1));
       if (!oneLine) problems.push(size.name + ': a sound row\'s controls wrap onto two lines');
       console.log(size.name + ' sound settings: ' + JSON.stringify(snd));
-      if (snd.src !== 'file' || !/Your files: 1/.test(snd.use) || snd.wide.length || snd.rows !== 4) problems.push(size.name + ': sound settings ' + JSON.stringify(snd));
+      if (snd.src !== 'file' || !/Your files: 1/.test(snd.use) || snd.wide.length || snd.rows !== 5) problems.push(size.name + ': sound settings ' + JSON.stringify(snd));
       await shot(page, size.name + '-19-sound');
       // the mute button and the M key
       if (size.name === 'phone') { const bar = await page.evaluate(() => Math.round(document.getElementById('miniBank').getBoundingClientRect().width)); console.log('phone top bar with the mute button: mini counter ' + bar + ' px'); if (bar < 50) problems.push('phone: the mini counter is squeezed to ' + bar + ' px'); }
@@ -396,6 +426,43 @@ const SIZES = [
       console.log(size.name + ' sound after reload: ' + JSON.stringify(kept));
       if (kept.src !== 'file' || !kept.info || kept.info.name !== 'my-tap.wav') problems.push(size.name + ': my sound file was lost on reload ' + JSON.stringify(kept));
       await page.evaluate(() => BZ.Sound.resetAll());
+    }
+    // [v6 batch 3] the Next line you can tap, Simple view, and the picture to share
+    {
+      await page.evaluate(() => { const s = BZ.debug.state(); s.ringsTotal = Math.max(1, s.ringsTotal); s.fusion.slots = [0]; s.fusion.route = ['benzene']; s.rings = 50; s.paper.id = ''; BZ.debug.refresh(); });
+      await page.waitForTimeout(300);
+      const ng = await page.evaluate(() => { const n = document.getElementById('nextGoal'); return { text: n.textContent, go: n.classList.contains('go'), hidden: n.hidden }; });
+      console.log(size.name + ' next line: ' + JSON.stringify(ng));
+      if (!/Fuse a ring in the Lab/.test(ng.text) || !ng.go) problems.push(size.name + ': the Next line does not point at a ready fusion ' + JSON.stringify(ng));
+      else { await page.click('#nextGoal'); await page.waitForTimeout(300); if (await page.evaluate(() => document.getElementById('tab-lab').hidden)) problems.push(size.name + ': tapping the Next line did not open the Lab'); }
+      await page.evaluate(() => { const c = document.getElementById('setSimple'); c.checked = true; c.dispatchEvent(new Event('change')); });
+      await page.waitForTimeout(200);
+      const simple = await page.evaluate(() => ({ cls: document.body.classList.contains('simple'), quote: [...document.querySelectorAll('.row-quote')].some(q => q.offsetParent), news: !!document.getElementById('news').offsetParent }));
+      if (!simple.cls || simple.quote || simple.news) problems.push(size.name + ': Simple view ' + JSON.stringify(simple));
+      await page.evaluate(() => { const c = document.getElementById('setSimple'); c.checked = false; c.dispatchEvent(new Event('change')); });
+      const [pic] = await Promise.all([page.waitForEvent('download'), page.evaluate(() => document.getElementById('shareBtn').click())]);
+      const png = fs.readFileSync(await pic.path());
+      console.log(size.name + ' picture: ' + pic.suggestedFilename() + ' ' + png.length + ' bytes');
+      if (pic.suggestedFilename() !== 'benzene-clicker.png' || png.length < 10000 || png.readUInt32BE(16) !== 1200) problems.push(size.name + ': share picture ' + pic.suggestedFilename() + ' ' + png.length);
+      if (size.name === 'desktop') fs.writeFileSync(OUT + '/share-card.png', png);
+      // phone pass: each Lab section fits a 390 px screen
+      if (size.name === 'phone') {
+        await page.evaluate(() => { const s = BZ.debug.state(); s.prestigeTotal = Math.max(30, s.prestigeTotal); s.ascends = Math.max(2, s.ascends); s.crystals = 40; BZ.debug.refresh(); });
+        for (const sub of ['fusion', 'bench', 'huckel', 'synth', 'nmr']) {
+          await page.evaluate(x => { BZ.debug.state().settings.labSub = x; BZ.debug.refresh(); }, sub);
+          await page.evaluate(() => document.getElementById('tabbtn-lab').click());
+          await page.evaluate(x => { const b = document.querySelector('#labSubs [data-sub-go="' + x + '"]'); if (b) b.click(); }, sub);
+          await page.waitForTimeout(300);
+          const wide = await page.evaluate(() => [...document.querySelectorAll('#tab-lab *')].filter(e => { const r = e.getBoundingClientRect(); return r.width && r.right > innerWidth + 1 && !e.closest('.board-wrap, svg'); }).map(e => (e.id ? '#' + e.id : e.tagName.toLowerCase()) + '.' + String(e.className).split(' ')[0] + ' ' + Math.round(e.getBoundingClientRect().right)).slice(0, 6));
+          console.log('phone lab ' + sub + ' wider than the screen: ' + JSON.stringify(wide));
+          if (wide.length) problems.push('phone: Lab ' + sub + ' is wider than the screen ' + JSON.stringify(wide));
+          await shot(page, 'phone-25-lab-' + sub, true);
+        }
+        await page.evaluate(() => window.scrollTo(0, 1200)); await page.waitForTimeout(300);
+        const mini = await page.evaluate(() => ({ text: document.getElementById('miniBenzene').textContent, w: Math.round(document.getElementById('miniBank').getBoundingClientRect().width) }));
+        console.log('phone mini counter: ' + JSON.stringify(mini));
+        if (/,/.test(mini.text) && mini.text.length > 6) problems.push('phone: the mini counter shows a long number ' + JSON.stringify(mini));
+      }
     }
     // debug.html: the dev kit and the balance lab
     await page.goto(BASE + 'debug.html');

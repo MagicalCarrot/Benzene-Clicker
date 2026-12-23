@@ -253,3 +253,16 @@ From SKY's v5 review and Dots's v5 playtest.
 - **Settings in sections:** General, Sound and Save fold open and shut. A speaker button in the top bar and the M key turn sound on or off. Reset all sounds puts everything back.
 - Sound guide card, wiki page and Japanese / Traditional Chinese text. Engine tests cover the event list, loudness, saves, file limits and translations; the browser check adds a real file, reloads and checks it is still there.
 
+## Changelog: v6 Batch 2 (sounds you can play with)
+- **Molecule chords:** fusing plays the molecule's own chord. Its Hückel levels are $E_k = \alpha + x_k\beta$ with $x_k$ the eigenvalues of the carbon adjacency matrix (Jacobi method in `js/sound.js`); each distinct bonding level $x_k > 0$ is one note, $(3 - x_k) \times 7$ semitones above C3, snapped to the major pentatonic scale. An N adds $h = 0.5$ on the diagonal. Tests check the $\pi$ energies against the textbook values (benzene $8\beta$, naphthalene $13.683\beta$, coronene $34.572\beta$) and that anthracene and phenanthrene sound different.
+- **Beat tick:** a 25th sound event, off by default: a soft tick on each 0.5 s beat while a resonance streak runs.
+- **More for a sound (⋯):** use your own file, record up to 2 s with the microphone, a pitch spread of up to ±10% per play, and start/end trim with a waveform.
+- **Music:** one looping track of your own (up to 15 MB), with its own slider, ducked for 1.5 s under big moments.
+- **Export sounds / Import sounds:** every file and slider in one `.bzsound` file, to move them to another device.
+
+## Changelog: v6 Batch 3 (less clutter)
+- **Next line:** the line under the counter now names something you can do right now (fuse, buy a Lattice node, a spectrum puzzle, a full reagent plant, ascend, lay a tile) before the next thing to save up for, and a tap opens the right Lab section. It can be switched off.
+- **Simple view:** hides flavour quotes, the news line, tab explanations, finished syntheses and the dye list once every dye is made. Nothing is removed.
+- **Save picture** (Stats): a 1200 × 630 PNG of your molecule, formula, prestiges, ascensions, tiles, bps and play time.
+- **Phone pass:** the browser check now opens every Lab section at 390 px and fails on anything wider than the screen; the phone mini counter uses short numbers (665 K).
+

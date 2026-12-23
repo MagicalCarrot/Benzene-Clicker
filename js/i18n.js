@@ -387,7 +387,7 @@
       crystals: function () { return 'coroneneまで融合してから昇天すると結晶がもらえます。実験室の「格子」で使い、格子の効果はずっと残ります。'; },
       outer: function (C) { return '盤が広がりました。coroneneのまわりに六角形が12個、circumcoronene C₅₄H₁₈ まで。1つにつき環' + C.circum.ringCost + '個、隣とセットでしか置けない所もあります。'; },
       tiles: function (C) { return 'circumcircumcoroneneを完成させたら、グラフェンの板として敷けます。1枚ごとに毎秒生産がずっと' + C.tile.mult + '倍。竹・レッサーパンダ・昇天回数はリセット、格子は残ります。'; },
-      sound: function (C) { return '音ごとに「設定 → 音」に音量スライダーがあります。音の横のフォルダーを押すと、自分のmp3やoggファイルに差し替えられます。'; },
+      sound: function (C) { return '音ごとに「設定 → 音」に音量スライダーがあります。音の横の ⋯ を押すと、自分のmp3やoggファイルに差し替えられます。'; },
       notebook: function (C) { return '実験日誌に新しいページが増えました(日誌タブ)。第I章〜第VI章は読み終えるごとに毎秒生産+' + P(C.chapterBps) + '。'; }
     },
     zh: {
@@ -413,7 +413,7 @@
       crystals: function () { return '融合到蔻(coronene)後飛升,可以得到晶體。在實驗室的晶格中使用,晶格的效果永久保留。'; },
       outer: function (C) { return '棋盤變大了:蔻的外圍多了 12 個六邊形,直到環蔻 C₅₄H₁₈。每個要 ' + C.circum.ringCost + ' 個環,有些位置要兩個一起放。'; },
       tiles: function (C) { return '完成circumcircumcoronene後,可以把它鋪成一塊石墨烯磚:每塊令每秒產量永久 ×' + C.tile.mult + '。竹子、小熊貓和飛升次數會重置,晶格保留。'; },
-      sound: function (C) { return '每種聲音在「設定 → 聲音」都有自己的音量滑桿。按聲音旁邊的資料夾,就能換成你自己的 mp3 或 ogg 檔。'; },
+      sound: function (C) { return '每種聲音在「設定 → 聲音」都有自己的音量滑桿。按聲音旁邊的 ⋯,就能換成你自己的 mp3 或 ogg 檔。'; },
       notebook: function (C) { return '實驗筆記有新的一頁(筆記分頁)。完成第 I 至 VI 章,每章每秒產量 +' + P(C.chapterBps) + '。'; }
     }
   };

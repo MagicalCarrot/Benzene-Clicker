@@ -388,6 +388,12 @@
     // gapMs = the same sound can't restart sooner than this (fast clicking never crackles).
     sound: {
       all: 0.7, maxFileMB: 2, totalMB: 30, maxSec: 10, voices: 6, gapMs: 30,
+      // [v6 batch 2] music: one looping file of your own (its own limit, not trimmed); mic recordings up to recSec;
+      // pitch spread up to pitchMax (each play shifts by a random factor in [1 - p, 1 + p]); big moments duck the music to duck x
+      musicMB: 15, music: 0.5, recSec: 2, pitchMax: 0.1, duck: 0.3, duckSec: 1.5,
+      // molecule chords: each distinct bonding Hückel level x > 0 is one note, (3 - x) x semis semitones above base (MIDI),
+      // snapped to the major pentatonic scale; a pyridine-type N gets h = 0.5 on the diagonal (alpha_N = alpha + 0.5 beta)
+      chord: { base: 48, semis: 7, scale: [0, 2, 4, 7, 9], hN: 0.5, step: 0.08, max: 9 },
       types: ['mp3', 'ogg', 'wav', 'm4a'],
       groups: [
         { id: 'clicks', name: 'Clicks', vol: 0.5 },
@@ -401,6 +407,7 @@
         { id: 'res', group: 'clicks', name: 'Resonance hit' },
         { id: 'beat', group: 'clicks', name: 'On the beat' },
         { id: 'streakLost', group: 'clicks', name: 'Streak lost' },
+        { id: 'tick', group: 'clicks', name: 'Beat tick', def: 'off' },
         { id: 'buy', group: 'store', name: 'Buy a building' },
         { id: 'milestone', group: 'store', name: '×2 milestone' },
         { id: 'upgrade', group: 'store', name: 'Upgrade, Daniel or panda' },
